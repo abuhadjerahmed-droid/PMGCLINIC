@@ -1097,10 +1097,9 @@
       <form onsubmit="saveNurseOrderNote(event)" class="space-y-3 text-xs">
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Note / Instructions spécifiques</label>
-          <textarea id="nurse-order-note-input" rows="3" placeholder="Ex: Dose, voie d'administration, surveillance..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
+          <textarea id="nurse-order-note-input" rows="3" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); this.closest('form').requestSubmit(); }" placeholder="Ex: Dose, voie d'administration, surveillance..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-nurse-order-note')" class="px-3 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Sans note</button>
           <button type="submit" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded-xl">Enregistrer la note</button>
         </div>
       </form>
@@ -2823,6 +2822,7 @@ function doPost(e) {
         document.getElementById('nurse-order-note-title').textContent = cb.value;
         document.getElementById('nurse-order-note-input').value = pendingOrderNotes[cb.value] || '';
         openModal('modal-nurse-order-note');
+        setTimeout(() => document.getElementById('nurse-order-note-input')?.focus(), 50);
       } else {
         delete pendingOrderNotes[cb.value];
         renderConsultOrderNotesPreview();
