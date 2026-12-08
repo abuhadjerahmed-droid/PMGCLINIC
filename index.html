@@ -240,7 +240,7 @@
             <div class="relative">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Nom & Prénom du patient</label>
               <input id="rec-patient-name" type="text" required autocomplete="off" placeholder="Ex: Fatima Merabet..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleReceptionAutocomplete(this.value)" />
-              <div id="rec-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-30 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+              <div id="rec-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 lg:left-full lg:right-auto lg:top-0 lg:mt-0 lg:ml-3 lg:w-[440px] bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[75vh] overflow-y-auto divide-y divide-slate-100"></div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Date de naissance</label>
@@ -1217,7 +1217,7 @@
         <div class="relative">
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nom & Prénom</label>
           <input id="doc-add-name" type="text" required autocomplete="off" placeholder="Tapez un nom pour rechercher ou ajouter..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleDocAddAutocomplete(this.value)" />
-          <div id="doc-add-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-44 overflow-y-auto divide-y divide-slate-100"></div>
+          <div id="doc-add-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 lg:left-full lg:right-auto lg:top-0 lg:mt-0 lg:ml-3 lg:w-[400px] bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-50 max-h-[65vh] overflow-y-auto divide-y divide-slate-100"></div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Date de naissance</label>
@@ -1878,6 +1878,18 @@
     function getPatientFullName(p) {
       return `${p.nom || ''} ${p.prenom || ''}`.trim();
     }
+    function matchesPatientPrefix(p, q) {
+      const query = (q || '').trim().toLowerCase();
+      if (!query) return true;
+      const full = getPatientFullName(p).toLowerCase();
+      if (full.startsWith(query)) return true;
+      const words = full.split(/\s+/).filter(Boolean);
+      if (query.includes(' ')) {
+        return words.some((_, idx) => words.slice(idx).join(' ').startsWith(query));
+      }
+      return words.some(w => w.startsWith(query));
+    }
+
     function formatPatientWithIns(p) {
       const name = getPatientFullName(p);
       if (p.insurance && p.insurance !== 'Aucune') {
@@ -2051,13 +2063,13 @@
         box.innerHTML = '';
         return;
       }
-      const matches = state.patients.filter(p => getPatientFullName(p).toLowerCase().includes(q));
+      const matches = state.patients.filter(p => matchesPatientPrefix(p, q));
       if (!matches.length) {
         box.classList.add('hidden');
         box.innerHTML = '';
         return;
       }
-      box.innerHTML = matches.map(p => `
+      box.innerHTML = `<div class="sticky top-0 bg-brand-50 px-3.5 py-2 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-800 z-10"><span>Résultats (${matches.length})</span><button type="button" onclick="document.getElementById('rec-autocomplete').classList.add('hidden')" class="px-1.5 py-0.5 rounded hover:bg-brand-100 text-brand-700">&times;</button></div>` + matches.map(p => `
         <div class="px-3 py-2.5 hover:bg-slate-50 transition flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <span class="font-bold text-slate-900 block truncate">${formatPatientWithIns(p)}</span>
@@ -2273,8 +2285,9 @@
       const filtered = allDebts.filter(inv => {
         if (!q) return true;
         const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const name = p ? getPatientFullName(p) : (inv.patientName || '');
-        return name.toLowerCase().includes(q);
+        if (p) return matchesPatientPrefix(p, q);
+        const name = (inv.patientName || '').toLowerCase();
+        return name.startsWith(q) || name.split(/\s+/).some(w => w.startsWith(q));
       });
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Aucune dette en cours</td></tr>`;
@@ -2462,9 +2475,9 @@
       const box = document.getElementById('doc-add-autocomplete');
       const q = query.trim().toLowerCase();
       if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-      const matches = state.patients.filter(p => getPatientFullName(p).toLowerCase().includes(q));
+      const matches = state.patients.filter(p => matchesPatientPrefix(p, q));
       if (!matches.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-      box.innerHTML = matches.map(p => `
+      box.innerHTML = `<div class="sticky top-0 bg-brand-50 px-3 py-2 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-800 z-10"><span>Résultats (${matches.length})</span><button type="button" onclick="document.getElementById('doc-add-autocomplete').classList.add('hidden')" class="px-1.5 py-0.5 rounded hover:bg-brand-100 text-brand-700">&times;</button></div>` + matches.map(p => `
         <div class="px-3 py-2 hover:bg-slate-50 transition flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <span class="font-bold text-slate-900 block truncate">${formatPatientWithIns(p)}</span>
@@ -3397,7 +3410,7 @@
     function renderPatients() {
       const grid = document.getElementById('patients-grid');
       const q = (document.getElementById('patient-search').value || '').trim().toLowerCase();
-      const list = state.patients.filter(p => !q || getPatientFullName(p).toLowerCase().includes(q) || (p.phone || '').includes(q));
+      const list = state.patients.filter(p => !q || matchesPatientPrefix(p, q) || (p.phone || '').includes(q));
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">Aucun patient trouvé</div>`;
         return;
@@ -3527,7 +3540,7 @@
 
       const admPatQ = (document.getElementById('admin-patient-search')?.value || '').trim().toLowerCase();
       document.getElementById('admin-patients-count').textContent = state.patients.length;
-      const admPats = state.patients.filter(p => !admPatQ || getPatientFullName(p).toLowerCase().includes(admPatQ));
+      const admPats = state.patients.filter(p => !admPatQ || matchesPatientPrefix(p, admPatQ));
       document.getElementById('admin-patients-list').innerHTML = admPats.slice(0, adminPatientsLimit).map(p => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
