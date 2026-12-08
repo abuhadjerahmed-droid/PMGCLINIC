@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PALESTINE MEDICAL GROUP — Clinic Management System</title>
   <meta name="theme-color" content="#0d9488" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -1581,15 +1582,7 @@
     }
 
     const FB_CONF_KEY = 'pmg_firebase_config_v1';
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs",
-      authDomain: "pmgclinc.firebaseapp.com",
-      projectId: "pmgclinc",
-      storageBucket: "pmgclinc.firebasestorage.app",
-      messagingSenderId: "910713625279",
-      appId: "1:910713625279:web:68cdeea56a2e8b7ecdc40a",
-      measurementId: "G-LYNBMFVJYG"
-    };
+    const DEFAULT_FIREBASE_CONFIG = {"apiKey": "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs", "authDomain": "pmgclinc.firebaseapp.com", "projectId": "pmgclinc", "storageBucket": "pmgclinc.firebasestorage.app", "messagingSenderId": "910713625279", "appId": "1:910713625279:web:92d33a56dedc09b9cdc40a", "measurementId": "G-5H25GB36GQ"};
     let fbDb = null;
     let fbUnsubscribe = null;
     let fbSyncTimer = null;
@@ -2967,7 +2960,7 @@
       const box = document.getElementById('hab-med-autocomplete');
       const q = query.trim().toLowerCase();
       if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-      const matches = (state.medications || []).filter(m => m.name.toLowerCase().includes(q));
+      const matches = (state.medications || []).filter(m => m.name.toLowerCase().startsWith(q));
       if (!matches.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
       box.innerHTML = matches.map(m => `
         <button type="button" onclick="openRxConfirmPopup('${m.id}', 'habitual')" class="w-full text-left px-3 py-2 hover:bg-amber-50 transition flex items-center justify-between text-xs">
@@ -3037,7 +3030,7 @@
         box.innerHTML = '';
         return;
       }
-      const matches = (state.medications || []).filter(m => m.name.toLowerCase().includes(q));
+      const matches = (state.medications || []).filter(m => m.name.toLowerCase().startsWith(q));
       if (!matches.length) {
         box.classList.add('hidden');
         box.innerHTML = '';
@@ -3499,7 +3492,14 @@
 
     function renderNursing() {
       const grid = document.getElementById('nursing-grid');
-      const list = getTodayVisits().filter(v => v.stage === 'at_nursing');
+      const list = getTodayVisits()
+        .filter(v => v.stage === 'at_nursing')
+        .sort((a, b) => {
+          const ta = a.timeline?.waitingNursing || a.timeline?.registered || '';
+          const tb = b.timeline?.waitingNursing || b.timeline?.registered || '';
+          if (ta !== tb && ta !== '--' && tb !== '--') return ta.localeCompare(tb);
+          return Number(a.visitNumber || 0) - Number(b.visitNumber || 0);
+        });
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">Aucun patient en attente de soins</div>`;
         return;
@@ -3782,7 +3782,7 @@
       const medQ = (document.getElementById('admin-med-search')?.value || '').trim().toLowerCase();
       const allMeds = state.medications || [];
       document.getElementById('admin-meds-count').textContent = allMeds.length;
-      const filteredMeds = allMeds.filter(m => !medQ || m.name.toLowerCase().includes(medQ));
+      const filteredMeds = allMeds.filter(m => !medQ || m.name.toLowerCase().startsWith(medQ));
       document.getElementById('admin-meds-list').innerHTML = filteredMeds.slice(0, adminMedsLimit).map(m => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
