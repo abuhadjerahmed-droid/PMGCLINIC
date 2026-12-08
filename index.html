@@ -1791,7 +1791,7 @@
       else if (currentView === 'caisse') renderCaisse();
       else if (currentView === 'patients') renderPatients();
       else if (currentView === 'admin') renderAdmin();
-      lucide.createIcons();
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
     function getVisitWorkingDate(v) {
@@ -2341,7 +2341,7 @@
     }
 
     function saveDoctorAddPatient(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       let pid = document.getElementById('doc-selected-patient-id').value;
       const fullName = document.getElementById('doc-add-name').value.trim();
       const dob = document.getElementById('doc-add-dob').value;
@@ -2351,9 +2351,9 @@
 
       if (!pid) {
         const parts = fullName.split(/\s+/);
-        const prenom = parts[0];
-        const nom = parts.slice(1).join(' ') || parts[0];
-        const newP = { id: 'p' + Date.now(), nom, prenom, dob, sex, insurance, phone: '-', notes: '' };
+        const nom = parts[0];
+        const prenom = parts.slice(1).join(' ');
+        const newP = { id: 'p' + Date.now(), nom, prenom, dob, sex, insurance, phone: '', notes: '' };
         state.patients.unshift(newP);
         pid = newP.id;
       }
@@ -2371,9 +2371,10 @@
         exam: '', diagnosis: '', prescription: [], labs: '', nursingOrders: [], nursingNote: '', nursingFee: 0, vitals: {}, nurseName: ''
       });
       const newVisitId = state.visits[0].id;
-      addAudit('Médecin', `Patient ajouté directement en consultation : ${fullName}`);
-      saveState();
+      try { addAudit('Médecin', `Patient ajouté directement en consultation : ${fullName}`); } catch (err) {}
       closeModal('modal-doctor-add-patient');
+      saveState();
+      renderConsultation();
       renderAll();
       showToast(`Patient ajouté : ${fullName}`);
       if (insurance === 'NAFTAL') {
@@ -2767,6 +2768,7 @@
       document.getElementById('del-consult-code').value = '';
       document.getElementById('del-consult-error').classList.add('hidden');
       openModal('modal-delete-consult');
+      setTimeout(() => document.getElementById('del-consult-code')?.focus(), 50);
     }
 
     function openDeleteQuickInvModal(invId) {
@@ -2778,36 +2780,36 @@
     }
 
     function confirmDeleteConsultation(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       const targetId = document.getElementById('del-consult-visit-id').value;
       const code = document.getElementById('del-consult-code').value.trim();
       const errEl = document.getElementById('del-consult-error');
-      if (code !== (state.deleteCode || '1234')) {
+      if (code !== String(state.deleteCode || '1234').trim()) {
         errEl.textContent = 'Code incorrect.';
         errEl.classList.remove('hidden');
         return;
       }
+      closeModal('modal-delete-consult');
       if (deleteModalTargetType === 'quick_inv') {
-        state.invoices = state.invoices.filter(i => i.id !== targetId);
-        addAudit('Direction', `Suppression acte rapide ${targetId}`);
+        state.invoices = (state.invoices || []).filter(i => i.id !== targetId);
+        try { addAudit('Direction', `Suppression acte rapide ${targetId}`); } catch (err) {}
         saveState();
-        closeModal('modal-delete-consult');
         renderAll();
-        if (document.getElementById('modal-doctor-daily-report').classList.contains('flex')) {
+        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) {
           openDoctorDailyReportModal();
         }
         showToast('Acte rapide supprimé');
       } else {
-        const target = state.visits.find(v => v.id === targetId);
-        state.visits = state.visits.filter(v => v.id !== targetId);
+        const target = (state.visits || []).find(v => v.id === targetId);
+        state.visits = (state.visits || []).filter(v => v.id !== targetId);
         state.invoices = (state.invoices || []).filter(i => {
           if (i.visitId && i.visitId === targetId) return false;
           if (target && i.visitNumber && i.visitNumber === target.visitNumber && i.patientId === target.patientId) return false;
           return true;
         });
-        if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} et facture associée (dossier patient conservé)`);
+        try { if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} et facture associée (dossier patient conservé)`); } catch (err) {}
         saveState();
-        closeModal('modal-delete-consult');
+        renderConsultation();
         renderAll();
         if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) {
           openDoctorDailyReportModal();
