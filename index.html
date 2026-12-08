@@ -1977,9 +1977,22 @@
 
     function calcAge(dob) {
       if (!dob) return '-';
-      const diff = Date.now() - new Date(dob).getTime();
-      const age = Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
-      return isNaN(age) || age < 0 ? '-' : `${age} ans`;
+      const birth = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob + 'T00:00:00') : new Date(dob);
+      if (isNaN(birth.getTime())) return '-';
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const birthDay = new Date(birth.getFullYear(), birth.getMonth(), birth.getDate());
+      const diffDays = Math.floor((today.getTime() - birthDay.getTime()) / (24 * 60 * 60 * 1000));
+      if (diffDays < 0) return '-';
+      if (diffDays <= 28) return `${diffDays} jour${diffDays > 1 ? 's' : ''}`;
+      let totalMonths = (today.getFullYear() - birthDay.getFullYear()) * 12 + (today.getMonth() - birthDay.getMonth());
+      if (today.getDate() < birthDay.getDate()) totalMonths--;
+      if (totalMonths <= 30) {
+        const m = Math.max(1, totalMonths);
+        return `${m} mois`;
+      }
+      const years = Math.floor(totalMonths / 12);
+      return `${years} ans`;
     }
 
     let patientsRenderLimit = 60;
@@ -2074,7 +2087,7 @@
       document.getElementById('rec-patient-sex').value = p.sex || 'Homme';
       document.getElementById('rec-patient-insurance').value = p.insurance || 'Aucune';
       document.getElementById('rec-autocomplete').classList.add('hidden');
-      showToast(`Patient sélectionné : ${getPatientFullName(p)}`);
+      saveInlineReception({ preventDefault: () => {} });
     }
 
     function clearReceptionForm() {
@@ -2471,7 +2484,7 @@
       document.getElementById('doc-add-sex').value = p.sex || 'Homme';
       document.getElementById('doc-add-insurance').value = p.insurance || 'Aucune';
       document.getElementById('doc-add-autocomplete').classList.add('hidden');
-      showToast(`Patient sélectionné : ${getPatientFullName(p)}`);
+      saveDoctorAddPatient({ preventDefault: () => {} });
     }
 
     function saveDoctorAddPatient(e) {
