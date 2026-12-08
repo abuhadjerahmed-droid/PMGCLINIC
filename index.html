@@ -1580,10 +1580,279 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
+    const FB_CONF_KEY = 'pmg_firebase_config_v1';
+    const DEFAULT_FIREBASE_CONFIG = null;
+    let fbDb = null;
+    let fbUnsubscribe = null;
+    let fbSyncTimer = null;
+    let fbLocalRev = 0;
+    let isPullingFirebase = false;
+    let pendingFirebasePull = false;
+    const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('pmg_clinic_sync_v1') : null;
+
+    if (syncChannel) {
+      syncChannel.onmessage = (ev) => {
+        if (ev && ev.data === 'state_updated') {
+          isApplyingCloudUpdate = true;
+          state = loadState();
+          isApplyingCloudUpdate = false;
+          renderAll();
+        }
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        isApplyingCloudUpdate = true;
+        state = loadState();
+        isApplyingCloudUpdate = false;
+        renderAll();
+      }
+    });
+
+    function parseFirebaseConfigInput(raw) {
+      let s = (raw || '').trim();
+      if (!s) return null;
+      const firstBrace = s.indexOf('{');
+      const lastBrace = s.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        s = s.slice(firstBrace, lastBrace + 1);
+      }
+      try {
+        return JSON.parse(s);
+      } catch (e) {
+        try {
+          const fixed = s
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'([^']*)'/g, '"$1"')
+            .replace(/,\s*}/g, '}');
+          return JSON.parse(fixed);
+        } catch (e2) {
+          return null;
+        }
+      }
+    }
+
+    function getSavedFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(FB_CONF_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function updateFirebaseBadge(connected, msg = '') {
+      const b = document.getElementById('fb-status-badge');
+      const l = document.getElementById('login-cloud-status');
+      const label = connected ? 'Connecté (Firebase)' : (msg ? `Firebase: ${msg}` : 'Firebase non configuré');
+      if (b) {
+        b.textContent = label;
+        b.className = connected
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+      }
+      if (l) {
+        l.textContent = connected ? 'Connecté (Firebase Temps Réel)' : (msg || 'Mode Local');
+        l.className = connected ? 'text-emerald-600 font-bold' : 'text-slate-400 font-semibold';
+      }
+    }
+
+    function chunkArray(arr, size) {
+      const out = [];
+      for (let i = 0; i < (arr || []).length; i += size) {
+        out.push(arr.slice(i, i + size));
+      }
+      return out;
+    }
+
+    async function pushAllStateToFirebase(showNotice = false, liveOnly = false) {
+      if (!fbDb) {
+        if (showNotice) showToast("Connectez d'abord Firebase");
+        return false;
+      }
+      try {
+        const rev = Date.now();
+        fbLocalRev = rev;
+        const col = fbDb.collection('clinic_data');
+        const patChunks = chunkArray(state.patients || [], 800);
+        const visChunks = chunkArray(state.visits || [], 500);
+        const invChunks = chunkArray(state.invoices || [], 800);
+
+        if (liveOnly) {
+          // Fast live sync: write newest chunks (index 0) + invoices_0 FIRST, then meta LAST
+          const writes = [
+            col.doc('patients_0').set({ rev, items: patChunks[0] || [] }),
+            col.doc('visits_0').set({ rev, items: visChunks[0] || [] }),
+            col.doc('invoices_0').set({ rev, items: invChunks[0] || [] })
+          ];
+          await Promise.all(writes);
+        } else {
+          await col.doc('medications').set({ rev, items: state.medications || [] });
+          for (let i = 0; i < Math.max(1, patChunks.length); i++) {
+            await col.doc(`patients_${i}`).set({ rev, items: patChunks[i] || [] });
+          }
+          for (let i = 0; i < Math.max(1, visChunks.length); i++) {
+            await col.doc(`visits_${i}`).set({ rev, items: visChunks[i] || [] });
+          }
+          for (let i = 0; i < Math.max(1, invChunks.length); i++) {
+            await col.doc(`invoices_${i}`).set({ rev, items: invChunks[i] || [] });
+          }
+        }
+
+        // Write meta LAST so other devices' onSnapshot only fires after all chunks are committed!
+        await col.doc('meta').set({
+          rev,
+          nextVisitSeq: state.nextVisitSeq || 4324,
+          deleteCode: state.deleteCode || '1234',
+          adminPin: state.adminPin || '123456',
+          users: state.users || [],
+          doctors: state.doctors || [],
+          nursingOrdersCatalog: state.nursingOrdersCatalog || [],
+          stock: state.stock || [],
+          expenses: state.expenses || [],
+          auditLog: (state.auditLog || []).slice(0, 50),
+          patChunksCount: Math.max(1, patChunks.length),
+          visChunksCount: Math.max(1, visChunks.length),
+          invChunksCount: Math.max(1, invChunks.length)
+        });
+
+        if (showNotice) showToast('Base de données importée vers Firebase avec succès !');
+        return true;
+      } catch (ex) {
+        console.error('Firebase push error:', ex);
+        if (showNotice) showToast('Erreur Firebase: ' + (ex.message || 'Échec'));
+        return false;
+      }
+    }
+
+    async function pullFromFirebaseOnce() {
+      if (!fbDb) return false;
+      if (isPullingFirebase) {
+        pendingFirebasePull = true;
+        return true;
+      }
+      isPullingFirebase = true;
+      try {
+        const col = fbDb.collection('clinic_data');
+        const metaSnap = await col.doc('meta').get();
+        if (!metaSnap.exists) return false;
+        const meta = metaSnap.data() || {};
+        if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
+        fbLocalRev = Number(meta.rev || 0);
+
+        const medsSnap = await col.doc('medications').get();
+        const meds = medsSnap.exists ? (medsSnap.data().items || []) : (state.medications || []);
+
+        const patCount = Math.max(1, Number(meta.patChunksCount || 1));
+        const visCount = Math.max(1, Number(meta.visChunksCount || 1));
+        const invCount = Math.max(1, Number(meta.invChunksCount || 1));
+
+        const [patSnaps, visSnaps, invSnaps] = await Promise.all([
+          Promise.all(Array.from({ length: patCount }, (_, i) => col.doc(`patients_${i}`).get())),
+          Promise.all(Array.from({ length: visCount }, (_, i) => col.doc(`visits_${i}`).get())),
+          Promise.all(Array.from({ length: invCount }, (_, i) => col.doc(`invoices_${i}`).get()))
+        ]);
+
+        const patients = patSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+        const visits = visSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+        const invoices = invSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+
+        isApplyingCloudUpdate = true;
+        state = {
+          ...state,
+          nextVisitSeq: meta.nextVisitSeq || state.nextVisitSeq,
+          deleteCode: meta.deleteCode || state.deleteCode,
+          adminPin: meta.adminPin || state.adminPin,
+          users: meta.users || state.users,
+          doctors: meta.doctors || state.doctors,
+          nursingOrdersCatalog: meta.nursingOrdersCatalog || state.nursingOrdersCatalog,
+          stock: meta.stock || state.stock,
+          expenses: meta.expenses || state.expenses,
+          auditLog: meta.auditLog || state.auditLog,
+          medications: meds,
+          patients,
+          visits,
+          invoices
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        isApplyingCloudUpdate = false;
+        renderAll();
+        return true;
+      } catch (ex) {
+        console.error('Firebase pull error:', ex);
+        return false;
+      } finally {
+        isPullingFirebase = false;
+        if (pendingFirebasePull) {
+          pendingFirebasePull = false;
+          pullFromFirebaseOnce();
+        }
+      }
+    }
+
+    async function initFirebaseCloud(cfg, pushIfEmpty = true) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId || typeof firebase === 'undefined') return false;
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        fbDb = firebase.firestore();
+        const exists = await pullFromFirebaseOnce();
+        if (!exists && pushIfEmpty) {
+          await pushAllStateToFirebase(false, false);
+        }
+        if (fbUnsubscribe) fbUnsubscribe();
+        fbUnsubscribe = fbDb.collection('clinic_data').doc('meta').onSnapshot((doc) => {
+          if (!doc.exists) return;
+          const d = doc.data() || {};
+          const rev = Number(d.rev || 0);
+          if (rev > fbLocalRev) {
+            pullFromFirebaseOnce();
+          }
+        });
+        updateFirebaseBadge(true);
+        return true;
+      } catch (ex) {
+        fbDb = null;
+        updateFirebaseBadge(false, ex.message || 'Erreur');
+        showToast('Erreur Firebase : vérifiez la configuration');
+        return false;
+      }
+    }
+
+    async function connectFirebaseFromAdmin(e) {
+      e.preventDefault();
+      const raw = document.getElementById('fb-config-input').value;
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        showToast('Configuration Firebase invalide');
+        return;
+      }
+      try { localStorage.setItem(FB_CONF_KEY, JSON.stringify(cfg)); } catch (ex) {}
+      const ok = await initFirebaseCloud(cfg, true);
+      if (ok) showToast('Firebase connecté et synchronisé en temps réel !');
+    }
+
+    function copyFirebaseSyncLink() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg) { showToast("Configurez d'abord Firebase"); return; }
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}?fb=${encodeURIComponent(encoded)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Lien Firebase copié pour vos appareils !')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    }
+
     let isApplyingCloudUpdate = false;
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (syncChannel && !isApplyingCloudUpdate) {
+        try { syncChannel.postMessage('state_updated'); } catch (e) {}
+      }
       if (fbDb && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
         fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 150);
@@ -1924,8 +2193,8 @@
       if (!fullName) return;
       if (!pid) {
         const parts = fullName.split(/\s+/);
-        const prenom = parts[0];
-        const nom = parts.slice(1).join(' ') || parts[0];
+        const nom = parts[0];
+        const prenom = parts.slice(1).join(' ');
         const newP = { id: 'p' + Date.now(), nom, prenom, dob, sex, insurance, phone: '-', notes: '' };
         state.patients.unshift(newP);
         pid = newP.id;
