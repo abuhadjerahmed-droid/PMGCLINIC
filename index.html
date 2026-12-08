@@ -1604,15 +1604,7 @@
     let isApplyingCloudUpdate = false;
 
     const FB_CONF_KEY = 'pmg_firebase_config_v1';
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs",
-      authDomain: "pmgclinc.firebaseapp.com",
-      projectId: "pmgclinc",
-      storageBucket: "pmgclinc.firebasestorage.app",
-      messagingSenderId: "910713625279",
-      appId: "1:910713625279:web:92d33a56dedc09b9cdc40a",
-      measurementId: "G-5H25GB36GQ"
-    };
+    const DEFAULT_FIREBASE_CONFIG = {"apiKey": "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs", "authDomain": "pmgclinc.firebaseapp.com", "projectId": "pmgclinc", "storageBucket": "pmgclinc.firebasestorage.app", "messagingSenderId": "910713625279", "appId": "1:910713625279:web:68cdeea56a2e8b7ecdc40a", "measurementId": "G-LYNBMFVJYG"};
     let fbDb = null;
     let fbUnsubscribe = null;
     let fbSyncTimer = null;
@@ -2217,14 +2209,18 @@ function doPost(e) {
       return isNaN(age) || age < 0 ? '-' : `${age} ans`;
     }
 
+    let patientsRenderLimit = 60;
+    let adminPatientsLimit = 60;
+    let adminMedsLimit = 60;
+
     function renderAll() {
       updateBadges();
-      renderReception();
-      renderConsultation();
-      renderNursing();
-      renderCaisse();
-      renderPatients();
-      renderAdmin();
+      if (currentView === 'reception') renderReception();
+      else if (currentView === 'consultation') renderConsultation();
+      else if (currentView === 'nursing') renderNursing();
+      else if (currentView === 'caisse') renderCaisse();
+      else if (currentView === 'patients') renderPatients();
+      else if (currentView === 'admin') renderAdmin();
       lucide.createIcons();
     }
 
@@ -3590,8 +3586,14 @@ function doPost(e) {
         grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">Aucun patient trouvé</div>`;
         return;
       }
-      grid.innerHTML = list.map(p => {
-        const visitsCount = state.visits.filter(v => v.patientId === p.id).length;
+      const visitCounts = {};
+      for (let i = 0; i < state.visits.length; i++) {
+        const pid = state.visits[i].patientId;
+        visitCounts[pid] = (visitCounts[pid] || 0) + 1;
+      }
+      const shown = list.slice(0, patientsRenderLimit);
+      let html = shown.map(p => {
+        const visitsCount = visitCounts[p.id] || 0;
         return `
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex items-start justify-between">
@@ -3609,6 +3611,10 @@ function doPost(e) {
           </div>
         `;
       }).join('');
+      if (list.length > shown.length) {
+        html += `<div class="col-span-full text-center py-3"><button type="button" onclick="patientsRenderLimit += 60; renderPatients();" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Afficher plus (${shown.length} / ${list.length})</button></div>`;
+      }
+      grid.innerHTML = html;
     }
 
     function viewPatientRecord(patientId) {
@@ -3667,7 +3673,7 @@ function doPost(e) {
       const allMeds = state.medications || [];
       document.getElementById('admin-meds-count').textContent = allMeds.length;
       const filteredMeds = allMeds.filter(m => !medQ || m.name.toLowerCase().includes(medQ));
-      document.getElementById('admin-meds-list').innerHTML = filteredMeds.map(m => `
+      document.getElementById('admin-meds-list').innerHTML = filteredMeds.slice(0, adminMedsLimit).map(m => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
             <p class="font-bold text-slate-900">${m.name}</p>
@@ -3706,7 +3712,7 @@ function doPost(e) {
       const admPatQ = (document.getElementById('admin-patient-search')?.value || '').trim().toLowerCase();
       document.getElementById('admin-patients-count').textContent = state.patients.length;
       const admPats = state.patients.filter(p => !admPatQ || getPatientFullName(p).toLowerCase().includes(admPatQ));
-      document.getElementById('admin-patients-list').innerHTML = admPats.map(p => `
+      document.getElementById('admin-patients-list').innerHTML = admPats.slice(0, adminPatientsLimit).map(p => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
             <p class="font-bold text-slate-900">${formatPatientWithIns(p)}</p>
