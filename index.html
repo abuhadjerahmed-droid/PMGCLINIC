@@ -3809,8 +3809,17 @@
       const method = document.getElementById('rec-pay-method').value;
       const status = remaining > 0 ? 'Dette' : 'Payée';
 
-      let inv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const cFee = (typeof v.consultFee === 'number') ? v.consultFee : (isPatientInsured(getPatient(v.patientId)) ? 0 : Number(d.fee || 0));
+      const nFee = Number(v.nursingFee || 0);
+      const oFee = Number(v.otherFee || 0);
+      const disc = Number(v.discount || 0);
+      let inv = state.invoices.find(i => i.visitId === v.id || i.visitNumber === v.visitNumber);
       if (inv) {
+        inv.visitId = v.id;
+        inv.consultFee = cFee;
+        inv.nursingFee = nFee;
+        inv.otherFee = oFee;
+        inv.discount = disc;
         inv.amount = total;
         inv.paidAmount = paid;
         inv.method = method;
@@ -3818,11 +3827,16 @@
       } else {
         inv = {
           id: `REC-${1001 + state.invoices.length}`,
+          visitId: v.id,
           visitNumber: v.visitNumber,
           patientId: v.patientId,
           doctorId: v.doctorId,
           service: v.nursingOrders.length ? `Consultation + ${v.nursingOrders.join(', ')}` : `Consultation ${d.specialty}`,
           date: getClinicWorkingDate(),
+          consultFee: cFee,
+          nursingFee: nFee,
+          otherFee: oFee,
+          discount: disc,
           amount: total,
           paidAmount: paid,
           method,
@@ -3844,6 +3858,15 @@
       const inv = state.invoices.find(i => i.id === invId);
       if (!inv) return;
       const p = getPatient(inv.patientId);
+      const v = state.visits.find(x => (inv.visitId && x.id === inv.visitId) || (inv.visitNumber && x.visitNumber === inv.visitNumber));
+      const d = inv.doctorId ? getDoctor(inv.doctorId) : (v ? getDoctor(v.doctorId) : { fee: 0 });
+      const consultFee = (typeof inv.consultFee === 'number') ? inv.consultFee : (v && typeof v.consultFee === 'number' ? v.consultFee : (v ? (isPatientInsured(p) ? 0 : Number(d.fee || 0)) : Number(inv.amount || 0)));
+      const nursingFee = (typeof inv.nursingFee === 'number') ? inv.nursingFee : (v ? Number(v.nursingFee || 0) : 0);
+      const otherFee = (typeof inv.otherFee === 'number') ? inv.otherFee : (v ? Number(v.otherFee || 0) : 0);
+      const discount = (typeof inv.discount === 'number') ? inv.discount : (v ? Number(v.discount || 0) : 0);
+      const ordersList = (v && v.nursingOrders && v.nursingOrders.length) ? v.nursingOrders.join(', ') : '';
+      const computedTotal = Math.max(0, consultFee + nursingFee + otherFee - discount);
+      const displayTotal = (typeof inv.amount === 'number' && inv.amount >= 0) ? inv.amount : computedTotal;
       document.getElementById('receipt-content').innerHTML = `
         <div class="text-center border-b border-slate-200 pb-3">
           <h4 class="font-extrabold text-slate-900 uppercase text-sm">Palestine Medical Group</h4>
@@ -3852,9 +3875,14 @@
         <div class="flex justify-between text-xs"><span class="text-slate-500">Reçu N° :</span><span class="font-mono font-bold">${inv.id}</span></div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Date :</span><span>${inv.date}</span></div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Patient :</span><span class="font-semibold">${getPatientFullName(p)}</span></div>
-        <div class="flex justify-between text-xs"><span class="text-slate-500">Prestations :</span><span class="text-right max-w-[200px]">${inv.service}</span></div>
-        <div class="flex justify-between text-xs"><span class="text-slate-500">Règlement :</span><span>${inv.method}</span></div>
-        <div class="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold"><span>Total :</span><span>${formatDA(inv.amount)}</span></div>
+        <div class="border-t border-slate-200 pt-2 space-y-1 text-xs">
+          <div class="flex justify-between"><span class="text-slate-600">Consultation :</span><span class="font-semibold">${formatDA(consultFee)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-600">Ordres médicaux${ordersList ? ` (${ordersList})` : ''} :</span><span class="font-semibold">${formatDA(nursingFee)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-600">Autres frais :</span><span class="font-semibold">${formatDA(otherFee)}</span></div>
+          ${discount > 0 ? `<div class="flex justify-between text-amber-700 font-semibold"><span>Remise / Réduction :</span><span>- ${formatDA(discount)}</span></div>` : `<div class="flex justify-between text-slate-500"><span>Remise :</span><span>0 DA</span></div>`}
+        </div>
+        <div class="flex justify-between text-xs pt-1"><span class="text-slate-500">Règlement :</span><span>${inv.method}</span></div>
+        <div class="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold"><span>Total Net :</span><span>${formatDA(displayTotal)}</span></div>
         <div class="flex justify-between text-xs text-emerald-700 font-semibold"><span>Montant payé :</span><span>${formatDA(getInvoicePaid(inv))}</span></div>
         ${getInvoiceRemaining(inv) > 0 ? `<div class="flex justify-between text-xs text-rose-600 font-bold"><span>Reste à payer (Dette) :</span><span>${formatDA(getInvoiceRemaining(inv))}</span></div>` : ''}
       `;
