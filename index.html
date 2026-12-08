@@ -1706,10 +1706,10 @@
 
       const admBtn = document.getElementById('header-admin-btn');
       if (admBtn) {
-        admBtn.classList.toggle('bg-brand-50', viewId === 'admin');
-        admBtn.classList.toggle('text-brand-700', viewId === 'admin');
-        admBtn.classList.toggle('bg-slate-100', viewId !== 'admin');
-        admBtn.classList.toggle('text-slate-700', viewId !== 'admin');
+        admBtn.classList.toggle('bg-brand-50', viewName === 'admin');
+        admBtn.classList.toggle('text-brand-700', viewName === 'admin');
+        admBtn.classList.toggle('bg-slate-100', viewName !== 'admin');
+        admBtn.classList.toggle('text-slate-700', viewName !== 'admin');
       }
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.view === viewName);
