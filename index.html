@@ -1683,6 +1683,9 @@
     }
 
     async function pushAllStateToFirebase(showNotice = false, liveOnly = false) {
+      if (!fbDb && fbRestCfg) {
+        return await pushAllStateToFirebaseRest(fbRestCfg, showNotice);
+      }
       if (!fbDb) {
         if (showNotice) showToast("Connectez d'abord Firebase");
         return false;
@@ -1807,15 +1810,158 @@
       }
     }
 
+    let fbRestCfg = null;
+    let fbRestPollTimer = null;
+
+    function toFsVal(v) {
+      if (v === null || v === undefined) return { nullValue: null };
+      if (typeof v === 'boolean') return { booleanValue: v };
+      if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+      if (typeof v === 'string') return { stringValue: v };
+      if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsVal) } };
+      if (typeof v === 'object') {
+        const fields = {};
+        for (const k of Object.keys(v)) fields[k] = toFsVal(v[k]);
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(v) };
+    }
+
+    function fromFsVal(fv) {
+      if (!fv || typeof fv !== 'object') return null;
+      if ('nullValue' in fv) return null;
+      if ('booleanValue' in fv) return Boolean(fv.booleanValue);
+      if ('integerValue' in fv) return Number(fv.integerValue);
+      if ('doubleValue' in fv) return Number(fv.doubleValue);
+      if ('stringValue' in fv) return fv.stringValue;
+      if ('timestampValue' in fv) return fv.timestampValue;
+      if ('arrayValue' in fv) return (fv.arrayValue.values || []).map(fromFsVal);
+      if ('mapValue' in fv) {
+        const out = {};
+        const f = fv.mapValue.fields || {};
+        for (const k of Object.keys(f)) out[k] = fromFsVal(f[k]);
+        return out;
+      }
+      return null;
+    }
+
+    async function fsRestGet(cfg, docId) {
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/clinic_data/${docId}?key=${encodeURIComponent(cfg.apiKey)}`;
+      const res = await fetch(url);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      const out = {};
+      const f = j.fields || {};
+      for (const k of Object.keys(f)) out[k] = fromFsVal(f[k]);
+      return out;
+    }
+
+    async function fsRestSet(cfg, docId, obj) {
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/clinic_data/${docId}?key=${encodeURIComponent(cfg.apiKey)}`;
+      const fields = {};
+      for (const k of Object.keys(obj)) fields[k] = toFsVal(obj[k]);
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    }
+
+    async function pushAllStateToFirebaseRest(cfg, showNotice = false) {
+      try {
+        const rev = Date.now();
+        fbLocalRev = rev;
+        const patChunks = chunkArray(state.patients || [], 800);
+        const visChunks = chunkArray(state.visits || [], 500);
+        const invChunks = chunkArray(state.invoices || [], 800);
+        await fsRestSet(cfg, 'meta', {
+          rev,
+          nextVisitSeq: state.nextVisitSeq || 4324,
+          deleteCode: state.deleteCode || '1234',
+          adminPin: state.adminPin || '123456',
+          users: state.users || [],
+          doctors: state.doctors || [],
+          nursingOrdersCatalog: state.nursingOrdersCatalog || [],
+          stock: state.stock || [],
+          expenses: state.expenses || [],
+          auditLog: (state.auditLog || []).slice(0, 50),
+          patChunksCount: patChunks.length,
+          visChunksCount: visChunks.length,
+          invChunksCount: invChunks.length
+        });
+        await fsRestSet(cfg, 'medications', { rev, items: state.medications || [] });
+        for (let i = 0; i < patChunks.length; i++) await fsRestSet(cfg, `patients_${i}`, { rev, items: patChunks[i] });
+        for (let i = 0; i < visChunks.length; i++) await fsRestSet(cfg, `visits_${i}`, { rev, items: visChunks[i] });
+        if (invChunks.length === 0) await fsRestSet(cfg, 'invoices_0', { rev, items: [] });
+        else for (let i = 0; i < invChunks.length; i++) await fsRestSet(cfg, `invoices_${i}`, { rev, items: invChunks[i] });
+        if (showNotice) showToast('Base de données importée vers Firebase (REST) !');
+        return true;
+      } catch (ex) {
+        if (showNotice) showToast('Erreur Firebase REST: ' + (ex.message || 'Échec'));
+        return false;
+      }
+    }
+
+    async function pullFromFirebaseRestOnce(cfg) {
+      try {
+        const meta = await fsRestGet(cfg, 'meta');
+        if (!meta) return false;
+        if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
+        fbLocalRev = Number(meta.rev || 0);
+        const medsDoc = await fsRestGet(cfg, 'medications');
+        const patCount = Number(meta.patChunksCount || 0);
+        const visCount = Number(meta.visChunksCount || 0);
+        const invCount = Number(meta.invChunksCount || 0);
+        const patSnaps = await Promise.all(Array.from({ length: patCount }, (_, i) => fsRestGet(cfg, `patients_${i}`)));
+        const visSnaps = await Promise.all(Array.from({ length: visCount }, (_, i) => fsRestGet(cfg, `visits_${i}`)));
+        const invSnaps = await Promise.all(Array.from({ length: Math.max(1, invCount) }, (_, i) => fsRestGet(cfg, `invoices_${i}`)));
+        isApplyingCloudUpdate = true;
+        state = {
+          ...state,
+          nextVisitSeq: meta.nextVisitSeq || state.nextVisitSeq,
+          deleteCode: meta.deleteCode || state.deleteCode,
+          adminPin: meta.adminPin || state.adminPin,
+          users: meta.users || state.users,
+          doctors: meta.doctors || state.doctors,
+          nursingOrdersCatalog: meta.nursingOrdersCatalog || state.nursingOrdersCatalog,
+          stock: meta.stock || state.stock,
+          expenses: meta.expenses || state.expenses,
+          auditLog: meta.auditLog || state.auditLog,
+          medications: medsDoc ? (medsDoc.items || []) : [],
+          patients: patSnaps.flatMap(s => s ? (s.items || []) : []),
+          visits: visSnaps.flatMap(s => s ? (s.items || []) : []),
+          invoices: invSnaps.flatMap(s => s ? (s.items || []) : [])
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        isApplyingCloudUpdate = false;
+        renderAll();
+        return true;
+      } catch (ex) {
+        return false;
+      }
+    }
+
     async function initFirebaseCloud(cfg, pushIfEmpty = true) {
       if (!cfg || !cfg.apiKey || !cfg.projectId) {
         updateFirebaseBadge(false, 'Config incomplète');
         return false;
       }
       if (typeof firebase === 'undefined') {
-        updateFirebaseBadge(false, 'SDK hors ligne');
-        showToast('SDK Firebase non chargé (vérifiez votre connexion Internet)');
-        return false;
+        fbRestCfg = cfg;
+        try {
+          const exists = await pullFromFirebaseRestOnce(cfg);
+          if (!exists && pushIfEmpty) await pushAllStateToFirebaseRest(cfg, false);
+          if (fbRestPollTimer) clearInterval(fbRestPollTimer);
+          fbRestPollTimer = setInterval(() => pullFromFirebaseRestOnce(cfg), 5000);
+          updateFirebaseBadge(true);
+          return true;
+        } catch (ex) {
+          updateFirebaseBadge(false, ex.message || 'Hors ligne');
+          showToast('Erreur connexion Firebase: ' + (ex.message || 'Hors ligne'));
+          return false;
+        }
       }
       try {
         if (!firebase.apps.length) {
@@ -1880,7 +2026,7 @@
       if (syncChannel && !isApplyingCloudUpdate) {
         try { syncChannel.postMessage('state_updated'); } catch (e) {}
       }
-      if (fbDb && !isApplyingCloudUpdate) {
+      if ((fbDb || fbRestCfg) && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
         fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 150);
       }
