@@ -2301,7 +2301,7 @@
       tbody.innerHTML = list.map(v => {
         const p = getPatient(v.patientId);
         const d = getDoctor(v.doctorId);
-        const inv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+        const inv = state.invoices.find(i => (i.visitId && i.visitId === v.id) || i.visitNumber === v.visitNumber);
         const total = inv ? Number(inv.amount) : getVisitTotalFee(v);
         const paid = inv ? Number(inv.paidAmount ?? (inv.status === 'Payée' ? inv.amount : 0)) : 0;
         const remaining = Math.max(0, total - paid);
@@ -2335,7 +2335,7 @@
               <div class="flex flex-col items-start gap-1.5">
                 ${(inv && remaining === 0 && inv.status === 'Payée')
                   ? `<button type="button" disabled class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-400 bg-slate-100 px-3.5 py-2 rounded-xl cursor-not-allowed opacity-75" title="Facture déjà payée"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Payée</button>`
-                  : (v.stage !== 'checkout' && !(v.stage === 'completed' && inv && remaining > 0))
+                  : (v.stage !== 'checkout' && !(v.stage === 'completed' && remaining > 0))
                     ? `<button type="button" disabled class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-400 bg-slate-100 px-3.5 py-2 rounded-xl cursor-not-allowed opacity-60" title="En attente de fin des procédures"><i data-lucide="lock" class="w-4 h-4"></i> Payer</button>`
                     : `<button type="button" onclick="openReceptionPayment('${v.id}')" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 px-4 py-2 rounded-xl shadow-sm transition" title="Paiement / Crédit"><i data-lucide="wallet" class="w-4 h-4"></i> ${inv && remaining > 0 ? 'Régler reste' : 'Payer'}</button>`}
                 <div class="flex items-center gap-1.5">
@@ -3145,21 +3145,30 @@
           showToast('Patient transféré vers la Caisse');
         }
       } else {
+        if (v.stage === 'at_nursing' && orders.length === 0) {
+          v.stage = 'checkout';
+          v.timeline.checkout = nowTime();
+        }
         const newTotal = getVisitTotalFee(v);
-        const linkedInv = state.invoices.find(i => i.visitId === v.id || i.visitNumber === v.visitNumber);
+        const linkedInv = state.invoices.find(i => (i.visitId && i.visitId === v.id) || i.visitNumber === v.visitNumber);
         if (linkedInv) {
           const oldTotal = Number(linkedInv.amount || 0);
           if (newTotal !== oldTotal) {
+            const alreadyPaid = getInvoicePaid(linkedInv);
             linkedInv.amount = newTotal;
-            linkedInv.paidAmount = 0;
-            linkedInv.status = 'En attente';
-            v.stage = 'checkout';
+            linkedInv.paidAmount = Math.min(newTotal, alreadyPaid);
+            if (getInvoiceRemaining(linkedInv) > 0) {
+              linkedInv.status = 'En attente';
+              if (v.stage === 'completed') v.stage = 'checkout';
+            } else {
+              linkedInv.status = 'Payée';
+            }
           }
         } else if (v.stage === 'completed') {
           v.stage = 'checkout';
         }
         addAudit(d.name, `Consultation modifiée pour Visite #${v.visitNumber}`);
-        showToast('Consultation ancienne mise à jour');
+        showToast('Consultation mise à jour');
       }
 
       saveState();
@@ -3772,7 +3781,7 @@
       const v = state.visits.find(x => x.id === visitId);
       if (!v) return;
       const checkInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
-      if (v.stage !== 'checkout' && !(v.stage === 'completed' && checkInv && getInvoiceRemaining(checkInv) > 0)) {
+      if (v.stage !== 'checkout' && !(v.stage === 'completed' && (!checkInv || getInvoiceRemaining(checkInv) > 0))) {
         showToast("Le paiement n'est autorisé qu'après la fin de la consultation et des soins");
         return;
       }
