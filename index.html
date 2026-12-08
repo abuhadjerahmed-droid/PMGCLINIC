@@ -2934,11 +2934,19 @@
       } else {
         const target = state.visits.find(v => v.id === targetId);
         state.visits = state.visits.filter(v => v.id !== targetId);
-        if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} (dossier patient conservé)`);
+        state.invoices = (state.invoices || []).filter(i => {
+          if (i.visitId && i.visitId === targetId) return false;
+          if (target && i.visitNumber && i.visitNumber === target.visitNumber && i.patientId === target.patientId) return false;
+          return true;
+        });
+        if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} et facture associée (dossier patient conservé)`);
         saveState();
         closeModal('modal-delete-consult');
         renderAll();
-        showToast('Consultation supprimée (dossier patient conservé)');
+        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) {
+          openDoctorDailyReportModal();
+        }
+        showToast('Consultation et montant supprimés du rapport financier');
       }
     }
 
