@@ -2271,7 +2271,7 @@
     function selectDoctorSearchPatient(pid) {
       clearDoctorSearch();
       const todayStr = getClinicWorkingDate();
-      let v = state.visits.find(x => x.patientId === pid && getVisitDateKey(x) === todayStr && (x.stage === 'waiting_doctor' || x.stage === 'at_doctor'));
+      let v = state.visits.find(x => x.patientId === pid && getVisitWorkingDate(x) === todayStr && (x.stage === 'waiting_doctor' || x.stage === 'at_doctor'));
       if (!v) {
         const seq = String(state.nextVisitSeq++).padStart(4, '0');
         const t = nowTime();
