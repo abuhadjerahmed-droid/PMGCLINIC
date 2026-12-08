@@ -207,7 +207,7 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <button type="button" onclick="pullStateFromCloud(true)" class="flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-xl transition" title="Actualiser les données Cloud">
+        <button type="button" onclick="syncFirebaseManual()" class="flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-xl transition" title="Actualiser les données Cloud">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Sync</span>
         </button>
@@ -565,25 +565,6 @@
               <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition">Connecter Firebase</button>
               <button type="button" onclick="pushAllStateToFirebase(true)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition">Importer Base vers Firebase</button>
               <button type="button" onclick="copyFirebaseSyncLink()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl transition">Copier Lien Appareils</button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Cloud Sync (Google Sheets + Apps Script) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h3 class="font-bold text-slate-900">Synchronisation Google Sheets (Apps Script)</h3>
-              <p class="text-xs text-slate-500">Collez le lien de votre Web App Google Apps Script pour synchroniser tous vos appareils gratuitement</p>
-            </div>
-            <span id="sb-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Mode Local</span>
-          </div>
-          <form onsubmit="connectCloudFromAdmin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <input id="gas-url" type="url" required placeholder="https://script.google.com/macros/s/.../exec" class="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
-            <div class="flex gap-2">
-              <button type="submit" class="flex-1 px-3 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition">Connecter</button>
-              <button type="button" onclick="copyDeviceSyncLink()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-xl transition" title="Copier le lien prêt pour téléphone/tablette">Lien</button>
-              <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl transition" title="Copier le code Apps Script">Code</button>
             </div>
           </form>
         </div>
@@ -1596,11 +1577,6 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    const GAS_CONF_KEY = 'pmg_gas_url_v1';
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzBO5RlLIM12IcYe2hJnVZ-crYvzFL7FKSwSfUgSdTT42wE5LYQydw1h2NQcTDTLwhz/exec';
-    let gasUrl = '';
-    let gasPollTimer = null;
-    let lastCloudRev = 0;
     let isApplyingCloudUpdate = false;
 
     const FB_CONF_KEY = 'pmg_firebase_config_v1';
@@ -1829,226 +1805,17 @@
       }
     }
 
+    async function syncFirebaseManual() {
+      if (!fbDb) { showToast("Firebase non configuré"); return; }
+      const ok = await pullFromFirebaseOnce();
+      showToast(ok ? 'Données synchronisées depuis Firebase' : 'Aucune donnée trouvée sur Firebase');
+    }
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (fbDb && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
         fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false); }, 350);
-      } else if (gasUrl && !isApplyingCloudUpdate) {
-        pushStateToCloud();
-      }
-    }
-
-    function getSavedGasUrl() {
-      try {
-        return localStorage.getItem(GAS_CONF_KEY) || DEFAULT_GAS_URL;
-      } catch (e) { return DEFAULT_GAS_URL; }
-    }
-
-    function updateCloudBadges(connected, errMsg = '') {
-      const text = connected ? 'Connecté (Google Sheets)' : (errMsg ? `Erreur: ${errMsg}` : 'Mode Local');
-      const b1 = document.getElementById('sb-status-badge');
-      const b2 = document.getElementById('login-cloud-status');
-      if (b1) {
-        b1.textContent = text;
-        b1.className = connected ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200' : 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
-      }
-      if (b2) {
-        b2.textContent = text;
-        b2.className = connected ? 'text-emerald-600 font-bold' : 'text-slate-400 font-semibold';
-      }
-    }
-
-    async function pullStateFromCloud(manual = false) {
-      if (!gasUrl) return;
-      try {
-        const res = await fetch(`${gasUrl}?t=${Date.now()}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (json && json.data && json.data.visits) {
-          const rev = Number(json.rev || 0);
-          if (manual || rev > lastCloudRev) {
-            lastCloudRev = rev;
-            isApplyingCloudUpdate = true;
-            state = json.data;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-            isApplyingCloudUpdate = false;
-            renderAll();
-            if (manual) showToast('Données synchronisées depuis Google Sheets');
-          }
-        }
-      } catch (e) {
-        if (manual) showToast('Erreur Sync: ' + (e.message || 'Connexion échouée'));
-      }
-    }
-
-    async function initGasCloud(url, pushIfEmpty = true) {
-      if (!url) return false;
-      try {
-        const res = await fetch(`${url}?t=${Date.now()}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        gasUrl = url;
-        if (json && json.data && json.data.visits) {
-          lastCloudRev = Number(json.rev || 0);
-          isApplyingCloudUpdate = true;
-          state = json.data;
-          let needsCleanPush = false;
-          try {
-            if (!localStorage.getItem('pmg_fin_reset_v2_done')) {
-              state.invoices = [];
-              localStorage.setItem('pmg_fin_reset_v2_done', '1');
-              needsCleanPush = true;
-            }
-            if (!localStorage.getItem('pmg_import_old_data_v1_done')) {
-              state.medications = JSON.parse(JSON.stringify(DEFAULT_STATE.medications));
-              state.patients = JSON.parse(JSON.stringify(DEFAULT_STATE.patients));
-              localStorage.setItem('pmg_meds_patients_reset_v1_done', '1');
-              localStorage.setItem('pmg_import_old_data_v1_done', '1');
-              needsCleanPush = true;
-            }
-            if (!localStorage.getItem('pmg_import_old_visits_v2_done')) {
-              state.visits = JSON.parse(JSON.stringify(DEFAULT_STATE.visits));
-              state.nextVisitSeq = DEFAULT_STATE.nextVisitSeq;
-              localStorage.setItem('pmg_import_old_visits_v1_done', '1');
-              localStorage.setItem('pmg_import_old_visits_v2_done', '1');
-              needsCleanPush = true;
-            }
-          } catch (e) {}
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          isApplyingCloudUpdate = false;
-          renderAll();
-          if (needsCleanPush) await pushStateToCloud();
-        } else if (pushIfEmpty) {
-          await pushStateToCloud();
-        }
-        if (gasPollTimer) clearInterval(gasPollTimer);
-        gasPollTimer = setInterval(() => pullStateFromCloud(false), 4000);
-        updateCloudBadges(true);
-        return true;
-      } catch (ex) {
-        gasUrl = '';
-        updateCloudBadges(false, ex.message || 'Connexion échouée');
-        showToast('Erreur Google Sheets : vérifiez le lien Web App');
-        return false;
-      }
-    }
-
-    async function pushStateToCloud() {
-      if (!gasUrl) return;
-      try {
-        const rev = Date.now();
-        lastCloudRev = rev;
-        await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ rev, data: state })
-        });
-      } catch (e) {}
-    }
-
-    async function connectCloudFromAdmin(e) {
-      e.preventDefault();
-      const url = document.getElementById('gas-url').value.trim();
-      try { localStorage.setItem(GAS_CONF_KEY, url); } catch (e) {}
-      const ok = await initGasCloud(url, true);
-      if (ok) showToast('Synchronisation Google Sheets activée');
-    }
-
-    function copyDeviceSyncLink() {
-      const url = getSavedGasUrl();
-      if (!url) {
-        showToast("Connectez d'abord Google Sheets");
-        return;
-      }
-      const base = window.location.origin + window.location.pathname;
-      const syncUrl = `${base}?gas=${encodeURIComponent(url)}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(syncUrl).then(() => showToast('Lien de connexion copié pour vos appareils !')).catch(() => fallbackCopy(syncUrl));
-      } else {
-        fallbackCopy(syncUrl);
-      }
-    }
-
-    function copyAppsScriptCode() {
-      const code = `function getOrCreateSheet(ss, name) {
-  var s = ss.getSheetByName(name);
-  if (!s) s = ss.insertSheet(name);
-  return s;
-}
-
-function writeRows(ss, name, arr) {
-  var s = getOrCreateSheet(ss, name);
-  s.clearContents();
-  var rows = [['ID', 'JSON']];
-  for (var i = 0; i < (arr || []).length; i++) {
-    rows.push([arr[i].id || ('row_' + i), JSON.stringify(arr[i])]);
-  }
-  s.getRange(1, 1, rows.length, 2).setValues(rows);
-}
-
-function readRows(ss, name) {
-  var s = ss.getSheetByName(name);
-  if (!s || s.getLastRow() < 2) return [];
-  var vals = s.getRange(2, 2, s.getLastRow() - 1, 1).getValues();
-  var out = [];
-  for (var i = 0; i < vals.length; i++) {
-    if (vals[i][0]) out.push(JSON.parse(vals[i][0]));
-  }
-  return out;
-}
-
-function doGet() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var metaSheet = ss.getSheetByName('Meta');
-  if (!metaSheet || metaSheet.getLastRow() < 2) {
-    return ContentService.createTextOutput(JSON.stringify({ rev: 0, data: null })).setMimeType(ContentService.MimeType.JSON);
-  }
-  var meta = JSON.parse(metaSheet.getRange(2, 1).getValue() || '{}');
-  var rev = Number(metaSheet.getRange(2, 2).getValue() || 0);
-  var data = {
-    nextVisitSeq: meta.nextVisitSeq || 26,
-    deleteCode: meta.deleteCode || '1234',
-    adminPin: meta.adminPin || '123456',
-    users: readRows(ss, 'Users'),
-    medications: readRows(ss, 'Medications'),
-    nursingOrdersCatalog: readRows(ss, 'Orders'),
-    doctors: readRows(ss, 'Doctors'),
-    patients: readRows(ss, 'Patients'),
-    visits: readRows(ss, 'Visits'),
-    invoices: readRows(ss, 'Invoices'),
-    appointments: [],
-    stock: [],
-    expenses: [],
-    auditLog: []
-  };
-  return ContentService.createTextOutput(JSON.stringify({ rev: rev, data: data })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  var body = JSON.parse(e.postData.contents);
-  var d = body.data || {};
-  var rev = body.rev || Date.now();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  writeRows(ss, 'Patients', d.patients);
-  writeRows(ss, 'Visits', d.visits);
-  writeRows(ss, 'Invoices', d.invoices);
-  writeRows(ss, 'Medications', d.medications);
-  writeRows(ss, 'Orders', d.nursingOrdersCatalog);
-  writeRows(ss, 'Doctors', d.doctors);
-  writeRows(ss, 'Users', d.users);
-  var metaSheet = getOrCreateSheet(ss, 'Meta');
-  metaSheet.clearContents();
-  metaSheet.getRange(1, 1, 2, 2).setValues([
-    ['MetaJSON', 'Rev'],
-    [JSON.stringify({ nextVisitSeq: d.nextVisitSeq, deleteCode: d.deleteCode, adminPin: d.adminPin }), rev]
-  ]);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, rev: rev })).setMimeType(ContentService.MimeType.JSON);
-}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => showToast('Code Apps Script copié !')).catch(() => fallbackCopy(code));
-      } else {
-        fallbackCopy(code);
       }
     }
 
@@ -4857,21 +4624,12 @@ function doPost(e) {
           const decoded = JSON.parse(decodeURIComponent(escape(atob(qFb))));
           if (decoded && decoded.apiKey) localStorage.setItem(FB_CONF_KEY, JSON.stringify(decoded));
         }
-        const qGas = params.get('gas');
-        if (qGas) localStorage.setItem(GAS_CONF_KEY, qGas);
       } catch (e) {}
       const savedFb = getSavedFirebaseConfig();
       if (savedFb && savedFb.apiKey) {
         const fbEl = document.getElementById('fb-config-input');
         if (fbEl) fbEl.value = JSON.stringify(savedFb, null, 2);
         initFirebaseCloud(savedFb, true);
-      } else {
-        const savedGas = getSavedGasUrl();
-        if (savedGas) {
-          const gEl = document.getElementById('gas-url');
-          if (gEl) gEl.value = savedGas;
-          initGasCloud(savedGas, true);
-        }
       }
       let activeClinicDay = getClinicWorkingDate();
       setInterval(() => {
