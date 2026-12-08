@@ -1581,7 +1581,15 @@
     }
 
     const FB_CONF_KEY = 'pmg_firebase_config_v1';
-    const DEFAULT_FIREBASE_CONFIG = null;
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs",
+      authDomain: "pmgclinc.firebaseapp.com",
+      projectId: "pmgclinc",
+      storageBucket: "pmgclinc.firebasestorage.app",
+      messagingSenderId: "910713625279",
+      appId: "1:910713625279:web:68cdeea56a2e8b7ecdc40a",
+      measurementId: "G-LYNBMFVJYG"
+    };
     let fbDb = null;
     let fbUnsubscribe = null;
     let fbSyncTimer = null;
@@ -1613,6 +1621,8 @@
     function parseFirebaseConfigInput(raw) {
       let s = (raw || '').trim();
       if (!s) return null;
+      // Remove JS comments
+      s = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       const firstBrace = s.indexOf('{');
       const lastBrace = s.lastIndexOf('}');
       if (firstBrace !== -1 && lastBrace > firstBrace) {
@@ -1628,7 +1638,14 @@
             .replace(/,\s*}/g, '}');
           return JSON.parse(fixed);
         } catch (e2) {
-          return null;
+          // Fallback: extract key-value pairs directly via regex
+          const out = {};
+          const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId', 'databaseURL'];
+          for (const k of keys) {
+            const m = raw.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+            if (m && m[1]) out[k] = m[1].trim();
+          }
+          return (out.apiKey && out.projectId) ? out : null;
         }
       }
     }
@@ -1791,7 +1808,15 @@
     }
 
     async function initFirebaseCloud(cfg, pushIfEmpty = true) {
-      if (!cfg || !cfg.apiKey || !cfg.projectId || typeof firebase === 'undefined') return false;
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        updateFirebaseBadge(false, 'Config incomplète');
+        return false;
+      }
+      if (typeof firebase === 'undefined') {
+        updateFirebaseBadge(false, 'SDK hors ligne');
+        showToast('SDK Firebase non chargé (vérifiez votre connexion Internet)');
+        return false;
+      }
       try {
         if (!firebase.apps.length) {
           firebase.initializeApp(cfg);
@@ -1814,8 +1839,9 @@
         return true;
       } catch (ex) {
         fbDb = null;
-        updateFirebaseBadge(false, ex.message || 'Erreur');
-        showToast('Erreur Firebase : vérifiez la configuration');
+        const msg = ex.code || ex.message || 'Erreur';
+        updateFirebaseBadge(false, msg);
+        showToast('Erreur Firebase : ' + msg);
         return false;
       }
     }
