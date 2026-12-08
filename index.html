@@ -322,7 +322,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
           <div class="relative flex-1 max-w-xl">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-            <input id="doc-patient-search" type="text" autocomplete="off" placeholder="Rechercher un patient (nom, prénom) pour consulter ou ouvrir le dossier..." class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleDoctorSearchAutocomplete(this.value)" />
+            <input id="doc-patient-search" type="search" name="clinic_doc_search_nofill" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" placeholder="Rechercher un patient (nom, prénom) pour consulter ou ouvrir le dossier..." class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleDoctorSearchAutocomplete(this.value)" />
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
@@ -1216,7 +1216,7 @@
         <input type="hidden" id="doc-selected-patient-id" />
         <div class="relative">
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nom & Prénom</label>
-          <input id="doc-add-name" type="text" required autocomplete="off" placeholder="Tapez un nom pour rechercher ou ajouter..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleDocAddAutocomplete(this.value)" />
+          <input id="doc-add-name" type="search" name="clinic_doc_add_nofill" required autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" placeholder="Tapez un nom pour rechercher ou ajouter..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleDocAddAutocomplete(this.value)" />
           <div id="doc-add-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 lg:left-full lg:right-auto lg:top-0 lg:mt-0 lg:ml-3 lg:w-[400px] bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-50 max-h-[65vh] overflow-y-auto divide-y divide-slate-100"></div>
         </div>
         <div>
@@ -2261,7 +2261,7 @@
           </button>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="viewPatientRecord('${p.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Dossier</button>
-            <button type="button" onclick="selectDoctorSearchPatient('${p.id}')" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg">Consulter</button>
+            <button type="button" onclick="selectDoctorSearchPatient('${p.id}')" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-lg">Ajouter</button>
           </div>
         </div>
       `).join('');
@@ -2271,6 +2271,7 @@
     function selectDoctorSearchPatient(pid) {
       clearDoctorSearch();
       const todayStr = getClinicWorkingDate();
+      const pName = getPatientFullName(getPatient(pid));
       let v = state.visits.find(x => x.patientId === pid && getVisitWorkingDate(x) === todayStr && (x.stage === 'waiting_doctor' || x.stage === 'at_doctor'));
       if (!v) {
         const seq = String(state.nextVisitSeq++).padStart(4, '0');
@@ -2282,16 +2283,18 @@
           patientId: pid,
           doctorId: (state.doctors && state.doctors[0]) ? state.doctors[0].id : 'd1',
           reason: 'Consultation médicale',
-          stage: 'at_doctor',
-          timeline: { registered: t, atDoctor: t, waitingNursing: '--', nursingStarted: '--', checkout: '--' },
+          stage: 'waiting_doctor',
+          timeline: { registered: t, atDoctor: '--', waitingNursing: '--', nursingStarted: '--', checkout: '--' },
           exam: '', diagnosis: '', prescription: [], labs: '', nursingOrders: [], nursingNote: '', nursingFee: 0, vitals: {}, nurseName: ''
         };
         state.visits.unshift(v);
-        addAudit('Médecin', `Consultation ouverte #${seq} (${getPatientFullName(getPatient(pid))})`);
+        addAudit('Médecin', `Ajouté à la liste d'attente #${seq} (${pName})`);
         saveState();
         renderAll();
+        showToast(`${pName} ajouté(e) à la liste d'attente`);
+      } else {
+        showToast(`${pName} est déjà dans la liste d'attente`);
       }
-      openConsultModal(v.id);
     }
 
     function openDoctorAddPatient() {
