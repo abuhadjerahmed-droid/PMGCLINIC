@@ -1643,7 +1643,7 @@
       return out;
     }
 
-    async function pushAllStateToFirebase(showNotice = false) {
+    async function pushAllStateToFirebase(showNotice = false, liveOnly = false) {
       if (!fbDb) {
         if (showNotice) showToast("Connectez d'abord Firebase");
         return false;
@@ -1656,8 +1656,28 @@
         const visChunks = chunkArray(state.visits || [], 500);
         const invChunks = chunkArray(state.invoices || [], 800);
 
-        const batch = fbDb.batch();
-        batch.set(col.doc('meta'), {
+        // Write data chunks FIRST in parallel so meta update only fires after all data is committed
+        const writes = [];
+        if (!liveOnly) {
+          writes.push(col.doc('medications').set({ rev, items: state.medications || [] }));
+          patChunks.forEach((c, i) => writes.push(col.doc(`patients_${i}`).set({ rev, items: c })));
+          visChunks.forEach((c, i) => writes.push(col.doc(`visits_${i}`).set({ rev, items: c })));
+        } else {
+          // Fast live sync: always update patients chunks + newest visits_0 chunk + invoices
+          patChunks.forEach((c, i) => writes.push(col.doc(`patients_${i}`).set({ rev, items: c })));
+          if (visChunks.length > 0) {
+            writes.push(col.doc('visits_0').set({ rev, items: visChunks[0] }));
+          }
+        }
+        if (invChunks.length === 0) {
+          writes.push(col.doc('invoices_0').set({ rev, items: [] }));
+        } else {
+          invChunks.forEach((c, i) => writes.push(col.doc(`invoices_${i}`).set({ rev, items: c })));
+        }
+        await Promise.all(writes);
+
+        // Commit meta LAST to trigger real-time onSnapshot on all other devices
+        await col.doc('meta').set({
           rev,
           nextVisitSeq: state.nextVisitSeq || 4324,
           deleteCode: state.deleteCode || '1234',
@@ -1672,22 +1692,7 @@
           visChunksCount: visChunks.length,
           invChunksCount: invChunks.length
         });
-        batch.set(col.doc('medications'), { rev, items: state.medications || [] });
-        await batch.commit();
 
-        for (let i = 0; i < patChunks.length; i++) {
-          await col.doc(`patients_${i}`).set({ rev, items: patChunks[i] });
-        }
-        for (let i = 0; i < visChunks.length; i++) {
-          await col.doc(`visits_${i}`).set({ rev, items: visChunks[i] });
-        }
-        if (invChunks.length === 0) {
-          await col.doc('invoices_0').set({ rev, items: [] });
-        } else {
-          for (let i = 0; i < invChunks.length; i++) {
-            await col.doc(`invoices_${i}`).set({ rev, items: invChunks[i] });
-          }
-        }
         if (showNotice) showToast('Base de données importée vers Firebase avec succès !');
         return true;
       } catch (ex) {
@@ -1701,11 +1706,11 @@
       if (!fbDb) return false;
       try {
         const col = fbDb.collection('clinic_data');
-        const metaSnap = await col.doc('meta').get();
+        const metaSnap = await col.doc('meta').get({ source: 'server' }).catch(() => col.doc('meta').get());
         if (!metaSnap.exists) return false;
         const meta = metaSnap.data() || {};
-        if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
-        fbLocalRev = Number(meta.rev || 0);
+        const serverRev = Number(meta.rev || 0);
+        if (serverRev <= fbLocalRev && fbLocalRev !== 0) return true;
 
         const medsSnap = await col.doc('medications').get();
         const meds = medsSnap.exists ? (medsSnap.data().items || []) : [];
@@ -1739,6 +1744,7 @@
           visits,
           invoices
         };
+        fbLocalRev = serverRev;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         isApplyingCloudUpdate = false;
         renderAll();
@@ -1762,7 +1768,7 @@
         }
         if (fbUnsubscribe) fbUnsubscribe();
         fbUnsubscribe = fbDb.collection('clinic_data').doc('meta').onSnapshot((doc) => {
-          if (!doc.exists) return;
+          if (!doc.exists || doc.metadata.hasPendingWrites) return;
           const d = doc.data() || {};
           const rev = Number(d.rev || 0);
           if (rev > fbLocalRev) {
@@ -1815,7 +1821,7 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (fbDb && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false); }, 350);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 150);
       }
     }
 
