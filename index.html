@@ -40,36 +40,54 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
     @page { size: A5 portrait; margin: 5mm; }
     @media print {
-      body * { visibility: hidden !important; }
-      #modal-prescription.flex #prescription-preview-body,
-      #modal-prescription.flex #prescription-preview-body *,
-      #modal-receipt.flex #receipt-content,
-      #modal-receipt.flex #receipt-content *,
-      #modal-arret.flex #arret-preview-body,
-      #modal-arret.flex #arret-preview-body *,
-      #modal-bilan.flex #bilan-preview-body,
-      #modal-bilan.flex #bilan-preview-body *,
-      #modal-naftal-report.flex #naftal-report-body,
-      #modal-naftal-report.flex #naftal-report-body * {
-        visibility: visible !important;
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
-      #modal-prescription.flex #prescription-preview-body,
-      #modal-receipt.flex #receipt-content,
-      #modal-arret.flex #arret-preview-body,
-      #modal-bilan.flex #bilan-preview-body,
-      #modal-naftal-report.flex #naftal-report-body {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
+      body > * { display: none !important; }
+      body > .print-active-modal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+      body > .print-active-modal > div {
+        max-width: none !important;
+        max-height: none !important;
+        width: 100% !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body > .print-active-modal > div > *:not(.print-active-target) {
+        display: none !important;
+      }
+      .print-active-target {
+        display: block !important;
+        position: static !important;
         width: 100% !important;
         margin: 0 !important;
         border: none !important;
         box-shadow: none !important;
         background: #fff !important;
+        page-break-inside: avoid !important;
       }
       .no-print { display: none !important; }
     }
   </style>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
@@ -207,7 +225,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         <!-- LEFT: Patient Registration & Check-in Form -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+        <div class="lg:col-span-4 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3 sm:space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 class="font-bold text-slate-900 text-sm">Enregistrement Patient</h3>
@@ -250,6 +269,11 @@
           </form>
 
         </div>
+        <button type="button" onclick="openReceptionDebtsModal()" class="w-full flex items-center justify-between gap-2 px-4 py-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-2xl text-sm font-bold shadow-sm transition">
+          <span class="flex items-center gap-2"><i data-lucide="wallet" class="w-4 h-4"></i> <span>Dettes & Recouvrement</span></span>
+          <span id="rec-debts-badge" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">0 • 0 DA</span>
+        </button>
+        </div>
 
         <!-- RIGHT: Quick 100 DA Bar + Reception Patients Table -->
         <div class="lg:col-span-8 space-y-4">
@@ -290,6 +314,7 @@
             </table>
           </div>
           </div>
+
         </div>
         </div>
       </section>
@@ -525,6 +550,25 @@
             </div>
           </div>
 
+        <!-- Cloud Sync (Firebase Firestore Temps Réel) -->
+        <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
+            <div>
+              <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Synchronisation Firebase (Firestore Temps Réel)</h3>
+              <p class="text-xs text-slate-500">Collez l'objet <code class="bg-slate-100 px-1 rounded">firebaseConfig</code> depuis Firebase Console (Paramètres du projet &rarr; Application Web)</p>
+            </div>
+            <span id="fb-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Firebase non configuré</span>
+          </div>
+          <form onsubmit="connectFirebaseFromAdmin(event)" class="space-y-2.5 text-xs">
+            <textarea id="fb-config-input" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 font-mono text-[11px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition">Connecter Firebase</button>
+              <button type="button" onclick="pushAllStateToFirebase(true)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition">Importer Base vers Firebase</button>
+              <button type="button" onclick="copyFirebaseSyncLink()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl transition">Copier Lien Appareils</button>
+            </div>
+          </form>
+        </div>
+
         <!-- Cloud Sync (Google Sheets + Apps Script) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -740,7 +784,7 @@
 
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
             <h4 class="font-bold text-slate-900">Consultations précédentes</h4>
-            <div id="consult-prev-visits" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            <div id="consult-prev-visits" class="space-y-2.5 max-h-[420px] min-h-[260px] overflow-y-auto pr-1"></div>
           </div>
         </div>
 
@@ -768,7 +812,7 @@
         <!-- Nursing Orders (Directly under Ordonnance) -->
         <div class="bg-violet-50/70 p-4 rounded-xl border border-violet-100 space-y-2.5">
           <h4 class="font-bold text-xs text-violet-900 flex items-center gap-1.5"><i data-lucide="syringe" class="w-4 h-4"></i> Ordres de soins (Salle de soins)</h4>
-          <div id="consult-nursing-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          <div id="consult-nursing-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs"></div>
           <div id="consult-order-notes-preview" class="space-y-1 text-xs"></div>
           <input id="consult-nurse-note" type="text" placeholder="Note générale pour l'infirmier(ère) (optionnel)..." class="w-full px-3 py-2 text-xs border border-violet-200 rounded-xl bg-white" />
         </div>
@@ -888,9 +932,12 @@
   <!-- MODAL: Ordonnance Print (Official PMG Clinic Template) -->
   <div id="modal-prescription" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
         <h3 class="font-bold text-lg text-slate-900">Ordonnance Médicale — PMG Clinic</h3>
-        <button type="button" onclick="closeModal('modal-prescription')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printDocument('prescription-preview-body', 'Ordonnance PMG Clinic')" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
+          <button type="button" onclick="closeModal('modal-prescription')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs no-print">
         <div class="col-span-2 sm:col-span-1">
@@ -911,10 +958,78 @@
         </div>
       </div>
       <div id="prescription-preview-body" class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm"></div>
-      <div class="flex items-center justify-end gap-2 no-print">
-        <button type="button" onclick="closeModal('modal-prescription')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Fermer</button>
-        <button type="button" onclick="printDocument('prescription-preview-body', 'Ordonnance PMG Clinic')" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Reception Debts List -->
+  <div id="modal-rec-debts-list" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="wallet" class="w-5 h-5 text-rose-600"></i>
+          <h3 class="font-bold text-lg text-slate-900">Liste des Dettes</h3>
+          <span id="modal-debts-badge" class="text-xs font-extrabold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">0 • 0 DA</span>
+        </div>
+        <button type="button" onclick="closeModal('modal-rec-debts-list')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+      <div class="relative">
+        <input id="rec-debt-search" type="text" placeholder="Rechercher un patient..." class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400" oninput="renderReceptionDebts()" />
+      </div>
+      <div class="overflow-x-auto overflow-y-auto flex-1 border border-slate-200 rounded-xl">
+        <table class="w-full text-xs sm:text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs sticky top-0">
+            <tr>
+              <th class="px-3.5 py-2.5 font-semibold">Date</th>
+              <th class="px-3.5 py-2.5 font-semibold">Patient</th>
+              <th class="px-3.5 py-2.5 font-semibold">Total</th>
+              <th class="px-3.5 py-2.5 font-semibold">Payé</th>
+              <th class="px-3.5 py-2.5 font-semibold">Reste / Dette</th>
+              <th class="px-3.5 py-2.5 font-semibold text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="rec-debts-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Collect Debt Amount -->
+  <div id="modal-debt-collect" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Encaisser une dette</h3>
+          <p id="debt-collect-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-debt-collect')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitDebtCollection(event)" class="space-y-3.5 text-xs sm:text-sm">
+        <input type="hidden" id="debt-collect-inv-id" />
+        <div class="flex items-center justify-between p-3 bg-rose-50 rounded-xl border border-rose-100">
+          <span class="font-semibold text-slate-700">Dette actuelle :</span>
+          <span id="debt-collect-current" class="font-extrabold text-rose-600 text-base">0 DA</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Montant encaissé (DA)</label>
+          <input id="debt-collect-amount" type="number" min="1" step="1" required class="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" oninput="updateDebtCollectPreview()" />
+        </div>
+        <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+          <span class="font-semibold text-slate-600">Nouveau reste après paiement :</span>
+          <span id="debt-collect-after" class="font-extrabold text-slate-900">0 DA</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Mode de paiement</label>
+          <select id="debt-collect-method" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white font-semibold">
+            <option value="Espèces">Espèces</option>
+            <option value="Carte CIB / Edahabia">Carte CIB / Edahabia</option>
+            <option value="Chèque">Chèque</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-debt-collect')" class="px-4 py-2 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+          <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Confirmer & Déduire</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1247,37 +1362,34 @@
         <button type="button" onclick="closeModal('modal-bilan')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Checkboxes grouped by Specialty / Organ System -->
-        <div class="lg:col-span-6 space-y-3 text-xs no-print">
-          <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Médecin</label>
-              <select id="bilan-doctor" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold" onchange="renderBilanPreview()">
-                <option value="Dr. ABU HAJER AHMED">Dr. ABU HAJER AHMED</option>
-                <option value="Dr BOUKHENAF NOUHED">Dr BOUKHENAF NOUHED</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Date</label>
-              <input id="bilan-date" type="date" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="renderBilanPreview()" />
-            </div>
+      <!-- Checkboxes grouped by Specialty / Organ System (full width, no on-screen preview) -->
+      <div class="space-y-3 text-xs no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Médecin</label>
+            <select id="bilan-doctor" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg font-semibold" onchange="renderBilanPreview()">
+              <option value="Dr. ABU HAJER AHMED">Dr. ABU HAJER AHMED</option>
+              <option value="Dr BOUKHENAF NOUHED">Dr BOUKHENAF NOUHED</option>
+            </select>
           </div>
-
-          <div id="bilan-categories-container" class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1"></div>
-
-          <input id="bilan-custom-note" type="text" placeholder="Autres analyses / Précisions (optionnel)..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" oninput="renderBilanPreview()" />
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Date</label>
+            <input id="bilan-date" type="date" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg" oninput="renderBilanPreview()" />
+          </div>
         </div>
 
-        <!-- Live Official A5 Clinic Print Preview -->
-        <div class="lg:col-span-6 space-y-3">
-          <div id="bilan-preview-body" class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm"></div>
-          <div class="flex items-center justify-end gap-2 no-print">
-            <button type="button" onclick="closeModal('modal-bilan')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Fermer</button>
-            <button type="button" onclick="printDocument('bilan-preview-body', 'Bilan Biologique PMG')" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
-          </div>
+        <div id="bilan-categories-container" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+
+        <input id="bilan-custom-note" type="text" placeholder="Autres analyses / Précisions (optionnel)..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" oninput="renderBilanPreview()" />
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-bilan')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Fermer</button>
+          <button type="button" onclick="printDocument('bilan-preview-body', 'Bilan Biologique PMG')" class="flex items-center gap-1.5 px-5 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
         </div>
       </div>
+
+      <!-- Hidden Print-Only A5 Clinic Sheet -->
+      <div id="bilan-preview-body" class="hidden bg-white"></div>
     </div>
   </div>
 
@@ -1491,9 +1603,246 @@
     let lastCloudRev = 0;
     let isApplyingCloudUpdate = false;
 
+    const FB_CONF_KEY = 'pmg_firebase_config_v1';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBq30KhxzTMnAT_qij8HP6ZirzHRSJRFDs",
+      authDomain: "pmgclinc.firebaseapp.com",
+      projectId: "pmgclinc",
+      storageBucket: "pmgclinc.firebasestorage.app",
+      messagingSenderId: "910713625279",
+      appId: "1:910713625279:web:92d33a56dedc09b9cdc40a",
+      measurementId: "G-5H25GB36GQ"
+    };
+    let fbDb = null;
+    let fbUnsubscribe = null;
+    let fbSyncTimer = null;
+    let fbLocalRev = 0;
+
+    function parseFirebaseConfigInput(raw) {
+      let s = (raw || '').trim();
+      if (!s) return null;
+      // Extract object literal if user pasted JS snippet like: const firebaseConfig = { ... };
+      const firstBrace = s.indexOf('{');
+      const lastBrace = s.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        s = s.slice(firstBrace, lastBrace + 1);
+      }
+      try {
+        return JSON.parse(s);
+      } catch (e) {
+        try {
+          // Convert unquoted JS object keys & single quotes to valid JSON
+          const fixed = s
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'([^']*)'/g, '"$1"')
+            .replace(/,\s*}/g, '}');
+          return JSON.parse(fixed);
+        } catch (e2) {
+          return null;
+        }
+      }
+    }
+
+    function getSavedFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(FB_CONF_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function updateFirebaseBadge(connected, msg = '') {
+      const b = document.getElementById('fb-status-badge');
+      const l = document.getElementById('login-cloud-status');
+      const label = connected ? 'Connecté (Firebase)' : (msg ? `Firebase: ${msg}` : 'Firebase non configuré');
+      if (b) {
+        b.textContent = label;
+        b.className = connected
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+      }
+      if (connected && l) {
+        l.textContent = 'Connecté (Firebase)';
+        l.className = 'text-emerald-600 font-bold';
+      }
+    }
+
+    function chunkArray(arr, size) {
+      const out = [];
+      for (let i = 0; i < (arr || []).length; i += size) {
+        out.push(arr.slice(i, i + size));
+      }
+      return out;
+    }
+
+    async function pushAllStateToFirebase(showNotice = false) {
+      if (!fbDb) {
+        if (showNotice) showToast("Connectez d'abord Firebase");
+        return false;
+      }
+      try {
+        const rev = Date.now();
+        fbLocalRev = rev;
+        const col = fbDb.collection('clinic_data');
+        const patChunks = chunkArray(state.patients || [], 800);
+        const visChunks = chunkArray(state.visits || [], 500);
+        const invChunks = chunkArray(state.invoices || [], 800);
+
+        const batch = fbDb.batch();
+        batch.set(col.doc('meta'), {
+          rev,
+          nextVisitSeq: state.nextVisitSeq || 4324,
+          deleteCode: state.deleteCode || '1234',
+          adminPin: state.adminPin || '123456',
+          users: state.users || [],
+          doctors: state.doctors || [],
+          nursingOrdersCatalog: state.nursingOrdersCatalog || [],
+          stock: state.stock || [],
+          expenses: state.expenses || [],
+          auditLog: (state.auditLog || []).slice(0, 50),
+          patChunksCount: patChunks.length,
+          visChunksCount: visChunks.length,
+          invChunksCount: invChunks.length
+        });
+        batch.set(col.doc('medications'), { rev, items: state.medications || [] });
+        await batch.commit();
+
+        for (let i = 0; i < patChunks.length; i++) {
+          await col.doc(`patients_${i}`).set({ rev, items: patChunks[i] });
+        }
+        for (let i = 0; i < visChunks.length; i++) {
+          await col.doc(`visits_${i}`).set({ rev, items: visChunks[i] });
+        }
+        if (invChunks.length === 0) {
+          await col.doc('invoices_0').set({ rev, items: [] });
+        } else {
+          for (let i = 0; i < invChunks.length; i++) {
+            await col.doc(`invoices_${i}`).set({ rev, items: invChunks[i] });
+          }
+        }
+        if (showNotice) showToast('Base de données importée vers Firebase avec succès !');
+        return true;
+      } catch (ex) {
+        console.error('Firebase push error:', ex);
+        if (showNotice) showToast('Erreur Firebase: ' + (ex.message || 'Échec'));
+        return false;
+      }
+    }
+
+    async function pullFromFirebaseOnce() {
+      if (!fbDb) return false;
+      try {
+        const col = fbDb.collection('clinic_data');
+        const metaSnap = await col.doc('meta').get();
+        if (!metaSnap.exists) return false;
+        const meta = metaSnap.data() || {};
+        if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
+        fbLocalRev = Number(meta.rev || 0);
+
+        const medsSnap = await col.doc('medications').get();
+        const meds = medsSnap.exists ? (medsSnap.data().items || []) : [];
+
+        const patCount = Number(meta.patChunksCount || 0);
+        const visCount = Number(meta.visChunksCount || 0);
+        const invCount = Number(meta.invChunksCount || 0);
+
+        const patSnaps = await Promise.all(Array.from({ length: patCount }, (_, i) => col.doc(`patients_${i}`).get()));
+        const visSnaps = await Promise.all(Array.from({ length: visCount }, (_, i) => col.doc(`visits_${i}`).get()));
+        const invSnaps = await Promise.all(Array.from({ length: Math.max(1, invCount) }, (_, i) => col.doc(`invoices_${i}`).get()));
+
+        const patients = patSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+        const visits = visSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+        const invoices = invSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+
+        isApplyingCloudUpdate = true;
+        state = {
+          ...state,
+          nextVisitSeq: meta.nextVisitSeq || state.nextVisitSeq,
+          deleteCode: meta.deleteCode || state.deleteCode,
+          adminPin: meta.adminPin || state.adminPin,
+          users: meta.users || state.users,
+          doctors: meta.doctors || state.doctors,
+          nursingOrdersCatalog: meta.nursingOrdersCatalog || state.nursingOrdersCatalog,
+          stock: meta.stock || state.stock,
+          expenses: meta.expenses || state.expenses,
+          auditLog: meta.auditLog || state.auditLog,
+          medications: meds,
+          patients,
+          visits,
+          invoices
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        isApplyingCloudUpdate = false;
+        renderAll();
+        return true;
+      } catch (ex) {
+        console.error('Firebase pull error:', ex);
+        return false;
+      }
+    }
+
+    async function initFirebaseCloud(cfg, pushIfEmpty = true) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId || typeof firebase === 'undefined') return false;
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        fbDb = firebase.firestore();
+        const exists = await pullFromFirebaseOnce();
+        if (!exists && pushIfEmpty) {
+          await pushAllStateToFirebase(false);
+        }
+        if (fbUnsubscribe) fbUnsubscribe();
+        fbUnsubscribe = fbDb.collection('clinic_data').doc('meta').onSnapshot((doc) => {
+          if (!doc.exists) return;
+          const d = doc.data() || {};
+          const rev = Number(d.rev || 0);
+          if (rev > fbLocalRev) {
+            pullFromFirebaseOnce();
+          }
+        });
+        updateFirebaseBadge(true);
+        return true;
+      } catch (ex) {
+        fbDb = null;
+        updateFirebaseBadge(false, ex.message || 'Erreur');
+        showToast('Erreur Firebase : vérifiez la configuration');
+        return false;
+      }
+    }
+
+    async function connectFirebaseFromAdmin(e) {
+      e.preventDefault();
+      const raw = document.getElementById('fb-config-input').value;
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        showToast('Configuration Firebase invalide');
+        return;
+      }
+      try { localStorage.setItem(FB_CONF_KEY, JSON.stringify(cfg)); } catch (ex) {}
+      const ok = await initFirebaseCloud(cfg, true);
+      if (ok) showToast('Firebase connecté et synchronisé en temps réel !');
+    }
+
+    function copyFirebaseSyncLink() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg) { showToast("Configurez d'abord Firebase"); return; }
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}?fb=${encodeURIComponent(encoded)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Lien Firebase copié pour vos appareils !')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    }
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      if (gasUrl && !isApplyingCloudUpdate) {
+      if (fbDb && !isApplyingCloudUpdate) {
+        clearTimeout(fbSyncTimer);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false); }, 350);
+      } else if (gasUrl && !isApplyingCloudUpdate) {
         pushStateToCloud();
       }
     }
@@ -2064,6 +2413,109 @@ function doPost(e) {
       openModal('modal-receipt');
     }
 
+
+    function openReceptionDebtsModal() {
+      const s = document.getElementById('rec-debt-search');
+      if (s) s.value = '';
+      renderReceptionDebts();
+      openModal('modal-rec-debts-list');
+      setTimeout(() => document.getElementById('rec-debt-search')?.focus(), 50);
+    }
+
+    function openDebtCollectModal(invId) {
+      const inv = (state.invoices || []).find(i => i.id === invId);
+      if (!inv) return;
+      const p = inv.patientId ? getPatient(inv.patientId) : null;
+      const pName = p ? getPatientFullName(p) : (inv.patientName || 'Patient');
+      const rem = getInvoiceRemaining(inv);
+      document.getElementById('debt-collect-inv-id').value = inv.id;
+      document.getElementById('debt-collect-subtitle').textContent = `${pName} • ${inv.date || '-'}`;
+      document.getElementById('debt-collect-current').textContent = formatDA(rem);
+      const inp = document.getElementById('debt-collect-amount');
+      inp.max = rem;
+      inp.value = rem;
+      updateDebtCollectPreview();
+      openModal('modal-debt-collect');
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    }
+
+    function updateDebtCollectPreview() {
+      const inv = (state.invoices || []).find(i => i.id === document.getElementById('debt-collect-inv-id').value);
+      const rem = inv ? getInvoiceRemaining(inv) : 0;
+      const amt = Math.min(rem, Math.max(0, Number(document.getElementById('debt-collect-amount').value || 0)));
+      document.getElementById('debt-collect-after').textContent = formatDA(Math.max(0, rem - amt));
+    }
+
+    function submitDebtCollection(e) {
+      e.preventDefault();
+      const invId = document.getElementById('debt-collect-inv-id').value;
+      const inv = (state.invoices || []).find(i => i.id === invId);
+      if (!inv) return;
+      const rem = getInvoiceRemaining(inv);
+      const amt = Math.min(rem, Math.max(0, Number(document.getElementById('debt-collect-amount').value || 0)));
+      if (amt <= 0) { showToast('Veuillez saisir un montant valide'); return; }
+      const method = document.getElementById('debt-collect-method').value;
+      inv.paidAmount = getInvoicePaid(inv) + amt;
+      inv.method = method;
+      const newRem = getInvoiceRemaining(inv);
+      inv.status = newRem > 0 ? 'Dette' : 'Payée';
+      if (newRem <= 0 && inv.visitId) {
+        const v = state.visits.find(x => x.id === inv.visitId);
+        if (v && v.stage === 'checkout') {
+          v.stage = 'completed';
+          v.timeline.checkout = nowTime();
+        }
+      }
+      addAudit('Réception', `Recouvrement dette ${inv.id} : +${formatDA(amt)} (Reste ${formatDA(newRem)})`);
+      saveState();
+      closeModal('modal-debt-collect');
+      renderAll();
+      renderReceptionDebts();
+      showToast(newRem > 0 ? `Encaissé ${formatDA(amt)} — Reste : ${formatDA(newRem)}` : 'Dette entièrement réglée');
+    }
+
+    function renderReceptionDebts() {
+      const tbody = document.getElementById('rec-debts-body');
+      const badge = document.getElementById('rec-debts-badge');
+      const modalBadge = document.getElementById('modal-debts-badge');
+      const allDebts = (state.invoices || []).filter(inv => getInvoiceRemaining(inv) > 0);
+      const totalDebt = allDebts.reduce((s, inv) => s + getInvoiceRemaining(inv), 0);
+      const badgeText = `${allDebts.length} • ${formatDA(totalDebt)}`;
+      if (badge) badge.textContent = badgeText;
+      if (modalBadge) modalBadge.textContent = badgeText;
+      if (!tbody) return;
+      const q = (document.getElementById('rec-debt-search')?.value || '').trim().toLowerCase();
+      const filtered = allDebts.filter(inv => {
+        if (!q) return true;
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const name = p ? getPatientFullName(p) : (inv.patientName || '');
+        return name.toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Aucune dette en cours</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(inv => {
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const pName = p ? formatPatientWithIns(p) : (inv.patientName || 'Patient');
+        const total = Number(inv.amount || 0);
+        const paid = getInvoicePaid(inv);
+        const rem = getInvoiceRemaining(inv);
+        return `
+          <tr class="hover:bg-rose-50/30">
+            <td class="px-3.5 py-2.5 font-mono text-slate-500">${inv.date || '-'}</td>
+            <td class="px-3.5 py-2.5 font-bold text-slate-900">${pName}</td>
+            <td class="px-3.5 py-2.5 font-semibold">${formatDA(total)}</td>
+            <td class="px-3.5 py-2.5 text-emerald-700 font-semibold">${formatDA(paid)}</td>
+            <td class="px-3.5 py-2.5 text-rose-600 font-extrabold">${formatDA(rem)}</td>
+            <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+              <button type="button" onclick="openDebtCollectModal('${inv.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold text-xs">Encaisser</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function renderReception() {
       const todayStr = getClinicWorkingDate();
       const quickToday = state.invoices.filter(i => i.visitNumber === 'RAPIDE' && i.date === todayStr);
@@ -2071,6 +2523,7 @@ function doPost(e) {
       const qSumEl = document.getElementById('quick-act-summary');
       if (qSumEl) qSumEl.textContent = `${quickToday.length} acte(s) • ${formatDA(quickTotal)}`;
       const list = getTodayVisits();
+      renderReceptionDebts();
       const tbody = document.getElementById('reception-table-body');
       if (!list.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Aucune visite dans cette catégorie</td></tr>`;
@@ -3911,14 +4364,26 @@ function doPost(e) {
     function printDocument(containerId, docTitle) {
       const el = document.getElementById(containerId);
       if (!el) return;
+      document.querySelectorAll('.print-active-modal').forEach(n => n.classList.remove('print-active-modal'));
+      document.querySelectorAll('.print-active-target').forEach(n => n.classList.remove('print-active-target'));
+      const modal = el.closest('.fixed');
+      if (modal) modal.classList.add('print-active-modal');
+      el.classList.add('print-active-target');
       const prevTitle = document.title;
       document.title = docTitle || prevTitle;
+      const cleanup = () => {
+        if (modal) modal.classList.remove('print-active-modal');
+        el.classList.remove('print-active-target');
+        document.title = prevTitle;
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
       try {
         window.print();
       } catch (ex) {
+        cleanup();
         showToast("Utilisez Ctrl+P pour imprimer ce document");
       }
-      setTimeout(() => { document.title = prevTitle; }, 500);
+      setTimeout(cleanup, 2000);
     }
 
     let toastTimer = null;
@@ -4381,14 +4846,26 @@ function doPost(e) {
       }
       try {
         const params = new URLSearchParams(window.location.search);
+        const qFb = params.get('fb');
+        if (qFb) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(qFb))));
+          if (decoded && decoded.apiKey) localStorage.setItem(FB_CONF_KEY, JSON.stringify(decoded));
+        }
         const qGas = params.get('gas');
         if (qGas) localStorage.setItem(GAS_CONF_KEY, qGas);
       } catch (e) {}
-      const savedGas = getSavedGasUrl();
-      if (savedGas) {
-        const gEl = document.getElementById('gas-url');
-        if (gEl) gEl.value = savedGas;
-        initGasCloud(savedGas, true);
+      const savedFb = getSavedFirebaseConfig();
+      if (savedFb && savedFb.apiKey) {
+        const fbEl = document.getElementById('fb-config-input');
+        if (fbEl) fbEl.value = JSON.stringify(savedFb, null, 2);
+        initFirebaseCloud(savedFb, true);
+      } else {
+        const savedGas = getSavedGasUrl();
+        if (savedGas) {
+          const gEl = document.getElementById('gas-url');
+          if (gEl) gEl.value = savedGas;
+          initGasCloud(savedGas, true);
+        }
       }
       let activeClinicDay = getClinicWorkingDate();
       setInterval(() => {

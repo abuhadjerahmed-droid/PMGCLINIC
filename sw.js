@@ -11,4 +11,4 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).catch(() => caches.match(event.request))
   );
 });
-// v2026-12-07-latest
+// v2026-12-08-pmgclinc-live
