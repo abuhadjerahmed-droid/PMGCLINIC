@@ -720,12 +720,15 @@
   <!-- MODAL: Doctor Consultation (2-Column: Left Medical Summary + Right Consultation Form) -->
   <div id="modal-consult" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-stretch justify-stretch p-0">
     <div class="bg-white w-full h-full p-3 sm:p-8 space-y-4 overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <button type="button" onclick="closeModal('modal-consult')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition shrink-0" title="Retour">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Retour</span>
+        </button>
         <div>
           <h3 class="font-bold text-lg text-slate-900">Consultation Médicale</h3>
           <p id="consult-header-info" class="text-base sm:text-lg font-extrabold text-brand-700 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeModal('modal-consult')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- LEFT PANEL: Patient Info, Chronic Diseases, Regular Meds, Allergies, Previous Consultations, Debt -->
@@ -2640,7 +2643,6 @@
       document.getElementById('consult-fee-exempt-badge').textContent = insured ? `(Exonéré ${p.insurance})` : '';
       document.getElementById('consult-other-fee').value = Number(v.otherFee || 0);
       document.getElementById('consult-discount').value = Number(v.discount || 0);
-      recalcConsultTotal();
       document.getElementById('consult-nurse-note').value = v.nursingNote || '';
 
       pendingOrderNotes = { ...(v.nursingOrderNotes || {}) };
@@ -2651,6 +2653,7 @@
         </label>
       `).join('');
       renderConsultOrderNotesPreview();
+      recalcConsultTotal();
 
       document.getElementById('rx-med-search').value = '';
       document.getElementById('rx-med-autocomplete').classList.add('hidden');
