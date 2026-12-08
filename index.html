@@ -1822,6 +1822,7 @@
           firebase.initializeApp(cfg);
         }
         fbDb = firebase.firestore();
+        try { fbDb.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
         const exists = await pullFromFirebaseOnce();
         if (!exists && pushIfEmpty) {
           await pushAllStateToFirebase(false, false);
