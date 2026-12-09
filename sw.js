@@ -1,4 +1,4 @@
-// v2026-12-09-bilan-redesign
+// v2026-12-09-doc-search-enter
 const CACHE_NAME = 'pmg-clinic-v20261208';
 
 self.addEventListener('install', (event) => {
