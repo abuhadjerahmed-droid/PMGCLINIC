@@ -12,6 +12,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1776,6 +1778,31 @@
       }
     }
 
+    async function pushLiveTodayToFirebaseRest(cfg) {
+      if (!cfg || isApplyingCloudUpdate) return;
+      try {
+        const todayStr = getClinicWorkingDate();
+        const rev = Date.now();
+        fbLiveRev = rev;
+        const todayVisits = getTodayVisits();
+        const todayVisitIds = new Set(todayVisits.map(v => v.id));
+        const todayInvoices = (state.invoices || []).filter(i => i.date === todayStr || (i.visitId && todayVisitIds.has(i.visitId)));
+        const recentPatients = (state.patients || []).slice(0, 25);
+        await fsRestSet(cfg, 'live_today', {
+          rev, writerId: fbClientId, date: todayStr,
+          visits: todayVisits, invoices: todayInvoices, recentPatients
+        });
+      } catch (e) {}
+    }
+
+    async function pullLiveTodayFromFirebaseRest(cfg) {
+      if (!cfg) return;
+      try {
+        const d = await fsRestGet(cfg, 'live_today');
+        if (d) applyLiveTodaySnapshot(d);
+      } catch (e) {}
+    }
+
     function applyLiveTodaySnapshot(d) {
       if (!d || !d.rev) return;
       if (d.writerId === fbClientId && Number(d.rev) === fbLiveRev) return;
@@ -1799,8 +1826,12 @@
           if (addedPats.length) state.patients = [...addedPats, ...(state.patients || [])];
         }
 
+        const syncDate = d.date || getClinicWorkingDate();
         if (Array.isArray(d.visits)) {
-          const visMap = new Map((state.visits || []).map(v => [v.id, v]));
+          const incomingVisIds = new Set(d.visits.filter(rv => rv && rv.id).map(rv => rv.id));
+          // Remove visits of syncDate that were deleted on the sender device
+          state.visits = (state.visits || []).filter(v => getVisitWorkingDate(v) !== syncDate || incomingVisIds.has(v.id));
+          const visMap = new Map(state.visits.map(v => [v.id, v]));
           let addedVis = [];
           for (const rv of d.visits) {
             if (rv && rv.id) {
@@ -1811,11 +1842,14 @@
               }
             }
           }
-          if (addedVis.length) state.visits = [...addedVis, ...(state.visits || [])];
+          if (addedVis.length) state.visits = [...addedVis, ...state.visits];
         }
 
         if (Array.isArray(d.invoices)) {
-          const invMap = new Map((state.invoices || []).map(i => [i.id, i]));
+          const incomingInvIds = new Set(d.invoices.filter(ri => ri && ri.id).map(ri => ri.id));
+          // Remove invoices of syncDate that were deleted on the sender device
+          state.invoices = (state.invoices || []).filter(i => i.date !== syncDate || incomingInvIds.has(i.id));
+          const invMap = new Map(state.invoices.map(i => [i.id, i]));
           let addedInv = [];
           for (const ri of d.invoices) {
             if (ri && ri.id) {
@@ -1826,7 +1860,7 @@
               }
             }
           }
-          if (addedInv.length) state.invoices = [...addedInv, ...(state.invoices || [])];
+          if (addedInv.length) state.invoices = [...addedInv, ...state.invoices];
         }
 
         invalidatePatientCache();
@@ -2256,7 +2290,7 @@
           const exists = await pullFromFirebaseRestOnce(cfg);
           if (!exists && pushIfEmpty) await pushAllStateToFirebaseRest(cfg, false);
           if (fbRestPollTimer) clearInterval(fbRestPollTimer);
-          fbRestPollTimer = setInterval(() => pullFromFirebaseRestOnce(cfg), 5000);
+          fbRestPollTimer = setInterval(() => pullLiveTodayFromFirebaseRest(cfg), 1500);
           updateFirebaseBadge(true);
           return true;
         } catch (ex) {
@@ -2270,10 +2304,26 @@
           firebase.initializeApp(cfg);
         }
         fbDb = firebase.firestore();
-        try { fbDb.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+        try { fbDb.settings({ merge: true }); } catch (e) {}
         const exists = await pullFromFirebaseOnce();
         if (!exists && pushIfEmpty) {
           await pushAllStateToFirebase(false, false);
+        }
+        if (!window._pmgWakeSyncBound) {
+          window._pmgWakeSyncBound = true;
+          const wakeSync = () => {
+            if (document.hidden) return;
+            if (fbDb) {
+              fbDb.collection('clinic_data').doc('live_today').get().then(doc => {
+                if (doc.exists) applyLiveTodaySnapshot(doc.data() || {});
+              }).catch(() => {});
+            } else if (fbRestCfg) {
+              pullLiveTodayFromFirebaseRest(fbRestCfg);
+            }
+          };
+          document.addEventListener('visibilitychange', wakeSync);
+          window.addEventListener('online', wakeSync);
+          window.addEventListener('focus', wakeSync);
         }
         if (fbUnsubscribe) fbUnsubscribe();
         if (fbLiveUnsubscribe) fbLiveUnsubscribe();
@@ -2366,11 +2416,12 @@
       }
       if ((fbDb || fbRestCfg) && !isApplyingCloudUpdate) {
         if (fbDb) {
-          clearTimeout(fbLiveTimer);
-          fbLiveTimer = setTimeout(() => { pushLiveTodayToFirebase(); }, 40);
+          pushLiveTodayToFirebase();
+        } else if (fbRestCfg) {
+          pushLiveTodayToFirebaseRest(fbRestCfg);
         }
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, fbDb ? 1200 : 120);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 1500);
       }
     }
 
