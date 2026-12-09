@@ -1748,7 +1748,94 @@
     let fbUnsubscribe = null;
     let fbSyncTimer = null;
     let fbLocalRev = 0;
+    let fbLiveRev = 0;
+    let fbLiveUnsubscribe = null;
+    let fbLiveTimer = null;
     const fbClientId = 'c_' + Math.random().toString(36).slice(2, 10);
+
+    async function pushLiveTodayToFirebase() {
+      if (!fbDb || isApplyingCloudUpdate) return;
+      try {
+        const todayStr = getClinicWorkingDate();
+        const rev = Date.now();
+        fbLiveRev = rev;
+        const todayVisits = getTodayVisits();
+        const todayVisitIds = new Set(todayVisits.map(v => v.id));
+        const todayInvoices = (state.invoices || []).filter(i => i.date === todayStr || (i.visitId && todayVisitIds.has(i.visitId)));
+        const recentPatients = (state.patients || []).slice(0, 25);
+        await fbDb.collection('clinic_data').doc('live_today').set({
+          rev,
+          writerId: fbClientId,
+          date: todayStr,
+          visits: todayVisits,
+          invoices: todayInvoices,
+          recentPatients
+        });
+      } catch (e) {
+        console.warn('Live sync push error:', e);
+      }
+    }
+
+    function applyLiveTodaySnapshot(d) {
+      if (!d || !d.rev) return;
+      if (d.writerId === fbClientId && Number(d.rev) === fbLiveRev) return;
+      if (Number(d.rev) === fbLiveRev) return;
+      fbLiveRev = Number(d.rev);
+
+      isApplyingCloudUpdate = true;
+      try {
+        if (Array.isArray(d.recentPatients) && d.recentPatients.length) {
+          const patMap = new Map((state.patients || []).map(p => [p.id, p]));
+          let addedPats = [];
+          for (const rp of d.recentPatients) {
+            if (rp && rp.id) {
+              if (patMap.has(rp.id)) {
+                Object.assign(patMap.get(rp.id), rp);
+              } else {
+                addedPats.push(rp);
+              }
+            }
+          }
+          if (addedPats.length) state.patients = [...addedPats, ...(state.patients || [])];
+        }
+
+        if (Array.isArray(d.visits)) {
+          const visMap = new Map((state.visits || []).map(v => [v.id, v]));
+          let addedVis = [];
+          for (const rv of d.visits) {
+            if (rv && rv.id) {
+              if (visMap.has(rv.id)) {
+                Object.assign(visMap.get(rv.id), rv);
+              } else {
+                addedVis.push(rv);
+              }
+            }
+          }
+          if (addedVis.length) state.visits = [...addedVis, ...(state.visits || [])];
+        }
+
+        if (Array.isArray(d.invoices)) {
+          const invMap = new Map((state.invoices || []).map(i => [i.id, i]));
+          let addedInv = [];
+          for (const ri of d.invoices) {
+            if (ri && ri.id) {
+              if (invMap.has(ri.id)) {
+                Object.assign(invMap.get(ri.id), ri);
+              } else {
+                addedInv.push(ri);
+              }
+            }
+          }
+          if (addedInv.length) state.invoices = [...addedInv, ...(state.invoices || [])];
+        }
+
+        invalidatePatientCache();
+        persistLocalState(state);
+      } finally {
+        isApplyingCloudUpdate = false;
+      }
+      renderAll();
+    }
     let isPullingFirebase = false;
     let pendingFirebasePull = false;
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('pmg_clinic_sync_v1') : null;
@@ -1961,7 +2048,7 @@
         const changedKeys = keysToFetch.filter(k => {
           const rRev = Number(remoteRevs[k] || 0);
           const lRev = Number(fbLocalChunkRevs[k] || 0);
-          return rRev === 0 || lRev === 0 || rRev > lRev;
+          return rRev === 0 || lRev === 0 || rRev !== lRev;
         });
 
         const fetchedSnaps = await Promise.all(changedKeys.map(k => col.doc(k).get().then(s => ({ k, s }))));
@@ -2189,6 +2276,11 @@
           await pushAllStateToFirebase(false, false);
         }
         if (fbUnsubscribe) fbUnsubscribe();
+        if (fbLiveUnsubscribe) fbLiveUnsubscribe();
+        fbLiveUnsubscribe = fbDb.collection('clinic_data').doc('live_today').onSnapshot((doc) => {
+          if (!doc.exists) return;
+          applyLiveTodaySnapshot(doc.data() || {});
+        });
         fbUnsubscribe = fbDb.collection('clinic_data').doc('meta').onSnapshot((doc) => {
           if (!doc.exists) return;
           const d = doc.data() || {};
@@ -2273,8 +2365,12 @@
         try { syncChannel.postMessage('state_updated'); } catch (e) {}
       }
       if ((fbDb || fbRestCfg) && !isApplyingCloudUpdate) {
+        if (fbDb) {
+          clearTimeout(fbLiveTimer);
+          fbLiveTimer = setTimeout(() => { pushLiveTodayToFirebase(); }, 40);
+        }
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 120);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, fbDb ? 1200 : 120);
       }
     }
 
@@ -2740,7 +2836,7 @@
     function printVisitReceipt(visitId) {
       const v = state.visits.find(x => x.id === visitId);
       if (!v) return;
-      const existingInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const existingInv = findInvoiceForVisit(v);
       if (existingInv) {
         previewReceipt(existingInv.id);
         return;
@@ -4053,7 +4149,7 @@
           showToast('Patient transféré vers la Caisse');
         }
       } else {
-        const linkedInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+        const linkedInv = findInvoiceForVisit(v);
         if (linkedInv) {
           linkedInv.amount = getVisitTotalFee(v);
           linkedInv.status = getInvoiceRemaining(linkedInv) > 0 ? 'Dette' : 'Payée';
@@ -4659,7 +4755,7 @@
     function openReceptionPayment(visitId) {
       const v = state.visits.find(x => x.id === visitId);
       if (!v) return;
-      const checkInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const checkInv = findInvoiceForVisit(v);
       if (v.stage !== 'checkout' && !(v.stage === 'completed' && checkInv && getInvoiceRemaining(checkInv) > 0)) {
         showToast("Le paiement n'est autorisé qu'après la fin de la consultation et des soins");
         return;
@@ -4670,7 +4766,7 @@
       }
       const p = getPatient(v.patientId);
       const d = getDoctor(v.doctorId);
-      const existingInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const existingInv = findInvoiceForVisit(v);
       const total = existingInv ? Number(existingInv.amount) : getVisitTotalFee(v);
       const paid = existingInv ? Number(existingInv.paidAmount ?? (existingInv.status === 'Payée' ? existingInv.amount : 0)) : total;
 
@@ -4694,14 +4790,14 @@
       const v = state.visits.find(x => x.id === document.getElementById('rec-pay-visit-id').value);
       if (!v) return;
       const d = getDoctor(v.doctorId);
-      const existingInvForTotal = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const existingInvForTotal = findInvoiceForVisit(v);
       const total = existingInvForTotal ? Number(existingInvForTotal.amount) : getVisitTotalFee(v);
       const paid = Math.min(total, Math.max(0, Number(document.getElementById('rec-pay-paid').value || 0)));
       const remaining = Math.max(0, total - paid);
       const method = document.getElementById('rec-pay-method').value;
       const status = remaining > 0 ? 'Dette' : 'Payée';
 
-      let inv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      let inv = findInvoiceForVisit(v);
       if (inv) {
         inv.amount = total;
         inv.paidAmount = paid;
@@ -4710,6 +4806,7 @@
       } else {
         inv = {
           id: `REC-${1001 + state.invoices.length}`,
+          visitId: v.id,
           visitNumber: v.visitNumber,
           patientId: v.patientId,
           doctorId: v.doctorId,
