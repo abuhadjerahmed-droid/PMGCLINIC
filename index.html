@@ -84,6 +84,20 @@
         background: #fff !important;
         page-break-inside: avoid !important;
       }
+      #fin-print-body.print-active-target {
+        page-break-inside: auto !important;
+        padding: 0 !important;
+      }
+      #fin-print-body.print-active-target .overflow-x-auto {
+        overflow: visible !important;
+      }
+      #fin-print-body.print-active-target thead {
+        display: table-header-group !important;
+      }
+      #fin-print-body.print-active-target tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
       .no-print { display: none !important; }
     }
   </style>
@@ -3555,6 +3569,10 @@
     }
 
     let activeFinPrintState = { mode: 'admin', fromDate: '', toDate: '', periodLabel: '' };
+
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
     function openFinancialPrintModal(mode = 'admin') {
       const todayStr = getClinicWorkingDate();
