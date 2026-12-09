@@ -1748,6 +1748,7 @@
     let fbUnsubscribe = null;
     let fbSyncTimer = null;
     let fbLocalRev = 0;
+    const fbClientId = 'c_' + Math.random().toString(36).slice(2, 10);
     let isPullingFirebase = false;
     let pendingFirebasePull = false;
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('pmg_clinic_sync_v1') : null;
@@ -1901,6 +1902,7 @@
         // Write meta LAST with per-chunk revision map so other devices only fetch changed chunks
         await col.doc('meta').set({
           rev,
+          writerId: fbClientId,
           nextVisitSeq: state.nextVisitSeq || 4324,
           deleteCode: state.deleteCode || '1234',
           adminPin: state.adminPin || '123456',
@@ -1926,7 +1928,7 @@
       }
     }
 
-    async function pullFromFirebaseOnce() {
+    async function pullFromFirebaseOnce(prefetchedMeta = null) {
       if (!fbDb) return false;
       if (isPullingFirebase) {
         pendingFirebasePull = true;
@@ -1935,11 +1937,15 @@
       isPullingFirebase = true;
       try {
         const col = fbDb.collection('clinic_data');
-        const metaSnap = await col.doc('meta').get();
-        if (!metaSnap.exists) return false;
-        const meta = metaSnap.data() || {};
-        if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
-        fbLocalRev = Number(meta.rev || 0);
+        let meta = prefetchedMeta;
+        if (!meta) {
+          const metaSnap = await col.doc('meta').get();
+          if (!metaSnap.exists) return false;
+          meta = metaSnap.data() || {};
+        }
+        const remoteRev = Number(meta.rev || 0);
+        if (fbLocalRev !== 0 && remoteRev === fbLocalRev && meta.writerId === fbClientId) return true;
+        fbLocalRev = remoteRev;
 
         const patCount = Math.max(1, Number(meta.patChunksCount || 1));
         const visCount = Math.max(1, Number(meta.visChunksCount || 1));
@@ -2000,6 +2006,7 @@
           visits,
           invoices
         };
+        invalidatePatientCache();
         refreshLocalChunkHashes();
         persistLocalState(state);
         isApplyingCloudUpdate = false;
@@ -2141,6 +2148,7 @@
           visits: visSnaps.flatMap(s => s ? (s.items || []) : []),
           invoices: invSnaps.flatMap(s => s ? (s.items || []) : [])
         };
+        invalidatePatientCache();
         persistLocalState(state);
         isApplyingCloudUpdate = false;
         renderAll();
@@ -2185,8 +2193,9 @@
           if (!doc.exists) return;
           const d = doc.data() || {};
           const rev = Number(d.rev || 0);
-          if (rev > fbLocalRev) {
-            pullFromFirebaseOnce();
+          if (d.writerId === fbClientId && rev === fbLocalRev) return;
+          if (rev !== fbLocalRev || fbLocalRev === 0) {
+            pullFromFirebaseOnce(d);
           }
         });
         updateFirebaseBadge(true);
@@ -2265,7 +2274,7 @@
       }
       if ((fbDb || fbRestCfg) && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 400);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 120);
       }
     }
 
@@ -3017,7 +3026,7 @@
       const raw = (e.target && e.target.value ? e.target.value : '').trim();
       if (!raw) return;
       const q = raw.toLowerCase();
-      const hasMatch = (state.patients || []).some(p => getPatientFullName(p).toLowerCase().includes(q));
+      const hasMatch = (state.patients || []).some(p => matchesPatientPrefix(p, q));
       if (!hasMatch) {
         e.preventDefault();
         clearDoctorSearch();
@@ -3033,7 +3042,7 @@
         box.classList.add('hidden');
         return;
       }
-      const matches = (state.patients || []).filter(p => getPatientFullName(p).toLowerCase().includes(q));
+      const matches = (state.patients || []).filter(p => matchesPatientPrefix(p, q));
       if (!matches.length) {
         const safeQ = (query || '').trim().replace(/'/g, "\'").replace(/"/g, '&quot;');
         box.innerHTML = `<div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
@@ -4256,13 +4265,20 @@
     function renderPatients() {
       const grid = document.getElementById('patients-grid');
       const q = (document.getElementById('patient-search').value || '').trim().toLowerCase();
-      const list = state.patients.filter(p => !q || getPatientFullName(p).toLowerCase().includes(q) || (p.phone || '').includes(q));
+      const list = state.patients.filter(p => !q || matchesPatientPrefix(p, q) || (p.phone || '').includes(q));
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">Aucun patient trouvé</div>`;
         return;
       }
-      grid.innerHTML = list.map(p => {
-        const visitsCount = state.visits.filter(v => v.patientId === p.id).length;
+      const visibleList = list.slice(0, 120);
+      const visibleIds = new Set(visibleList.map(p => p.id));
+      const visitCounts = {};
+      for (let i = 0; i < (state.visits || []).length; i++) {
+        const pid = state.visits[i].patientId;
+        if (visibleIds.has(pid)) visitCounts[pid] = (visitCounts[pid] || 0) + 1;
+      }
+      grid.innerHTML = visibleList.map(p => {
+        const visitsCount = visitCounts[p.id] || 0;
         return `
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex items-start justify-between">
@@ -4362,7 +4378,7 @@
 
       const admPatQ = (document.getElementById('admin-patient-search')?.value || '').trim().toLowerCase();
       document.getElementById('admin-patients-count').textContent = state.patients.length;
-      const admPats = state.patients.filter(p => !admPatQ || getPatientFullName(p).toLowerCase().includes(admPatQ));
+      const admPats = state.patients.filter(p => !admPatQ || matchesPatientPrefix(p, admPatQ)).slice(0, 150);
       document.getElementById('admin-patients-list').innerHTML = admPats.map(p => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
@@ -5229,7 +5245,7 @@
         box.classList.add('hidden');
         box.innerHTML = '';
       } else {
-        const matches = (state.patients || []).filter(p => getPatientFullName(p).toLowerCase().includes(q)).slice(0, 8);
+        const matches = (state.patients || []).filter(p => matchesPatientPrefix(p, q)).slice(0, 8);
         if (matches.length) {
           box.innerHTML = matches.map(p => `
             <button type="button" onclick="selectNaftalAssureFromDB('${p.id}')" class="w-full px-3 py-2 text-left hover:bg-sky-50 flex items-center justify-between gap-2">
