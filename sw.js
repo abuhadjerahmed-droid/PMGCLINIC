@@ -1,4 +1,4 @@
-// v2026-12-09-fix-fin-print-eschtml
+// v2026-12-09-fin-print-no-diag-facture
 const CACHE_NAME = 'pmg-clinic-v20261208';
 
 self.addEventListener('install', (event) => {
