@@ -1,3 +1,4 @@
+// v2026-12-09-admin-caisse-fast
 const CACHE_NAME = 'pmg-clinic-v20261208';
 
 self.addEventListener('install', (event) => {

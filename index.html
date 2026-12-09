@@ -262,6 +262,22 @@
                 </select>
               </div>
             </div>
+            <div id="rec-patient-debt-alert" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2 text-rose-800">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                  <div>
+                    <p class="font-bold">Dette antérieure détectée</p>
+                    <p id="rec-debt-alert-text" class="text-[11px] text-rose-700 font-semibold mt-0.5"></p>
+                  </div>
+                </div>
+                <button type="button" onclick="hideRecPatientDebtAlert()" class="text-rose-400 hover:text-rose-700 font-bold leading-none">&times;</button>
+              </div>
+              <button type="button" id="rec-debt-alert-btn" class="w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition flex items-center justify-center gap-1.5">
+                <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                <span>Encaisser la dette maintenant</span>
+              </button>
+            </div>
             <button type="submit" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
               + Enregistrer
             </button>
@@ -474,6 +490,10 @@
                   <span>→</span>
                   <input id="fin-to" type="date" class="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50" onchange="renderFinancialReport()" />
                 </div>
+                <button type="button" onclick="openFinancialPrintModal('admin')" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-sm transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>Imprimer Rapport</span>
+                </button>
               </div>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1277,7 +1297,13 @@
           <h3 class="font-bold text-lg text-slate-900">Rapport financier du jour</h3>
           <p id="doc-rep-date-sub" class="text-xs text-slate-500"></p>
         </div>
-        <button type="button" onclick="closeModal('modal-doctor-daily-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openFinancialPrintModal('doctor_daily')" class="flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Imprimer (Jour)</span>
+          </button>
+          <button type="button" onclick="closeModal('modal-doctor-daily-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
       </div>
       <div class="overflow-y-auto flex-1 border border-slate-200 rounded-xl">
         <table class="w-full text-xs text-left">
@@ -1476,6 +1502,22 @@
     </div>
   </div>
 
+  <!-- MODAL: Detailed Printable Financial Report -->
+  <div id="modal-fin-print" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-6xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
+        <h3 id="fin-print-modal-title" class="font-bold text-lg text-slate-900">Rapport Financier Détaillé</h3>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printDocument('fin-print-body', 'Rapport Financier PMG')" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
+          </button>
+          <button type="button" onclick="closeModal('modal-fin-print')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="fin-print-body" class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 text-slate-900 space-y-4"></div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl shadow-lg no-print">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1548,34 +1590,128 @@
     let wfChart = null;
     let confirmCallback = null;
 
+    const IDB_NAME = 'pmg_clinic_idb_v1';
+    const IDB_STORE = 'kv';
+    let idbPromise = null;
+
+    function openClinicIDB() {
+      if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+      return idbPromise;
+    }
+
+    async function idbGetState(key) {
+      const db = await openClinicIDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function idbSetState(key, val) {
+      const db = await openClinicIDB();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    }
+
+    function normalizeLoadedState(parsed) {
+      if (parsed && parsed.visits && parsed.patients && parsed.invoices && parsed.users) {
+        if (!parsed.medications) parsed.medications = [];
+        if (!parsed.nursingOrdersCatalog) parsed.nursingOrdersCatalog = JSON.parse(JSON.stringify(DEFAULT_STATE.nursingOrdersCatalog));
+        if (!parsed.deleteCode) parsed.deleteCode = '1234';
+        if (!parsed.adminPin) parsed.adminPin = '123456';
+        if (!parsed.cleanFinancialResetV2) {
+          parsed.invoices = [];
+          parsed.cleanFinancialResetV2 = true;
+        }
+        if (!parsed.importOldClinicDataV1) {
+          parsed.medications = JSON.parse(JSON.stringify(DEFAULT_STATE.medications));
+          parsed.patients = JSON.parse(JSON.stringify(DEFAULT_STATE.patients));
+          parsed.cleanMedsPatientsResetV1 = true;
+          parsed.importOldClinicDataV1 = true;
+        }
+        if (!parsed.importOldVisitsV2) {
+          parsed.visits = JSON.parse(JSON.stringify(DEFAULT_STATE.visits));
+          parsed.nextVisitSeq = DEFAULT_STATE.nextVisitSeq;
+          parsed.importOldVisitsV1 = true;
+          parsed.importOldVisitsV2 = true;
+        }
+        return parsed;
+      }
+      return null;
+    }
+
+    function persistLocalState(obj) {
+      if (typeof indexedDB !== 'undefined') {
+        idbSetState(STORAGE_KEY, obj).then((ok) => {
+          if (ok) {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          }
+        });
+      } else {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch (e) {}
+      }
+    }
+
+    async function hydrateStateFromIDB() {
+      if (typeof indexedDB === 'undefined') return false;
+      const fromIdb = normalizeLoadedState(await idbGetState(STORAGE_KEY));
+      if (fromIdb) {
+        state = fromIdb;
+        return true;
+      }
+      // One-time migration from legacy localStorage into IndexedDB
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = normalizeLoadedState(JSON.parse(raw));
+          if (parsed) {
+            state = parsed;
+            await idbSetState(STORAGE_KEY, parsed);
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            return true;
+          }
+        }
+      } catch (e) {}
+      await idbSetState(STORAGE_KEY, state);
+      return false;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.visits && parsed.patients && parsed.invoices && parsed.users) {
-            if (!parsed.medications) parsed.medications = [];
-            if (!parsed.nursingOrdersCatalog) parsed.nursingOrdersCatalog = JSON.parse(JSON.stringify(DEFAULT_STATE.nursingOrdersCatalog));
-            if (!parsed.deleteCode) parsed.deleteCode = '1234';
-            if (!parsed.adminPin) parsed.adminPin = '123456';
-            if (!parsed.cleanFinancialResetV2) {
-              parsed.invoices = [];
-              parsed.cleanFinancialResetV2 = true;
-            }
-            if (!parsed.importOldClinicDataV1) {
-              parsed.medications = JSON.parse(JSON.stringify(DEFAULT_STATE.medications));
-              parsed.patients = JSON.parse(JSON.stringify(DEFAULT_STATE.patients));
-              parsed.cleanMedsPatientsResetV1 = true;
-              parsed.importOldClinicDataV1 = true;
-            }
-            if (!parsed.importOldVisitsV2) {
-              parsed.visits = JSON.parse(JSON.stringify(DEFAULT_STATE.visits));
-              parsed.nextVisitSeq = DEFAULT_STATE.nextVisitSeq;
-              parsed.importOldVisitsV1 = true;
-              parsed.importOldVisitsV2 = true;
-            }
-            return parsed;
-          }
+          const parsed = normalizeLoadedState(JSON.parse(raw));
+          if (parsed) return parsed;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1592,10 +1728,11 @@
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('pmg_clinic_sync_v1') : null;
 
     if (syncChannel) {
-      syncChannel.onmessage = (ev) => {
+      syncChannel.onmessage = async (ev) => {
         if (ev && ev.data === 'state_updated') {
           isApplyingCloudUpdate = true;
-          state = loadState();
+          const hydrated = await hydrateStateFromIDB();
+          if (!hydrated) state = loadState();
           isApplyingCloudUpdate = false;
           renderAll();
         }
@@ -1667,6 +1804,18 @@
       }
     }
 
+    let fbChunkHashes = {};
+    let fbLocalChunkRevs = {};
+
+    function fnv1aHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(36) + '_' + str.length;
+    }
+
     function chunkArray(arr, size) {
       const out = [];
       for (let i = 0; i < (arr || []).length; i += size) {
@@ -1675,9 +1824,31 @@
       return out;
     }
 
+    function buildChunkMap() {
+      // Chunk oldest -> newest so appending new records only modifies the LAST chunk (zero chunk shifting)
+      const patChunks = chunkArray([...(state.patients || [])].reverse(), 800);
+      const visChunks = chunkArray([...(state.visits || [])].reverse(), 500);
+      const invChunks = chunkArray([...(state.invoices || [])].reverse(), 800);
+      const map = { medications: state.medications || [] };
+      const pCount = Math.max(1, patChunks.length);
+      const vCount = Math.max(1, visChunks.length);
+      const iCount = Math.max(1, invChunks.length);
+      for (let i = 0; i < pCount; i++) map[`patients_${i}`] = patChunks[i] || [];
+      for (let i = 0; i < vCount; i++) map[`visits_${i}`] = visChunks[i] || [];
+      for (let i = 0; i < iCount; i++) map[`invoices_${i}`] = invChunks[i] || [];
+      return { map, patCount: pCount, visCount: vCount, invCount: iCount };
+    }
+
+    function refreshLocalChunkHashes() {
+      const { map } = buildChunkMap();
+      for (const k of Object.keys(map)) {
+        fbChunkHashes[k] = fnv1aHash(JSON.stringify(map[k]));
+      }
+    }
+
     async function pushAllStateToFirebase(showNotice = false, liveOnly = false) {
       if (!fbDb && fbRestCfg) {
-        return await pushAllStateToFirebaseRest(fbRestCfg, showNotice);
+        return await pushAllStateToFirebaseRest(fbRestCfg, showNotice, liveOnly);
       }
       if (!fbDb) {
         if (showNotice) showToast("Connectez d'abord Firebase");
@@ -1687,32 +1858,22 @@
         const rev = Date.now();
         fbLocalRev = rev;
         const col = fbDb.collection('clinic_data');
-        const patChunks = chunkArray(state.patients || [], 800);
-        const visChunks = chunkArray(state.visits || [], 500);
-        const invChunks = chunkArray(state.invoices || [], 800);
+        const { map, patCount, visCount, invCount } = buildChunkMap();
+        const writes = [];
 
-        if (liveOnly) {
-          // Fast live sync: write newest chunks (index 0) + invoices_0 FIRST, then meta LAST
-          const writes = [
-            col.doc('patients_0').set({ rev, items: patChunks[0] || [] }),
-            col.doc('visits_0').set({ rev, items: visChunks[0] || [] }),
-            col.doc('invoices_0').set({ rev, items: invChunks[0] || [] })
-          ];
-          await Promise.all(writes);
-        } else {
-          await col.doc('medications').set({ rev, items: state.medications || [] });
-          for (let i = 0; i < Math.max(1, patChunks.length); i++) {
-            await col.doc(`patients_${i}`).set({ rev, items: patChunks[i] || [] });
-          }
-          for (let i = 0; i < Math.max(1, visChunks.length); i++) {
-            await col.doc(`visits_${i}`).set({ rev, items: visChunks[i] || [] });
-          }
-          for (let i = 0; i < Math.max(1, invChunks.length); i++) {
-            await col.doc(`invoices_${i}`).set({ rev, items: invChunks[i] || [] });
+        for (const docId of Object.keys(map)) {
+          const items = map[docId];
+          const h = fnv1aHash(JSON.stringify(items));
+          if (!liveOnly || fbChunkHashes[docId] !== h) {
+            writes.push(col.doc(docId).set({ rev, items }).then(() => {
+              fbChunkHashes[docId] = h;
+              fbLocalChunkRevs[docId] = rev;
+            }));
           }
         }
+        if (writes.length) await Promise.all(writes);
 
-        // Write meta LAST so other devices' onSnapshot only fires after all chunks are committed!
+        // Write meta LAST with per-chunk revision map so other devices only fetch changed chunks
         await col.doc('meta').set({
           rev,
           nextVisitSeq: state.nextVisitSeq || 4324,
@@ -1724,9 +1885,11 @@
           stock: state.stock || [],
           expenses: state.expenses || [],
           auditLog: (state.auditLog || []).slice(0, 50),
-          patChunksCount: Math.max(1, patChunks.length),
-          visChunksCount: Math.max(1, visChunks.length),
-          invChunksCount: Math.max(1, invChunks.length)
+          patChunksCount: patCount,
+          visChunksCount: visCount,
+          invChunksCount: invCount,
+          chunkOrder: 'oldest_first',
+          chunkRevs: { ...fbLocalChunkRevs }
         });
 
         if (showNotice) showToast('Base de données importée vers Firebase avec succès !');
@@ -1753,22 +1916,47 @@
         if (Number(meta.rev || 0) <= fbLocalRev && fbLocalRev !== 0) return true;
         fbLocalRev = Number(meta.rev || 0);
 
-        const medsSnap = await col.doc('medications').get();
-        const meds = medsSnap.exists ? (medsSnap.data().items || []) : (state.medications || []);
-
         const patCount = Math.max(1, Number(meta.patChunksCount || 1));
         const visCount = Math.max(1, Number(meta.visChunksCount || 1));
         const invCount = Math.max(1, Number(meta.invChunksCount || 1));
+        const remoteRevs = meta.chunkRevs || {};
 
-        const [patSnaps, visSnaps, invSnaps] = await Promise.all([
-          Promise.all(Array.from({ length: patCount }, (_, i) => col.doc(`patients_${i}`).get())),
-          Promise.all(Array.from({ length: visCount }, (_, i) => col.doc(`visits_${i}`).get())),
-          Promise.all(Array.from({ length: invCount }, (_, i) => col.doc(`invoices_${i}`).get()))
-        ]);
+        const { map: localMap } = buildChunkMap();
+        const keysToFetch = ['medications'];
+        for (let i = 0; i < patCount; i++) keysToFetch.push(`patients_${i}`);
+        for (let i = 0; i < visCount; i++) keysToFetch.push(`visits_${i}`);
+        for (let i = 0; i < invCount; i++) keysToFetch.push(`invoices_${i}`);
 
-        const patients = patSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
-        const visits = visSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
-        const invoices = invSnaps.flatMap(s => s.exists ? (s.data().items || []) : []);
+        const changedKeys = keysToFetch.filter(k => {
+          const rRev = Number(remoteRevs[k] || 0);
+          const lRev = Number(fbLocalChunkRevs[k] || 0);
+          return rRev === 0 || lRev === 0 || rRev > lRev;
+        });
+
+        const fetchedSnaps = await Promise.all(changedKeys.map(k => col.doc(k).get().then(s => ({ k, s }))));
+        const merged = { ...localMap };
+        for (const { k, s } of fetchedSnaps) {
+          if (s.exists) {
+            const data = s.data() || {};
+            merged[k] = data.items || [];
+            fbLocalChunkRevs[k] = Number(data.rev || remoteRevs[k] || fbLocalRev);
+          } else {
+            merged[k] = [];
+          }
+        }
+
+        const meds = merged.medications || [];
+        let patients = [];
+        for (let i = 0; i < patCount; i++) patients.push(...(merged[`patients_${i}`] || []));
+        let visits = [];
+        for (let i = 0; i < visCount; i++) visits.push(...(merged[`visits_${i}`] || []));
+        let invoices = [];
+        for (let i = 0; i < invCount; i++) invoices.push(...(merged[`invoices_${i}`] || []));
+        if (meta.chunkOrder === 'oldest_first') {
+          patients.reverse();
+          visits.reverse();
+          invoices.reverse();
+        }
 
         isApplyingCloudUpdate = true;
         state = {
@@ -1787,7 +1975,8 @@
           visits,
           invoices
         };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        refreshLocalChunkHashes();
+        persistLocalState(state);
         isApplyingCloudUpdate = false;
         renderAll();
         return true;
@@ -1862,7 +2051,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
     }
 
-    async function pushAllStateToFirebaseRest(cfg, showNotice = false) {
+    async function pushAllStateToFirebaseRest(cfg, showNotice = false, liveOnly = false) {
       try {
         const rev = Date.now();
         fbLocalRev = rev;
@@ -1927,7 +2116,7 @@
           visits: visSnaps.flatMap(s => s ? (s.items || []) : []),
           invoices: invSnaps.flatMap(s => s ? (s.items || []) : [])
         };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        persistLocalState(state);
         isApplyingCloudUpdate = false;
         renderAll();
         return true;
@@ -1999,6 +2188,35 @@
       if (ok) showToast('Firebase connecté et synchronisé en temps réel !');
     }
 
+    async function syncFirebaseManual() {
+      if (fbDb) {
+        showToast('Synchronisation en cours...');
+        await pullFromFirebaseOnce();
+        renderAll();
+        showToast('Données synchronisées avec Firebase');
+        return;
+      }
+      if (fbRestCfg) {
+        showToast('Synchronisation en cours...');
+        await pullFromFirebaseRestOnce(fbRestCfg);
+        renderAll();
+        showToast('Données synchronisées avec Firebase');
+        return;
+      }
+      const cfg = getSavedFirebaseConfig();
+      if (cfg) {
+        showToast('Connexion à Firebase...');
+        const ok = await initFirebaseCloud(cfg, false);
+        if (ok) {
+          renderAll();
+          showToast('Données synchronisées avec Firebase');
+        }
+        return;
+      }
+      renderAll();
+      showToast("Firebase non configuré — actualisation locale effectuée");
+    }
+
     function copyFirebaseSyncLink() {
       const cfg = getSavedFirebaseConfig();
       if (!cfg) { showToast("Configurez d'abord Firebase"); return; }
@@ -2015,13 +2233,13 @@
     let isApplyingCloudUpdate = false;
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      persistLocalState(state);
       if (syncChannel && !isApplyingCloudUpdate) {
         try { syncChannel.postMessage('state_updated'); } catch (e) {}
       }
       if ((fbDb || fbRestCfg) && !isApplyingCloudUpdate) {
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 150);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 400);
       }
     }
 
@@ -2058,8 +2276,19 @@
       showToast('Sauvegarde JSON téléchargée');
     }
 
+    let _patientMapCache = null;
+    let _patientMapRef = null;
+    let _patientMapLen = -1;
     function getPatient(id) {
-      return state.patients.find(p => p.id === id) || { nom: 'Inconnu', prenom: '', phone: '-', dob: '' };
+      if (!id) return { nom: 'Inconnu', prenom: '', phone: '-', dob: '' };
+      const arr = state.patients || [];
+      if (_patientMapRef !== arr || _patientMapLen !== arr.length) {
+        _patientMapCache = new Map();
+        for (let i = 0; i < arr.length; i++) _patientMapCache.set(arr[i].id, arr[i]);
+        _patientMapRef = arr;
+        _patientMapLen = arr.length;
+      }
+      return _patientMapCache.get(id) || { nom: 'Inconnu', prenom: '', phone: '-', dob: '' };
     }
     function getVisitPaidAmount(v) {
       if (!v) return 0;
@@ -2111,6 +2340,11 @@
     function getInvoiceRemaining(inv) {
       if (!inv) return 0;
       return Math.max(0, Number(inv.amount || 0) - getInvoicePaid(inv));
+    }
+    function findInvoiceForVisit(v) {
+      if (!v) return null;
+      return (state.invoices || []).find(i => i.visitId && i.visitId === v.id)
+        || (state.invoices || []).find(i => !i.visitId && i.visitNumber === v.visitNumber && i.patientId === v.patientId && i.date === getVisitWorkingDate(v));
     }
     function nowTime() {
       return new Date().toTimeString().slice(0, 5);
@@ -2226,6 +2460,7 @@
       else if (currentView === 'caisse') renderCaisse();
       else if (currentView === 'patients') renderPatients();
       else if (currentView === 'admin') renderAdmin();
+      try { renderFinancialReport(); } catch (e) {}
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
@@ -2240,7 +2475,17 @@
 
     function getTodayVisits() {
       const todayStr = getClinicWorkingDate();
-      return (state.visits || []).filter(v => getVisitWorkingDate(v) === todayStr);
+      const arr = state.visits || [];
+      const out = [];
+      for (let i = 0; i < arr.length; i++) {
+        const v = arr[i];
+        if (v.date) {
+          if (v.date === todayStr) out.push(v);
+        } else if (getVisitWorkingDate(v) === todayStr) {
+          out.push(v);
+        }
+      }
+      return out;
     }
 
     function updateBadges() {
@@ -2273,18 +2518,24 @@
         box.innerHTML = '';
         return;
       }
-      box.innerHTML = `<div class="sticky top-0 bg-brand-50 px-3.5 py-2 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-800 z-10"><span>Résultats (${matches.length})</span><button type="button" onclick="document.getElementById('rec-autocomplete').classList.add('hidden')" class="px-1.5 py-0.5 rounded hover:bg-brand-100 text-brand-700">&times;</button></div>` + matches.map(p => `
+      box.innerHTML = `<div class="sticky top-0 bg-brand-50 px-3.5 py-2 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-800 z-10"><span>Résultats (${matches.length})</span><button type="button" onclick="document.getElementById('rec-autocomplete').classList.add('hidden')" class="px-1.5 py-0.5 rounded hover:bg-brand-100 text-brand-700">&times;</button></div>` + matches.map(p => {
+        const pDebt = getPatientDebt(p.id);
+        return `
         <div class="px-3 py-2.5 hover:bg-slate-50 transition flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <span class="font-bold text-slate-900 block truncate">${formatPatientWithIns(p)}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold text-slate-900 truncate">${formatPatientWithIns(p)}</span>
+              ${pDebt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">Dette : ${formatDA(pDebt)}</span>` : ''}
+            </div>
             <span class="text-slate-500">${p.dob || '-'} • ${p.sex || 'Homme'}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
+            ${pDebt > 0 ? `<button type="button" onclick="collectPatientDebtDirect('${p.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Régler</button>` : ''}
             <button type="button" onclick="openPatientRecordFromSearch('${p.id}', 'rec')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Dossier</button>
             <button type="button" onclick="selectAutocompletePatient('${p.id}')" class="px-2 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold">Ajouter</button>
           </div>
         </div>
-      `).join('');
+      `; }).join('');
       box.classList.remove('hidden');
     }
 
@@ -2309,11 +2560,61 @@
       saveInlineReception({ preventDefault: () => {} });
     }
 
+    let activeDebtAlertPatientId = '';
+
+    function hideRecPatientDebtAlert() {
+      activeDebtAlertPatientId = '';
+      const box = document.getElementById('rec-patient-debt-alert');
+      if (box) box.classList.add('hidden');
+    }
+
+    function updateRecPatientDebtAlert(patientId) {
+      const box = document.getElementById('rec-patient-debt-alert');
+      if (!box) return;
+      if (!patientId) { hideRecPatientDebtAlert(); return; }
+      const unpaid = (state.invoices || []).filter(i => i.patientId === patientId && getInvoiceRemaining(i) > 0);
+      const totalDebt = unpaid.reduce((s, i) => s + getInvoiceRemaining(i), 0);
+      if (totalDebt <= 0) {
+        hideRecPatientDebtAlert();
+        return;
+      }
+      activeDebtAlertPatientId = patientId;
+      const p = getPatient(patientId);
+      document.getElementById('rec-debt-alert-text').textContent = `${getPatientFullName(p)} — Reste à payer : ${formatDA(totalDebt)} (${unpaid.length} facture${unpaid.length > 1 ? 's' : ''})`;
+      const btn = document.getElementById('rec-debt-alert-btn');
+      if (btn) btn.onclick = () => collectPatientDebtDirect(patientId);
+      box.classList.remove('hidden');
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function collectPatientDebtDirect(patientId) {
+      const ac = document.getElementById('rec-autocomplete');
+      if (ac) ac.classList.add('hidden');
+      const unpaid = (state.invoices || []).filter(i => i.patientId === patientId && getInvoiceRemaining(i) > 0);
+      if (!unpaid.length) {
+        hideRecPatientDebtAlert();
+        showToast('Aucune dette en cours pour ce patient');
+        return;
+      }
+      if (unpaid.length === 1) {
+        openDebtCollectModal(unpaid[0].id);
+      } else {
+        const p = getPatient(patientId);
+        openReceptionDebtsModal();
+        const s = document.getElementById('rec-debt-search');
+        if (s) {
+          s.value = getPatientFullName(p);
+          renderReceptionDebts();
+        }
+      }
+    }
+
     function clearReceptionForm() {
       document.getElementById('form-reception-inline').reset();
       document.getElementById('rec-selected-patient-id').value = '';
       document.getElementById('rec-patient-dob').value = '1990-01-01';
       document.getElementById('rec-autocomplete').classList.add('hidden');
+      hideRecPatientDebtAlert();
     }
 
     function recordQuickService(serviceName) {
@@ -2383,8 +2684,14 @@
       addAudit('Réception', `Visite #${seq} enregistrée pour ${fullName}`);
       saveState();
       clearReceptionForm();
+      updateRecPatientDebtAlert(pid);
       renderAll();
-      showToast(`Visite #${seq} enregistrée — En attente du médecin`);
+      const remDebt = getPatientDebt(pid);
+      if (remDebt > 0) {
+        showToast(`Attention : ${fullName} a une dette de ${formatDA(remDebt)}`);
+      } else {
+        showToast(`Visite #${seq} enregistrée — En attente du médecin`);
+      }
       if (insurance === 'NAFTAL') {
         openNaftalAssureModal(pid, newVisitId);
       }
@@ -2472,6 +2779,9 @@
       closeModal('modal-debt-collect');
       renderAll();
       renderReceptionDebts();
+      if (activeDebtAlertPatientId && inv.patientId === activeDebtAlertPatientId) {
+        updateRecPatientDebtAlert(activeDebtAlertPatientId);
+      }
       showToast(newRem > 0 ? `Encaissé ${formatDA(amt)} — Reste : ${formatDA(newRem)}` : 'Dette entièrement réglée');
     }
 
@@ -2534,7 +2844,7 @@
       tbody.innerHTML = list.map(v => {
         const p = getPatient(v.patientId);
         const d = getDoctor(v.doctorId);
-        const inv = state.invoices.find(i => (i.visitId && i.visitId === v.id) || i.visitNumber === v.visitNumber);
+        const inv = findInvoiceForVisit(v);
         const total = inv ? Number(inv.amount) : getVisitTotalFee(v);
         const paid = inv ? Number(inv.paidAmount ?? (inv.status === 'Payée' ? inv.amount : 0)) : 0;
         const remaining = Math.max(0, total - paid);
@@ -3188,6 +3498,154 @@
       lucide.createIcons();
     }
 
+    function getPatientAgeLabel(dob) {
+      if (!dob) return '-';
+      const d = new Date(dob);
+      if (isNaN(d.getTime())) return '-';
+      const now = new Date();
+      let age = now.getFullYear() - d.getFullYear();
+      const m = now.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+      return age >= 0 ? `${age} ans` : '-';
+    }
+
+    function findVisitForInvoice(inv) {
+      if (!inv) return null;
+      return (state.visits || []).find(v => inv.visitId && v.id === inv.visitId)
+        || (state.visits || []).find(v => inv.visitNumber && inv.visitNumber !== 'RAPIDE' && v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && getVisitWorkingDate(v) === inv.date)
+        || null;
+    }
+
+    function openFinancialPrintModal(mode = 'admin') {
+      const todayStr = getClinicWorkingDate();
+      const now = new Date(todayStr + 'T12:00:00');
+      let fromDate = todayStr;
+      let toDate = todayStr;
+      let periodLabel = `Journée du ${todayStr}`;
+
+      if (mode !== 'doctor_daily') {
+        const period = document.getElementById('fin-period')?.value || 'monthly';
+        if (period === 'daily') {
+          fromDate = todayStr; toDate = todayStr;
+          periodLabel = `Rapport Journalier — ${todayStr}`;
+        } else if (period === 'weekly') {
+          const d = new Date(now);
+          d.setDate(d.getDate() - 7);
+          fromDate = d.toISOString().split('T')[0];
+          toDate = todayStr;
+          periodLabel = `Rapport Hebdomadaire — Du ${fromDate} au ${toDate}`;
+        } else if (period === 'monthly') {
+          fromDate = todayStr.slice(0, 7) + '-01';
+          toDate = todayStr.slice(0, 7) + '-31';
+          periodLabel = `Rapport Mensuel — ${todayStr.slice(0, 7)}`;
+        } else if (period === 'yearly') {
+          fromDate = todayStr.slice(0, 4) + '-01-01';
+          toDate = todayStr.slice(0, 4) + '-12-31';
+          periodLabel = `Rapport Annuel — ${todayStr.slice(0, 4)}`;
+        } else if (period === 'custom') {
+          fromDate = document.getElementById('fin-from')?.value || '1970-01-01';
+          toDate = document.getElementById('fin-to')?.value || '2999-12-31';
+          periodLabel = `Période : Du ${fromDate} au ${toDate}`;
+        }
+      } else {
+        periodLabel = `Rapport Journalier (Médecin) — ${todayStr}`;
+      }
+
+      const invs = (state.invoices || []).filter(i => i.date >= fromDate && i.date <= toDate);
+      const totalPaid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
+      const totalDebt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
+      const totalBilled = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
+
+      document.getElementById('fin-print-modal-title').textContent = periodLabel;
+      const rowsHtml = invs.length ? invs.map((inv, idx) => {
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const v = findVisitForInvoice(inv);
+        const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
+        const insBadge = (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '';
+        const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
+        const diag = (v && v.diagnosis) ? v.diagnosis : '-';
+        const medsHtml = (v && v.prescription && v.prescription.length)
+          ? `<ul class="list-disc list-inside space-y-0.5">${v.prescription.map(r => `<li>${r.name}${r.dose ? ' — ' + r.dose : ''}${r.duration ? ' (' + r.duration + ')' : ''}</li>`).join('')}</ul>`
+          : '-';
+        const ordersHtml = (v && v.nursingOrders && v.nursingOrders.length)
+          ? `<ul class="list-disc list-inside space-y-0.5">${v.nursingOrders.map(o => `<li>${o}</li>`).join('')}</ul>`
+          : '-';
+
+        const parts = [];
+        if (inv.visitNumber === 'RAPIDE') {
+          parts.push(inv.service || 'Acte rapide');
+        } else {
+          const cFee = (typeof inv.consultFee === 'number') ? inv.consultFee : (v && typeof v.consultFee === 'number' ? v.consultFee : null);
+          const nFee = (typeof inv.nursingFee === 'number') ? inv.nursingFee : (v ? Number(v.nursingFee || 0) : 0);
+          const oFee = (typeof inv.otherFee === 'number') ? inv.otherFee : (v ? Number(v.otherFee || 0) : 0);
+          const disc = (typeof inv.discount === 'number') ? inv.discount : (v ? Number(v.discount || 0) : 0);
+          if (cFee !== null) parts.push(`Consult: ${formatDA(cFee)}`);
+          if (nFee > 0) parts.push(`Soins: ${formatDA(nFee)}`);
+          if (oFee > 0) parts.push(`Autres: ${formatDA(oFee)}`);
+          if (disc > 0) parts.push(`Remise: -${formatDA(disc)}`);
+          if (!parts.length && inv.service) parts.push(inv.service);
+        }
+        if (inv.method) parts.push(`Mode: ${inv.method}`);
+        const detailsHtml = parts.join(' • ') || '-';
+
+        const pPaid = getInvoicePaid(inv);
+        const pDebt = getInvoiceRemaining(inv);
+        const pTotal = Number(inv.amount || 0);
+
+        return `
+          <tr class="border-b border-slate-200 align-top text-[11px]">
+            <td class="px-2.5 py-2 font-mono text-slate-500">${idx + 1}<div class="text-[10px]">${inv.date || '-'}</div></td>
+            <td class="px-2.5 py-2 font-bold text-slate-900">${pName}${insBadge}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap text-slate-700">${ageStr}</td>
+            <td class="px-2.5 py-2 text-slate-700">${diag}</td>
+            <td class="px-2.5 py-2 text-slate-700">${medsHtml}</td>
+            <td class="px-2.5 py-2 text-slate-700">${ordersHtml}</td>
+            <td class="px-2.5 py-2 text-slate-600">${detailsHtml}</td>
+            <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}<div class="text-[10px] font-semibold text-emerald-700">Payé: ${formatDA(pPaid)}</div></td>
+            <td class="px-2.5 py-2 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
+
+      document.getElementById('fin-print-body').innerHTML = `
+        <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
+            <p class="text-xs font-semibold text-slate-600">${periodLabel}</p>
+          </div>
+          <div class="text-right text-[11px] text-slate-500">
+            <p>Imprimé le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toTimeString().slice(0, 5)}</p>
+            <p class="font-semibold text-slate-700">${invs.length} opération(s)</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-xs">
+          <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200"><span class="text-emerald-700 font-semibold block">Total Encaissé</span><span class="text-base font-extrabold text-emerald-800">${formatDA(totalPaid)}</span></div>
+          <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200"><span class="text-rose-700 font-semibold block">Total Dettes</span><span class="text-base font-extrabold text-rose-800">${formatDA(totalDebt)}</span></div>
+          <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-300"><span class="text-slate-600 font-semibold block">Montant Total Facturé</span><span class="text-base font-extrabold text-slate-900">${formatDA(totalBilled)}</span></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700 text-[11px]">
+              <tr class="border-b border-slate-300">
+                <th class="px-2.5 py-2 font-bold"># / Date</th>
+                <th class="px-2.5 py-2 font-bold">Patient</th>
+                <th class="px-2.5 py-2 font-bold">Âge</th>
+                <th class="px-2.5 py-2 font-bold">Diagnostic</th>
+                <th class="px-2.5 py-2 font-bold">Médicaments</th>
+                <th class="px-2.5 py-2 font-bold">Ordres médicaux</th>
+                <th class="px-2.5 py-2 font-bold">Détails facture</th>
+                <th class="px-2.5 py-2 font-bold">Total / Payé</th>
+                <th class="px-2.5 py-2 font-bold">Dette</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+      openModal('modal-fin-print');
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
     function saveDeleteCode(e) {
       e.preventDefault();
       state.deleteCode = document.getElementById('admin-delete-code').value.trim() || '1234';
@@ -3404,6 +3862,7 @@
       const v = state.visits.find(x => x.id === document.getElementById('consult-visit-id').value);
       if (!v) return;
       const d = getDoctor(v.doctorId);
+      const oldVisitTotal = getVisitTotalFee(v);
 
       v.diagnosis = document.getElementById('consult-diagnosis').value.trim();
       v.consultFee = Math.max(0, Number(document.getElementById('consult-fee').value || 0));
@@ -3461,22 +3920,51 @@
           v.timeline.checkout = nowTime();
         }
         const newTotal = getVisitTotalFee(v);
-        const linkedInv = state.invoices.find(i => (i.visitId && i.visitId === v.id) || i.visitNumber === v.visitNumber);
+        const linkedInv = findInvoiceForVisit(v);
         if (linkedInv) {
           const oldTotal = Number(linkedInv.amount || 0);
+          const alreadyPaid = getInvoicePaid(linkedInv);
+          linkedInv.visitId = v.id;
+          linkedInv.consultFee = v.consultFee;
+          linkedInv.nursingFee = v.nursingFee;
+          linkedInv.otherFee = v.otherFee;
+          linkedInv.discount = v.discount;
+          linkedInv.service = orders.length ? `Consultation + ${orders.join(', ')}` : `Consultation ${d.specialty}`;
           if (newTotal !== oldTotal) {
-            const alreadyPaid = getInvoicePaid(linkedInv);
             linkedInv.amount = newTotal;
             linkedInv.paidAmount = Math.min(newTotal, alreadyPaid);
+            v.paidAmount = linkedInv.paidAmount;
             if (getInvoiceRemaining(linkedInv) > 0) {
               linkedInv.status = 'En attente';
               if (v.stage === 'completed') v.stage = 'checkout';
             } else {
               linkedInv.status = 'Payée';
+              if (v.stage === 'checkout') v.stage = 'completed';
             }
           }
         } else if (v.stage === 'completed') {
-          v.stage = 'checkout';
+          const oldPaid = (typeof v.paidAmount === 'number') ? v.paidAmount : oldVisitTotal;
+          const newPaid = Math.min(newTotal, Math.max(0, oldPaid));
+          const rem = Math.max(0, newTotal - newPaid);
+          state.invoices.unshift({
+            id: `REC-${1001 + state.invoices.length}`,
+            visitId: v.id,
+            visitNumber: v.visitNumber,
+            patientId: v.patientId,
+            doctorId: v.doctorId,
+            service: orders.length ? `Consultation + ${orders.join(', ')}` : `Consultation ${d.specialty}`,
+            date: getVisitWorkingDate(v),
+            consultFee: v.consultFee,
+            nursingFee: v.nursingFee,
+            otherFee: v.otherFee,
+            discount: v.discount,
+            amount: newTotal,
+            paidAmount: newPaid,
+            method: 'Espèces',
+            status: rem > 0 ? 'En attente' : 'Payée'
+          });
+          v.paidAmount = newPaid;
+          if (rem > 0) v.stage = 'checkout';
         }
         addAudit(d.name, `Consultation modifiée pour Visite #${v.visitNumber}`);
         showToast('Consultation mise à jour');
@@ -3485,7 +3973,7 @@
       saveState();
       closeModal('modal-consult');
       renderAll();
-      if (pObj && pObj.insurance === 'NAFTAL' && (wasPendingConsult || v.naftalBons === undefined)) {
+      if (pObj && pObj.insurance === 'NAFTAL') {
         openNaftalBonsModal(v.id);
       }
     }
@@ -3621,7 +4109,7 @@
       }).join('') : `<p class="col-span-full text-xs text-slate-400 py-4 text-center">Aucun patient en attente de paiement</p>`;
 
       const tbody = document.getElementById('caisse-invoices-body');
-      tbody.innerHTML = state.invoices.map(inv => {
+      tbody.innerHTML = (state.invoices || []).slice(0, 150).map(inv => {
         const p = getPatient(inv.patientId);
         const isDebt = inv.status === 'Dette';
         return `
@@ -4098,7 +4586,7 @@
     function openReceptionPayment(visitId) {
       const v = state.visits.find(x => x.id === visitId);
       if (!v) return;
-      const checkInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
+      const checkInv = findInvoiceForVisit(v);
       if (v.stage !== 'checkout' && !(v.stage === 'completed' && (!checkInv || getInvoiceRemaining(checkInv) > 0))) {
         showToast("Le paiement n'est autorisé qu'après la fin de la consultation et des soins");
         return;
@@ -4109,8 +4597,8 @@
       }
       const p = getPatient(v.patientId);
       const d = getDoctor(v.doctorId);
-      const existingInv = state.invoices.find(i => i.visitNumber === v.visitNumber);
-      const total = existingInv ? Number(existingInv.amount) : getVisitTotalFee(v);
+      const existingInv = findInvoiceForVisit(v);
+      const total = getVisitTotalFee(v);
       const paid = existingInv ? Number(existingInv.paidAmount ?? (existingInv.status === 'Payée' ? existingInv.amount : 0)) : total;
 
       document.getElementById('rec-pay-visit-id').value = v.id;
@@ -4133,8 +4621,7 @@
       const v = state.visits.find(x => x.id === document.getElementById('rec-pay-visit-id').value);
       if (!v) return;
       const d = getDoctor(v.doctorId);
-      const existingInvForTotal = state.invoices.find(i => i.visitNumber === v.visitNumber);
-      const total = existingInvForTotal ? Number(existingInvForTotal.amount) : getVisitTotalFee(v);
+      const total = getVisitTotalFee(v);
       const paid = Math.min(total, Math.max(0, Number(document.getElementById('rec-pay-paid').value || 0)));
       const remaining = Math.max(0, total - paid);
       const method = document.getElementById('rec-pay-method').value;
@@ -4144,7 +4631,7 @@
       const nFee = Number(v.nursingFee || 0);
       const oFee = Number(v.otherFee || 0);
       const disc = Number(v.discount || 0);
-      let inv = state.invoices.find(i => i.visitId === v.id || i.visitNumber === v.visitNumber);
+      let inv = findInvoiceForVisit(v);
       if (inv) {
         inv.visitId = v.id;
         inv.consultFee = cFee;
@@ -4784,7 +5271,7 @@
       document.getElementById('naftal-bons-assure-input').value = v.naftalAssure || p.assureName || '';
       document.getElementById('naftal-bons-count').value = v.naftalBons !== undefined ? v.naftalBons : 1;
       openModal('modal-naftal-bons');
-      setTimeout(() => document.getElementById('naftal-bons-count').focus(), 80);
+      setTimeout(() => { const el = document.getElementById('naftal-bons-count'); if (el) { el.focus(); el.select(); } }, 80);
     }
 
     function fillNaftalBonsLuiMeme() {
@@ -4816,10 +5303,10 @@
       const q = (searchQ || '').trim().toLowerCase();
       const grouped = new Map();
       (state.visits || []).forEach(v => {
-        const p = state.patients.find(x => x.id === v.patientId);
+        const p = getPatient(v.patientId);
         const isNaftal = (p && p.insurance === 'NAFTAL') || v.naftalBons !== undefined;
         if (!isNaftal) return;
-        const vDate = getVisitWorkingDate(v);
+        const vDate = v.date || getVisitWorkingDate(v);
         if (monthFilter && (!vDate || !vDate.startsWith(monthFilter))) return;
         const pName = p ? getPatientFullName(p) : 'Inconnu';
         const assure = (v.naftalAssure || (p && p.assureName) || pName).trim();
@@ -4976,10 +5463,11 @@
       openModal('modal-naftal-report');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('current-date-label').textContent = new Date().toLocaleDateString('fr-FR', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
+      await hydrateStateFromIDB();
       let savedUser = null;
       try {
         const raw = localStorage.getItem(SESSION_KEY);
