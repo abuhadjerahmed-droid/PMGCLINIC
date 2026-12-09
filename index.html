@@ -1508,16 +1508,24 @@
   <!-- MODAL: Detailed Printable Financial Report -->
   <div id="modal-fin-print" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-6xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
-        <h3 id="fin-print-modal-title" class="font-bold text-lg text-slate-900">Rapport Financier Détaillé</h3>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="printDocument('fin-print-body', 'Rapport Financier PMG')" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
+      <div class="sticky top-0 z-10 bg-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
+        <h3 id="fin-print-modal-title" class="font-bold text-base sm:text-lg text-slate-900">Rapport Financier Détaillé</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="fin-print-layout" onchange="renderFinancialPrintContent()" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+            <option value="compact">Détaillé (Compact)</option>
+            <option value="summary">Synthèse (1 ligne / patient)</option>
+            <option value="debts">Dettes uniquement</option>
+          </select>
+          <button type="button" onclick="exportFinancialPrintCSV()" class="px-3 py-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+          </button>
+          <button type="button" onclick="printDocument('fin-print-body', 'Rapport Financier PMG')" class="px-4 py-1.5 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
             <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
           </button>
           <button type="button" onclick="closeModal('modal-fin-print')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
-      <div id="fin-print-body" class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 text-slate-900 space-y-4"></div>
+      <div id="fin-print-body" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
     </div>
   </div>
 
@@ -3546,6 +3554,8 @@
         || null;
     }
 
+    let activeFinPrintState = { mode: 'admin', fromDate: '', toDate: '', periodLabel: '' };
+
     function openFinancialPrintModal(mode = 'admin') {
       const todayStr = getClinicWorkingDate();
       const now = new Date(todayStr + 'T12:00:00');
@@ -3581,12 +3591,34 @@
         periodLabel = `Rapport Journalier (Médecin) — ${todayStr}`;
       }
 
-      const invs = (state.invoices || []).filter(i => i.date >= fromDate && i.date <= toDate);
+      activeFinPrintState = { mode, fromDate, toDate, periodLabel };
+      const layoutEl = document.getElementById('fin-print-layout');
+      if (layoutEl && !layoutEl.value) layoutEl.value = 'compact';
+      renderFinancialPrintContent();
+      openModal('modal-fin-print');
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function getFinPrintFilteredInvoices() {
+      const { fromDate, toDate } = activeFinPrintState;
+      const layout = document.getElementById('fin-print-layout')?.value || 'compact';
+      let invs = (state.invoices || []).filter(i => i.date >= fromDate && i.date <= toDate);
+      if (layout === 'debts') {
+        invs = invs.filter(i => getInvoiceRemaining(i) > 0);
+      }
+      return { invs, layout };
+    }
+
+    function renderFinancialPrintContent() {
+      const { periodLabel } = activeFinPrintState;
+      const { invs, layout } = getFinPrintFilteredInvoices();
       const totalPaid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
       const totalDebt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
       const totalBilled = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
 
       document.getElementById('fin-print-modal-title').textContent = periodLabel;
+
+      const isSummary = (layout === 'summary');
       const rowsHtml = invs.length ? invs.map((inv, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const v = findVisitForInvoice(inv);
@@ -3594,12 +3626,6 @@
         const insBadge = (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '';
         const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
         const diag = (v && v.diagnosis) ? v.diagnosis : '-';
-        const medsHtml = (v && v.prescription && v.prescription.length)
-          ? `<ul class="list-disc list-inside space-y-0.5">${v.prescription.map(r => `<li>${r.name}${r.dose ? ' — ' + r.dose : ''}${r.duration ? ' (' + r.duration + ')' : ''}</li>`).join('')}</ul>`
-          : '-';
-        const ordersHtml = (v && v.nursingOrders && v.nursingOrders.length)
-          ? `<ul class="list-disc list-inside space-y-0.5">${v.nursingOrders.map(o => `<li>${o}</li>`).join('')}</ul>`
-          : '-';
 
         const parts = [];
         if (inv.visitNumber === 'RAPIDE') {
@@ -3609,71 +3635,117 @@
           const nFee = (typeof inv.nursingFee === 'number') ? inv.nursingFee : (v ? Number(v.nursingFee || 0) : 0);
           const oFee = (typeof inv.otherFee === 'number') ? inv.otherFee : (v ? Number(v.otherFee || 0) : 0);
           const disc = (typeof inv.discount === 'number') ? inv.discount : (v ? Number(v.discount || 0) : 0);
-          if (cFee !== null) parts.push(`Consult: ${formatDA(cFee)}`);
-          if (nFee > 0) parts.push(`Soins: ${formatDA(nFee)}`);
-          if (oFee > 0) parts.push(`Autres: ${formatDA(oFee)}`);
-          if (disc > 0) parts.push(`Remise: -${formatDA(disc)}`);
+          if (cFee !== null) parts.push(`C:${cFee}`);
+          if (nFee > 0) parts.push(`S:${nFee}`);
+          if (oFee > 0) parts.push(`A:${oFee}`);
+          if (disc > 0) parts.push(`R:-${disc}`);
           if (!parts.length && inv.service) parts.push(inv.service);
         }
-        if (inv.method) parts.push(`Mode: ${inv.method}`);
-        const detailsHtml = parts.join(' • ') || '-';
-
+        const detailsStr = parts.join(' ') + (inv.method ? ` (${inv.method})` : '');
         const pPaid = getInvoicePaid(inv);
         const pDebt = getInvoiceRemaining(inv);
         const pTotal = Number(inv.amount || 0);
 
+        if (isSummary) {
+          return `
+            <tr class="border-b border-slate-200 text-[10px] leading-tight">
+              <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${inv.date || '-'}</td>
+              <td class="px-1.5 py-1 font-bold text-slate-900">${pName}${insBadge} <span class="font-normal text-slate-500">(${ageStr})</span></td>
+              <td class="px-1.5 py-1 text-slate-600">${detailsStr || '-'}</td>
+              <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}</td>
+              <td class="px-1.5 py-1 font-semibold text-emerald-700 whitespace-nowrap">${formatDA(pPaid)}</td>
+              <td class="px-1.5 py-1 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
+            </tr>
+          `;
+        }
+
+        // Ultra-compact inline formatting for Meds & Orders (saves ~70% vertical paper space)
+        const medsInline = (v && v.prescription && v.prescription.length)
+          ? v.prescription.map(r => `${r.name}${r.dose ? ` (${r.dose}${r.duration && r.duration !== '-' ? ', ' + r.duration : ''})` : ''}`).join(' • ')
+          : '-';
+        const ordersInline = (v && v.nursingOrders && v.nursingOrders.length)
+          ? v.nursingOrders.join(' • ')
+          : '-';
+
         return `
-          <tr class="border-b border-slate-200 align-top text-[11px]">
-            <td class="px-2.5 py-2 font-mono text-slate-500">${idx + 1}<div class="text-[10px]">${inv.date || '-'}</div></td>
-            <td class="px-2.5 py-2 font-bold text-slate-900">${pName}${insBadge}</td>
-            <td class="px-2.5 py-2 whitespace-nowrap text-slate-700">${ageStr}</td>
-            <td class="px-2.5 py-2 text-slate-700">${diag}</td>
-            <td class="px-2.5 py-2 text-slate-700">${medsHtml}</td>
-            <td class="px-2.5 py-2 text-slate-700">${ordersHtml}</td>
-            <td class="px-2.5 py-2 text-slate-600">${detailsHtml}</td>
-            <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}<div class="text-[10px] font-semibold text-emerald-700">Payé: ${formatDA(pPaid)}</div></td>
-            <td class="px-2.5 py-2 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
+          <tr class="border-b border-slate-200 align-top text-[9.5px] leading-tight">
+            <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<div class="text-[8.5px]">${inv.date ? inv.date.slice(5) : '-'}</div></td>
+            <td class="px-1.5 py-1 font-bold text-slate-900">${pName}${insBadge}<div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
+            <td class="px-1.5 py-1 text-slate-700">${diag}</td>
+            <td class="px-1.5 py-1 text-slate-700">${medsInline}</td>
+            <td class="px-1.5 py-1 text-slate-700">${ordersInline}</td>
+            <td class="px-1.5 py-1 text-slate-600 whitespace-nowrap">${detailsStr || '-'}</td>
+            <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}<div class="text-[8.5px] font-semibold text-emerald-700">P:${formatDA(pPaid)}</div></td>
+            <td class="px-1.5 py-1 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
+      }).join('') : `<tr><td colspan="${isSummary ? 6 : 8}" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
+
+      const theadHtml = isSummary
+        ? `<tr class="border-b border-slate-300">
+            <th class="px-1.5 py-1.5 font-bold"># / Date</th>
+            <th class="px-1.5 py-1.5 font-bold">Patient (Âge)</th>
+            <th class="px-1.5 py-1.5 font-bold">Détails</th>
+            <th class="px-1.5 py-1.5 font-bold">Total</th>
+            <th class="px-1.5 py-1.5 font-bold">Payé</th>
+            <th class="px-1.5 py-1.5 font-bold">Dette</th>
+          </tr>`
+        : `<tr class="border-b border-slate-300">
+            <th class="px-1.5 py-1.5 font-bold"># / Date</th>
+            <th class="px-1.5 py-1.5 font-bold">Patient / Âge</th>
+            <th class="px-1.5 py-1.5 font-bold">Diagnostic</th>
+            <th class="px-1.5 py-1.5 font-bold">Médicaments</th>
+            <th class="px-1.5 py-1.5 font-bold">Ordres</th>
+            <th class="px-1.5 py-1.5 font-bold">Facture</th>
+            <th class="px-1.5 py-1.5 font-bold">Total / Payé</th>
+            <th class="px-1.5 py-1.5 font-bold">Dette</th>
+          </tr>`;
 
       document.getElementById('fin-print-body').innerHTML = `
-        <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
+        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
-            <p class="text-xs font-semibold text-slate-600">${periodLabel}</p>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
+            <p class="text-[11px] font-semibold text-slate-600">${periodLabel}${layout === 'debts' ? ' (Dettes uniquement)' : ''}</p>
           </div>
-          <div class="text-right text-[11px] text-slate-500">
-            <p>Imprimé le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toTimeString().slice(0, 5)}</p>
-            <p class="font-semibold text-slate-700">${invs.length} opération(s)</p>
+          <div class="flex items-center gap-3 text-[10px]">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Encaissé: ${formatDA(totalPaid)}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-800 font-bold">Dettes: ${formatDA(totalDebt)}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold">Total: ${formatDA(totalBilled)} (${invs.length})</span>
           </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3 text-xs">
-          <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200"><span class="text-emerald-700 font-semibold block">Total Encaissé</span><span class="text-base font-extrabold text-emerald-800">${formatDA(totalPaid)}</span></div>
-          <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200"><span class="text-rose-700 font-semibold block">Total Dettes</span><span class="text-base font-extrabold text-rose-800">${formatDA(totalDebt)}</span></div>
-          <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-300"><span class="text-slate-600 font-semibold block">Montant Total Facturé</span><span class="text-base font-extrabold text-slate-900">${formatDA(totalBilled)}</span></div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse border border-slate-200">
-            <thead class="bg-slate-100 text-slate-700 text-[11px]">
-              <tr class="border-b border-slate-300">
-                <th class="px-2.5 py-2 font-bold"># / Date</th>
-                <th class="px-2.5 py-2 font-bold">Patient</th>
-                <th class="px-2.5 py-2 font-bold">Âge</th>
-                <th class="px-2.5 py-2 font-bold">Diagnostic</th>
-                <th class="px-2.5 py-2 font-bold">Médicaments</th>
-                <th class="px-2.5 py-2 font-bold">Ordres médicaux</th>
-                <th class="px-2.5 py-2 font-bold">Détails facture</th>
-                <th class="px-2.5 py-2 font-bold">Total / Payé</th>
-                <th class="px-2.5 py-2 font-bold">Dette</th>
-              </tr>
-            </thead>
+            <thead class="bg-slate-100 text-slate-700 text-[9.5px]">${theadHtml}</thead>
             <tbody>${rowsHtml}</tbody>
           </table>
         </div>
       `;
-      openModal('modal-fin-print');
-      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function exportFinancialPrintCSV() {
+      const { invs } = getFinPrintFilteredInvoices();
+      const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+      const lines = [['Date', 'Patient', 'Age', 'Diagnostic', 'Medicaments', 'Ordres', 'Details', 'Total', 'Paye', 'Dette'].map(esc).join(',')];
+      invs.forEach(inv => {
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const v = findVisitForInvoice(inv);
+        const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
+        const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
+        const diag = (v && v.diagnosis) ? v.diagnosis : '-';
+        const meds = (v && v.prescription && v.prescription.length) ? v.prescription.map(r => `${r.name} (${r.dose || ''})`).join('; ') : '-';
+        const orders = (v && v.nursingOrders && v.nursingOrders.length) ? v.nursingOrders.join('; ') : '-';
+        lines.push([inv.date || '-', pName, ageStr, diag, meds, orders, inv.service || '-', Number(inv.amount || 0), getInvoicePaid(inv), getInvoiceRemaining(inv)].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rapport_financier_${activeFinPrintState.fromDate}_${activeFinPrintState.toDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Rapport exporté en CSV');
     }
 
     function saveDeleteCode(e) {
