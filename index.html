@@ -3646,11 +3646,12 @@
         const pDebt = getInvoiceRemaining(inv);
         const pTotal = Number(inv.amount || 0);
 
+        const shortDate = inv.date ? (inv.date.length >= 10 ? inv.date.slice(5) : inv.date) : '-';
         if (isSummary) {
           return `
             <tr class="border-b border-slate-200 text-[10px] leading-tight">
-              <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${inv.date || '-'}</td>
-              <td class="px-1.5 py-1 font-bold text-slate-900">${pName}${insBadge} <span class="font-normal text-slate-500">(${ageStr})</span></td>
+              <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${shortDate}</td>
+              <td class="px-1.5 py-1 font-bold text-slate-900"><div class="max-w-[145px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName + insBadge)}</div><div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
               <td class="px-1.5 py-1 text-slate-600">${detailsStr || '-'}</td>
               <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}</td>
               <td class="px-1.5 py-1 font-semibold text-emerald-700 whitespace-nowrap">${formatDA(pPaid)}</td>
@@ -3659,32 +3660,38 @@
           `;
         }
 
-        // Ultra-compact inline formatting for Meds & Orders (saves ~70% vertical paper space)
-        const medsInline = (v && v.prescription && v.prescription.length)
-          ? v.prescription.map(r => `${r.name}${r.dose ? ` (${r.dose}${r.duration && r.duration !== '-' ? ', ' + r.duration : ''})` : ''}`).join(' • ')
-          : '-';
-        const ordersInline = (v && v.nursingOrders && v.nursingOrders.length)
-          ? v.nursingOrders.join(' • ')
+        // Detailed medical orders (order name + note + general nursing note), no prescription column
+        const detailedOrders = [];
+        if (v && v.nursingOrders && v.nursingOrders.length) {
+          v.nursingOrders.forEach(o => {
+            const oNote = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
+            detailedOrders.push(oNote ? `${o} : ${oNote}` : o);
+          });
+        }
+        if (v && v.nursingNote && String(v.nursingNote).trim()) {
+          detailedOrders.push(`Note : ${String(v.nursingNote).trim()}`);
+        }
+        const ordersHtml = detailedOrders.length
+          ? detailedOrders.map(item => `<div class="leading-snug">• ${escHtml(item)}</div>`).join('')
           : '-';
 
         return `
           <tr class="border-b border-slate-200 align-top text-[9.5px] leading-tight">
-            <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<div class="text-[8.5px]">${inv.date ? inv.date.slice(5) : '-'}</div></td>
-            <td class="px-1.5 py-1 font-bold text-slate-900">${pName}${insBadge}<div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
+            <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<div class="text-[8.5px]">${shortDate}</div></td>
+            <td class="px-1.5 py-1 font-bold text-slate-900"><div class="max-w-[145px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName + insBadge)}</div><div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
             <td class="px-1.5 py-1 text-slate-700">${diag}</td>
-            <td class="px-1.5 py-1 text-slate-700">${medsInline}</td>
-            <td class="px-1.5 py-1 text-slate-700">${ordersInline}</td>
+            <td class="px-1.5 py-1 text-slate-700">${ordersHtml}</td>
             <td class="px-1.5 py-1 text-slate-600 whitespace-nowrap">${detailsStr || '-'}</td>
             <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}<div class="text-[8.5px] font-semibold text-emerald-700">P:${formatDA(pPaid)}</div></td>
             <td class="px-1.5 py-1 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="${isSummary ? 6 : 8}" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
+      }).join('') : `<tr><td colspan="${isSummary ? 6 : 7}" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
 
       const theadHtml = isSummary
         ? `<tr class="border-b border-slate-300">
             <th class="px-1.5 py-1.5 font-bold"># / Date</th>
-            <th class="px-1.5 py-1.5 font-bold">Patient (Âge)</th>
+            <th class="px-1.5 py-1.5 font-bold">Patient / Âge</th>
             <th class="px-1.5 py-1.5 font-bold">Détails</th>
             <th class="px-1.5 py-1.5 font-bold">Total</th>
             <th class="px-1.5 py-1.5 font-bold">Payé</th>
@@ -3694,8 +3701,7 @@
             <th class="px-1.5 py-1.5 font-bold"># / Date</th>
             <th class="px-1.5 py-1.5 font-bold">Patient / Âge</th>
             <th class="px-1.5 py-1.5 font-bold">Diagnostic</th>
-            <th class="px-1.5 py-1.5 font-bold">Médicaments</th>
-            <th class="px-1.5 py-1.5 font-bold">Ordres</th>
+            <th class="px-1.5 py-1.5 font-bold">Ordres médicaux</th>
             <th class="px-1.5 py-1.5 font-bold">Facture</th>
             <th class="px-1.5 py-1.5 font-bold">Total / Payé</th>
             <th class="px-1.5 py-1.5 font-bold">Dette</th>
@@ -3725,16 +3731,26 @@
     function exportFinancialPrintCSV() {
       const { invs } = getFinPrintFilteredInvoices();
       const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-      const lines = [['Date', 'Patient', 'Age', 'Diagnostic', 'Medicaments', 'Ordres', 'Details', 'Total', 'Paye', 'Dette'].map(esc).join(',')];
+      const lines = [['Date', 'Patient', 'Age', 'Diagnostic', 'Ordres Medicaux', 'Details', 'Total', 'Paye', 'Dette'].map(esc).join(',')];
       invs.forEach(inv => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const v = findVisitForInvoice(inv);
         const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
         const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
         const diag = (v && v.diagnosis) ? v.diagnosis : '-';
-        const meds = (v && v.prescription && v.prescription.length) ? v.prescription.map(r => `${r.name} (${r.dose || ''})`).join('; ') : '-';
-        const orders = (v && v.nursingOrders && v.nursingOrders.length) ? v.nursingOrders.join('; ') : '-';
-        lines.push([inv.date || '-', pName, ageStr, diag, meds, orders, inv.service || '-', Number(inv.amount || 0), getInvoicePaid(inv), getInvoiceRemaining(inv)].map(esc).join(','));
+        const shortDate = inv.date ? (inv.date.length >= 10 ? inv.date.slice(5) : inv.date) : '-';
+        const detailedOrders = [];
+        if (v && v.nursingOrders && v.nursingOrders.length) {
+          v.nursingOrders.forEach(o => {
+            const oNote = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
+            detailedOrders.push(oNote ? `${o} : ${oNote}` : o);
+          });
+        }
+        if (v && v.nursingNote && String(v.nursingNote).trim()) {
+          detailedOrders.push(`Note : ${String(v.nursingNote).trim()}`);
+        }
+        const orders = detailedOrders.length ? detailedOrders.join(' | ') : '-';
+        lines.push([shortDate, pName, ageStr, diag, orders, inv.service || '-', Number(inv.amount || 0), getInvoicePaid(inv), getInvoiceRemaining(inv)].map(esc).join(','));
       });
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
