@@ -1,5 +1,5 @@
-// v2026-12-09-firebase-sdk-websocket-sync
-const CACHE_NAME = 'pmg-clinic-2026-12-09-v6';
+// v2026-12-09-dedup-no-mirror-sync
+const CACHE_NAME = 'pmg-clinic-2026-12-09-v7';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

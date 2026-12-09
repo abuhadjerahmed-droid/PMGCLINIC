@@ -1670,6 +1670,61 @@
       });
     }
 
+        function deduplicateStateArrays(targetState = state) {
+      if (!targetState) return;
+      const stageRank = { waiting_doctor: 1, at_doctor: 2, at_nursing: 3, checkout: 4, completed: 5 };
+
+      if (Array.isArray(targetState.patients)) {
+        const seenPat = new Map();
+        for (const p of targetState.patients) {
+          if (!p || !p.id) continue;
+          seenPat.set(p.id, p);
+        }
+        targetState.patients = Array.from(seenPat.values());
+      }
+
+      if (Array.isArray(targetState.visits)) {
+        const seenVis = new Map();
+        const seenKey = new Map();
+        for (const v of targetState.visits) {
+          if (!v || !v.id) continue;
+          const prev = seenVis.get(v.id);
+          if (!prev || (stageRank[v.stage] || 0) >= (stageRank[prev.stage] || 0)) {
+            seenVis.set(v.id, v);
+          }
+        }
+        const uniqueById = Array.from(seenVis.values());
+        const finalVis = [];
+        for (const v of uniqueById) {
+          const dStr = v.date || '';
+          const k = (v.visitNumber && v.patientId && dStr) ? `${dStr}|${v.patientId}|${v.visitNumber}` : v.id;
+          if (!seenKey.has(k)) {
+            seenKey.set(k, finalVis.length);
+            finalVis.push(v);
+          } else {
+            const idx = seenKey.get(k);
+            const cur = finalVis[idx];
+            if ((stageRank[v.stage] || 0) > (stageRank[cur.stage] || 0)) {
+              finalVis[idx] = v;
+            }
+          }
+        }
+        targetState.visits = finalVis;
+      }
+
+      if (Array.isArray(targetState.invoices)) {
+        const seenInv = new Map();
+        for (const inv of targetState.invoices) {
+          if (!inv || !inv.id) continue;
+          const prev = seenInv.get(inv.id);
+          if (!prev || Number(inv.paidAmount || 0) >= Number(prev.paidAmount || 0)) {
+            seenInv.set(inv.id, inv);
+          }
+        }
+        targetState.invoices = Array.from(seenInv.values());
+      }
+    }
+
     function normalizeLoadedState(parsed) {
       if (parsed && parsed.visits && parsed.patients && parsed.invoices && parsed.users) {
         if (!parsed.medications) parsed.medications = [];
@@ -1692,6 +1747,7 @@
           parsed.importOldVisitsV1 = true;
           parsed.importOldVisitsV2 = true;
         }
+        deduplicateStateArrays(parsed);
         return parsed;
       }
       return null;
@@ -1863,6 +1919,7 @@
           if (addedInv.length) state.invoices = [...addedInv, ...state.invoices];
         }
 
+        deduplicateStateArrays(state);
         invalidatePatientCache();
         persistLocalState(state);
       } finally {
@@ -2079,7 +2136,8 @@
         for (let i = 0; i < visCount; i++) keysToFetch.push(`visits_${i}`);
         for (let i = 0; i < invCount; i++) keysToFetch.push(`invoices_${i}`);
 
-        const changedKeys = keysToFetch.filter(k => {
+        const isChunkOrderMismatch = (meta.chunkOrder !== 'oldest_first');
+        const changedKeys = isChunkOrderMismatch ? keysToFetch : keysToFetch.filter(k => {
           const rRev = Number(remoteRevs[k] || 0);
           const lRev = Number(fbLocalChunkRevs[k] || 0);
           return rRev === 0 || lRev === 0 || rRev !== lRev;
@@ -2127,6 +2185,7 @@
           visits,
           invoices
         };
+        deduplicateStateArrays(state);
         invalidatePatientCache();
         refreshLocalChunkHashes();
         persistLocalState(state);
@@ -2269,6 +2328,7 @@
           visits: visSnaps.flatMap(s => s ? (s.items || []) : []),
           invoices: invSnaps.flatMap(s => s ? (s.items || []) : [])
         };
+        deduplicateStateArrays(state);
         invalidatePatientCache();
         persistLocalState(state);
         isApplyingCloudUpdate = false;
