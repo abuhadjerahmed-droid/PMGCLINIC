@@ -343,10 +343,16 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <button type="button" onclick="openDoctorDailyReportModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
-            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-            <span>Rapport financier du jour</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openDoctorAddPatient()" class="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>+ Nouveau Patient</span>
+            </button>
+            <button type="button" onclick="openDoctorDailyReportModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+              <span>Rapport financier du jour</span>
+            </button>
+          </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
@@ -1332,9 +1338,12 @@
   <!-- MODAL: Certificat Médical d'Arrêt de Travail / Scolaire -->
   <div id="modal-arret" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
+      <div class="sticky top-0 z-10 bg-white flex items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
         <h3 class="font-bold text-base sm:text-lg text-slate-900">Certificat Médical (Arrêt de travail / scolaire)</h3>
-        <button type="button" onclick="closeModal('modal-arret')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="printDocument('arret-preview-body', 'Certificat Medical PMG')" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
+          <button type="button" onclick="closeModal('modal-arret')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs no-print">
         <div>
@@ -1358,24 +1367,29 @@
         </div>
       </div>
       <div id="arret-preview-body" class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm"></div>
-      <div class="flex items-center justify-end gap-2 no-print">
-        <button type="button" onclick="closeModal('modal-arret')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Fermer</button>
-        <button type="button" onclick="printDocument('arret-preview-body', 'Certificat Medical PMG')" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
-      </div>
     </div>
   </div>
 
-  <!-- MODAL: Demande de Bilan Biologique -->
-  <div id="modal-bilan" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
-        <h3 class="font-bold text-base sm:text-lg text-slate-900">Demande de Bilan Biologique — PMG Clinic</h3>
-        <button type="button" onclick="closeModal('modal-bilan')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- MODAL: Demande de Bilan Biologique (Full Screen) -->
+  <div id="modal-bilan" class="fixed inset-0 bg-white z-[60] hidden items-stretch justify-stretch p-0">
+    <div class="bg-white w-full h-full flex flex-col p-3 sm:p-5 space-y-3 overflow-hidden">
+      <div class="sticky top-0 z-10 bg-white flex items-center justify-between gap-2 border-b border-slate-200 pb-3 shrink-0 no-print">
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeModal('modal-bilan')" class="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="Retour">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Retour</span>
+          </button>
+          <h3 class="font-bold text-sm sm:text-lg text-slate-900">Demande de Bilan Biologique — PMG Clinic</h3>
+        </div>
+        <button type="button" onclick="printDocument('bilan-preview-body', 'Bilan Biologique PMG')" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition shrink-0">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Imprimer</span>
+        </button>
       </div>
 
-      <!-- Checkboxes grouped by Specialty / Organ System (full width, no on-screen preview) -->
-      <div class="space-y-3 text-xs no-print">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+      <!-- Checkboxes grouped by Specialty / Organ System (full screen, no on-screen preview) -->
+      <div class="flex-1 flex flex-col gap-3 text-xs overflow-hidden no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 shrink-0">
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Médecin</label>
             <select id="bilan-doctor" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg font-semibold" onchange="renderBilanPreview()">
@@ -1389,14 +1403,9 @@
           </div>
         </div>
 
-        <div id="bilan-categories-container" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+        <div id="bilan-categories-container" class="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-y-auto pr-1"></div>
 
-        <input id="bilan-custom-note" type="text" placeholder="Autres analyses / Précisions (optionnel)..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" oninput="renderBilanPreview()" />
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('modal-bilan')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Fermer</button>
-          <button type="button" onclick="printDocument('bilan-preview-body', 'Bilan Biologique PMG')" class="flex items-center gap-1.5 px-5 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
-        </div>
+        <input id="bilan-custom-note" type="text" placeholder="Autres analyses / Précisions (optionnel)..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 shrink-0" oninput="renderBilanPreview()" />
       </div>
 
       <!-- Hidden Print-Only A5 Clinic Sheet -->
@@ -2233,6 +2242,7 @@
     let isApplyingCloudUpdate = false;
 
     function saveState() {
+      invalidatePatientCache();
       persistLocalState(state);
       if (syncChannel && !isApplyingCloudUpdate) {
         try { syncChannel.postMessage('state_updated'); } catch (e) {}
@@ -2279,6 +2289,11 @@
     let _patientMapCache = null;
     let _patientMapRef = null;
     let _patientMapLen = -1;
+    function invalidatePatientCache() {
+      _patientMapCache = null;
+      _patientMapRef = null;
+      _patientMapLen = -1;
+    }
     function getPatient(id) {
       if (!id) return { nom: 'Inconnu', prenom: '', phone: '-', dob: '' };
       const arr = state.patients || [];
@@ -2991,7 +3006,11 @@
       }
       const matches = (state.patients || []).filter(p => getPatientFullName(p).toLowerCase().includes(q));
       if (!matches.length) {
-        box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">Aucun patient trouvé pour "${query}"</div>`;
+        const safeQ = (query || '').trim().replace(/'/g, "\'").replace(/"/g, '&quot;');
+        box.innerHTML = `<div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500">Aucun patient trouvé pour "${safeQ}"</span>
+          <button type="button" onclick="clearDoctorSearch(); openDoctorAddPatient('${safeQ}')" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shrink-0">+ Nouveau Patient</button>
+        </div>`;
         box.classList.remove('hidden');
         return;
       }
@@ -3042,14 +3061,18 @@
       }
     }
 
-    function openDoctorAddPatient() {
+    function openDoctorAddPatient(prefillName = '') {
       document.getElementById('doc-selected-patient-id').value = '';
-      document.getElementById('doc-add-name').value = '';
+      document.getElementById('doc-add-name').value = (prefillName || '').trim();
       document.getElementById('doc-add-dob').value = '1990-01-01';
       document.getElementById('doc-add-sex').value = 'Homme';
       document.getElementById('doc-add-insurance').value = 'Aucune';
       document.getElementById('doc-add-autocomplete').classList.add('hidden');
       openModal('modal-doctor-add-patient');
+      setTimeout(() => {
+        const el = document.getElementById(prefillName ? 'doc-add-dob' : 'doc-add-name');
+        if (el) el.focus();
+      }, 60);
     }
 
     function handleDocAddAutocomplete(query) {
@@ -3813,6 +3836,7 @@
       recalcConsultTotal();
       if (cb.checked) {
         activeOrderNoteKey = cb.value;
+        renderConsultOrderNotesPreview();
         document.getElementById('nurse-order-note-title').textContent = cb.value;
         document.getElementById('nurse-order-note-input').value = pendingOrderNotes[cb.value] || '';
         openModal('modal-nurse-order-note');
@@ -3836,12 +3860,17 @@
 
     function renderConsultOrderNotesPreview() {
       const box = document.getElementById('consult-order-notes-preview');
-      const entries = Object.entries(pendingOrderNotes).filter(([, val]) => val);
-      box.innerHTML = entries.map(([k, val]) => `
-        <div class="px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg flex items-center justify-between gap-2">
-          <span><strong class="text-violet-900">${k} :</strong> <span class="text-slate-600">${val}</span></span>
-        </div>
-      `).join('');
+      if (!box) return;
+      const checkedOrders = Array.from(document.querySelectorAll('.nurse-cb:checked')).map(cb => cb.value);
+      const keys = checkedOrders.length ? checkedOrders : Object.keys(pendingOrderNotes).filter(k => pendingOrderNotes[k]);
+      box.innerHTML = keys.map(k => {
+        const val = (pendingOrderNotes[k] || '').trim();
+        return `
+          <div class="px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg flex items-center justify-between gap-2">
+            <span><strong class="text-violet-900">${k}</strong>${val ? ` <span class="text-slate-600">: ${val}</span>` : ` <span class="text-slate-400 italic text-[11px]">(sans note)</span>`}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     function recalcConsultTotal() {
@@ -3871,14 +3900,26 @@
       v.nursingNote = document.getElementById('consult-nurse-note').value.trim();
 
       const rx = [];
+      if (!state.medications) state.medications = [];
       document.querySelectorAll('.rx-row').forEach(r => {
         const name = r.querySelector('.rx-name').value.trim();
         if (name) {
+          const doseVal = r.querySelector('.rx-dose').value.trim() || 'Selon prescription';
+          const durVal = r.querySelector('.rx-dur').value.trim() || '-';
           rx.push({
             name,
-            dose: r.querySelector('.rx-dose').value.trim() || 'Selon prescription',
-            duration: r.querySelector('.rx-dur').value.trim() || '-'
+            dose: doseVal,
+            duration: durVal
           });
+          const norm = name.toLowerCase();
+          if (!state.medications.some(m => (m.name || '').trim().toLowerCase() === norm)) {
+            state.medications.unshift({
+              id: 'm' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+              name,
+              defaultQty: durVal !== '-' ? durVal : '1 boîte',
+              defaultDose: doseVal
+            });
+          }
         }
       });
       v.prescription = rx;
@@ -4438,6 +4479,9 @@
       saveState();
       closeModal('modal-patient');
       renderAll();
+      if (editId && document.getElementById('modal-patient-record')?.classList.contains('flex')) {
+        viewPatientRecord(editId);
+      }
       showToast('Dossier patient enregistré');
       const savedP = getPatient(savedPid);
       if (payload.insurance === 'NAFTAL' && !savedP.assureName) {
@@ -4819,20 +4863,26 @@
       });
 
       const catsHtml = Object.entries(selectedByCat).map(([cat, list]) => `
-        <div class="space-y-0.5">
-          <p class="font-extrabold text-[10px] text-[#2e7d32] uppercase">${cat} :</p>
-          <div class="space-y-0.5 pl-2.5">
-            ${list.map(item => `<p class="text-[10.5px] font-bold text-slate-900">- ${item}</p>`).join('')}
+        <div class="bg-slate-50/70 border border-slate-200 border-l-[3px] border-l-[#52b355] rounded-lg p-2 space-y-1 break-inside-avoid">
+          <p class="font-extrabold text-[9.5px] text-[#1b5e20] uppercase tracking-wide border-b border-slate-200/80 pb-0.5">${cat}</p>
+          <div class="space-y-0.5 pt-0.5">
+            ${list.map(item => `
+              <div class="flex items-start gap-1.5 text-[10px] font-bold text-slate-800 leading-snug">
+                <span class="inline-block w-2.5 h-2.5 mt-0.5 rounded-[2px] border border-[#52b355] bg-white shrink-0 text-[7px] leading-[9px] text-center text-[#2e7d32]">✓</span>
+                <span>${item}</span>
+              </div>
+            `).join('')}
           </div>
         </div>
       `).join('');
 
       document.getElementById('bilan-preview-body').innerHTML = `
-        <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto min-h-[196mm] text-slate-900" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+        <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto min-h-[196mm] text-slate-900 border border-slate-200" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;">
           <div class="p-4 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
+            <!-- Elegant Clinic Header -->
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
               <div class="flex items-center gap-2.5">
-                <div class="flex items-center gap-1.5 pr-2.5 border-r border-slate-300">
+                <div class="flex items-center gap-1.5 pr-2.5 border-r-2 border-[#52b355]/40">
                   <div class="flex flex-col items-center">
                     <svg viewBox="0 0 48 44" class="w-8 h-7">
                       <path d="M24 39s-16-9.8-16-22C8 10.2 13.2 5.5 19 5.5c3 0 5 1.8 5 1.8s2-1.8 5-1.8c5.8 0 11 4.7 11 11.5C40 29.2 24 39 24 39z" fill="none" stroke="#52b355" stroke-width="3.2"/>
@@ -4847,37 +4897,72 @@
                   </div>
                 </div>
                 <div>
-                  <h4 class="text-base font-extrabold text-slate-900 leading-none">PMG Clinic</h4>
-                  <p class="text-[10px] font-medium text-slate-700 mt-0.5">Palestine Medical Group</p>
+                  <h4 class="text-base font-extrabold text-slate-900 leading-none tracking-tight">PMG Clinic</h4>
+                  <p class="text-[9.5px] font-semibold text-slate-500 mt-0.5">Palestine Medical Group</p>
                 </div>
               </div>
-              <span class="text-[10px] font-semibold text-slate-700">GUELMA &nbsp; ${formattedDate}</span>
+              <div class="text-right">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[9.5px] font-bold text-slate-700">GUELMA • ${formattedDate}</span>
+              </div>
             </div>
 
-            <div class="bg-[#52b355] text-white text-[9.5px] font-semibold px-3 py-1.5 rounded-md flex items-center justify-between gap-1.5">
+            <!-- Specialty Bar -->
+            <div class="bg-gradient-to-r from-[#43a047] to-[#52b355] text-white text-[9px] font-semibold px-3 py-1.5 rounded-lg flex items-center justify-between gap-1.5 shadow-sm">
               <span>Médecine générale</span>
+              <span>•</span>
               <span>Maladies infantiles</span>
-              <span>Suivi des maladies chroniques</span>
+              <span>•</span>
+              <span>Maladies chroniques</span>
+              <span>•</span>
               <span>Urgences médicales</span>
             </div>
 
-            <div class="flex items-center justify-between gap-2 text-[10.5px] border-b border-slate-200 pb-2 pt-1">
-              <p><strong class="font-extrabold">Nom et prénom:</strong> <span class="uppercase">${patientName}</span></p>
-              <p><strong class="font-extrabold">Âge:</strong> ${calcAge(p.dob)} &nbsp; <strong class="font-extrabold">Sexe:</strong> ${p.sex || 'Homme'}</p>
+            <!-- Patient Information Card -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[10px]">
+              <div class="space-y-0.5">
+                <p class="text-[8.5px] uppercase font-bold text-slate-400 tracking-wider">Patient(e)</p>
+                <p class="font-extrabold text-slate-900 text-[11px] uppercase">${patientName}</p>
+              </div>
+              <div class="flex items-center gap-4 text-right">
+                <div>
+                  <p class="text-[8.5px] uppercase font-bold text-slate-400 tracking-wider">Âge</p>
+                  <p class="font-bold text-slate-800">${calcAge(p.dob)}</p>
+                </div>
+                <div>
+                  <p class="text-[8.5px] uppercase font-bold text-slate-400 tracking-wider">Sexe</p>
+                  <p class="font-bold text-slate-800">${p.sex || 'Homme'}</p>
+                </div>
+                ${(p.insurance && p.insurance !== 'Aucune') ? `
+                <div>
+                  <p class="text-[8.5px] uppercase font-bold text-slate-400 tracking-wider">Assurance</p>
+                  <p class="font-extrabold text-[#1b5e20]">${p.insurance}</p>
+                </div>` : ''}
+              </div>
             </div>
 
-            <div class="flex justify-center py-1">
-              <span class="bg-[#52b355] text-white text-[10px] font-extrabold px-6 py-1 rounded-full tracking-wider uppercase">DEMANDE DE BILAN BIOLOGIQUE</span>
+            <!-- Document Title Banner -->
+            <div class="flex items-center gap-2 py-0.5">
+              <div class="h-px flex-1 bg-[#52b355]/40"></div>
+              <span class="bg-[#52b355] text-white text-[9.5px] font-extrabold px-5 py-1 rounded-full tracking-widest uppercase shadow-sm">DEMANDE DE BILAN BIOLOGIQUE</span>
+              <div class="h-px flex-1 bg-[#52b355]/40"></div>
             </div>
 
-            <div class="min-h-[105mm] space-y-3 py-1">
-              ${catsHtml || '<p class="text-xs text-slate-400 text-center py-8">Sélectionnez les analyses à gauche...</p>'}
-              ${customNote ? `<p class="text-[10.5px] font-bold text-slate-800 pt-2 border-t border-slate-200">Autres : ${customNote}</p>` : ''}
+            <!-- Structured 2-Column Lab Request Grid -->
+            <div class="min-h-[100mm] py-1 space-y-2.5">
+              ${catsHtml ? `<div class="grid grid-cols-2 gap-2 items-start">${catsHtml}</div>` : '<p class="text-xs text-slate-400 text-center py-8">Sélectionnez les analyses à imprimer...</p>'}
+              ${customNote ? `
+                <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-2 text-[10px]">
+                  <span class="font-extrabold text-amber-900 uppercase text-[9px] block mb-0.5">Autres analyses / Précisions :</span>
+                  <span class="font-bold text-slate-800">${customNote}</span>
+                </div>` : ''}
             </div>
 
-            <div class="text-right text-xs pt-2">
-              <p class="font-extrabold">${docName}</p>
-              <p class="text-[10px] text-slate-600">Médecin généraliste</p>
+            <!-- Doctor Signature Block -->
+            <div class="flex items-end justify-end pt-2">
+              <div class="text-center border-t border-slate-200 pt-1.5 px-4">
+                <p class="font-extrabold text-xs text-slate-900">${docName}</p>
+                <p class="text-[9.5px] text-slate-500 font-semibold">Médecin généraliste — Cachet & Signature</p>
+              </div>
             </div>
           </div>
 
