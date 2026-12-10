@@ -1,5 +1,5 @@
-// v2026-12-10-consult-today-count
-const CACHE_NAME = 'pmg-clinic-2026-12-10-v1';
+// v2026-12-10-date-format-dmy
+const CACHE_NAME = 'pmg-clinic-2026-12-10-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

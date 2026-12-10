@@ -2633,6 +2633,14 @@
       return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${item.cls}">${item.label}</span>`;
     }
 
+    function formatDateDMY(s) {
+      if (!s) return '-';
+      const str = String(s).trim();
+      const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      return str;
+    }
+
     function calcAge(dob) {
       if (!dob) return '-';
       const birth = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob + 'T00:00:00') : new Date(dob);
@@ -2736,7 +2744,7 @@
               <span class="font-bold text-slate-900 truncate">${formatPatientWithIns(p)}</span>
               ${pDebt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">Dette : ${formatDA(pDebt)}</span>` : ''}
             </div>
-            <span class="text-slate-500">${p.dob || '-'} • ${p.sex || 'Homme'}</span>
+            <span class="text-slate-500">${formatDateDMY(p.dob)} • ${p.sex || 'Homme'}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${pDebt > 0 ? `<button type="button" onclick="collectPatientDebtDirect('${p.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Régler</button>` : ''}
@@ -2946,7 +2954,7 @@
       const pName = p ? getPatientFullName(p) : (inv.patientName || 'Patient');
       const rem = getInvoiceRemaining(inv);
       document.getElementById('debt-collect-inv-id').value = inv.id;
-      document.getElementById('debt-collect-subtitle').textContent = `${pName} • ${inv.date || '-'}`;
+      document.getElementById('debt-collect-subtitle').textContent = `${pName} • ${formatDateDMY(inv.date)}`;
       document.getElementById('debt-collect-current').textContent = formatDA(rem);
       const inp = document.getElementById('debt-collect-amount');
       inp.max = rem;
@@ -3024,7 +3032,7 @@
         const rem = getInvoiceRemaining(inv);
         return `
           <tr class="hover:bg-rose-50/30">
-            <td class="px-3.5 py-2.5 font-mono text-slate-500">${inv.date || '-'}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-500">${formatDateDMY(inv.date)}</td>
             <td class="px-3.5 py-2.5 font-bold text-slate-900">${pName}</td>
             <td class="px-3.5 py-2.5 font-semibold">${formatDA(total)}</td>
             <td class="px-3.5 py-2.5 text-emerald-700 font-semibold">${formatDA(paid)}</td>
@@ -3149,7 +3157,7 @@
 
     function openDoctorDailyReportModal() {
       const todayStr = getClinicWorkingDate();
-      document.getElementById('doc-rep-date-sub').textContent = `Journée clinique du ${todayStr} (04:00 → 04:00)`;
+      document.getElementById('doc-rep-date-sub').textContent = `Journée clinique du ${formatDateDMY(todayStr)} (04:00 → 04:00)`;
       const invs = state.invoices.filter(i => i.date === todayStr);
       const paid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
       const debt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
@@ -3293,7 +3301,7 @@
         <div class="px-3 py-2 hover:bg-slate-50 transition flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <span class="font-bold text-slate-900 block truncate">${formatPatientWithIns(p)}</span>
-            <span class="text-slate-500">${p.dob || '-'} • ${p.sex || 'Homme'}</span>
+            <span class="text-slate-500">${formatDateDMY(p.dob)} • ${p.sex || 'Homme'}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="openPatientRecordFromSearch('${p.id}', 'doc')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Dossier</button>
@@ -3442,7 +3450,7 @@
       document.getElementById('consult-prev-visits').innerHTML = prevVisits.length ? prevVisits.map(pv => `
         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <div class="flex justify-between items-center font-bold text-slate-800">
-            <span>${pv.date || '-'} — <span class="text-emerald-700">${formatDA(getVisitPaidAmount(pv))}</span></span>
+            <span>${formatDateDMY(pv.date)} — <span class="text-emerald-700">${formatDA(getVisitPaidAmount(pv))}</span></span>
             <div class="flex items-center gap-1">
               ${(pv.prescription && pv.prescription.length) ? `<button type="button" onclick="previewPrescription('${pv.id}')" class="px-2 py-0.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded font-semibold">Ordonnance</button>` : ''}
               <button type="button" onclick="openConsultModal('${pv.id}')" class="px-2 py-0.5 bg-slate-200 text-slate-800 hover:bg-slate-300 rounded font-semibold">Modifier</button>
@@ -3790,7 +3798,7 @@
       let fromDate = document.getElementById('live-summary-from')?.value || todayStr;
       let toDate = document.getElementById('live-summary-to')?.value || fromDate;
       if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
-      const rangeLabel = (fromDate === toDate) ? fromDate : `Du ${fromDate} au ${toDate}`;
+      const rangeLabel = (fromDate === toDate) ? formatDateDMY(fromDate) : `Du ${formatDateDMY(fromDate)} au ${formatDateDMY(toDate)}`;
       const rows = getLiveDailySummaryRows(fromDate, toDate);
 
       let totalPaid = 0, totalDebt = 0, totalBilled = 0;
@@ -3804,7 +3812,7 @@
       }, 0);
 
       const rowsHtml = rows.length ? rows.map((r, idx) => {
-        const shortDate = r.date && r.date.length >= 10 ? r.date.slice(5) : (r.date || '-');
+        const shortDate = formatDateDMY(r.date);
         const ordersHtml = r.orders.length
           ? r.orders.map(o => `<div class="leading-tight">• ${escHtmlSafe(o)}</div>`).join('')
           : '<span class="text-slate-400">-</span>';
@@ -3866,7 +3874,7 @@
       const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
       const lines = [['Date', 'Patient', 'Age', 'Ordres medicaux & Notes', 'Paye', 'Dette', 'Total'].map(esc).join(',')];
       for (const r of rows) {
-        const shortDate = r.date && r.date.length >= 10 ? r.date.slice(5) : (r.date || '-');
+        const shortDate = formatDateDMY(r.date);
         lines.push([shortDate, r.pName + r.insBadge, r.ageStr, r.orders.join(' | ') || '-', r.paid, r.debt, r.total].map(esc).join(','));
       }
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -4412,7 +4420,7 @@
             <div class="flex items-start justify-between">
               <div>
                 <h4 class="font-bold text-slate-900">${formatPatientWithIns(p)}</h4>
-                <p class="text-xs text-slate-500">Né(e) le ${p.dob || '-'}${p.phone ? ' • ' + p.phone : ''}</p>
+                <p class="text-xs text-slate-500">Né(e) le ${formatDateDMY(p.dob)}${p.phone ? ' • ' + p.phone : ''}</p>
               </div>
               <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${visitsCount} visites</span>
             </div>
@@ -4432,7 +4440,7 @@
       document.getElementById('patient-record-content').innerHTML = `
         <div class="bg-brand-50 p-4 rounded-xl border border-brand-100">
           <h4 class="font-bold text-base text-slate-900">${getPatientFullName(p)}</h4>
-          <p class="text-xs text-slate-600">Né(e) le : ${p.dob} • Tél : ${p.phone}</p>
+          <p class="text-xs text-slate-600">Né(e) le : ${formatDateDMY(p.dob)} • Tél : ${p.phone}</p>
           <p class="text-xs text-slate-700 mt-1"><strong>Antécédents :</strong> ${p.notes || 'Aucun'}</p>
         </div>
         <div class="space-y-2">
@@ -4870,7 +4878,7 @@
           <p class="text-xs text-slate-500">Reçu de paiement — Caisse</p>
         </div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Reçu N° :</span><span class="font-mono font-bold">${inv.id}</span></div>
-        <div class="flex justify-between text-xs"><span class="text-slate-500">Date :</span><span>${inv.date}</span></div>
+        <div class="flex justify-between text-xs"><span class="text-slate-500">Date :</span><span>${formatDateDMY(inv.date)}</span></div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Patient :</span><span class="font-semibold">${getPatientFullName(p)}</span></div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Prestations :</span><span class="text-right max-w-[200px]">${inv.service}</span></div>
         <div class="flex justify-between text-xs"><span class="text-slate-500">Règlement :</span><span>${inv.method}</span></div>
@@ -5557,7 +5565,7 @@
           <tr class="${bgCls} hover:bg-sky-50/40 ${i === span - 1 ? 'border-b border-slate-200' : ''}">
             ${i === 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 font-bold text-slate-900 align-middle border-r border-slate-100">${g.assure}</td>` : ''}
             <td class="px-3.5 py-2 font-semibold text-slate-800">${r.patientName}</td>
-            <td class="px-3.5 py-2 text-slate-600 font-mono text-[11px]">${r.dates.join(', ')}</td>
+            <td class="px-3.5 py-2 text-slate-600 font-mono text-[11px]">${r.dates.map(d => formatDateDMY(d)).join(', ')}</td>
             <td class="px-3.5 py-2 text-center font-bold text-sky-800">
               <button type="button" onclick="openNaftalBonsModal('${r.lastVisitId}')" class="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 transition" title="Modifier BONS / Assuré">${r.bons}</button>
             </td>
@@ -5612,7 +5620,7 @@
                   ${i === 0 ? `<td rowspan="${span}" class="border border-slate-300 px-2.5 py-1.5 text-center font-mono align-middle">${gIdx + 1}</td>` : ''}
                   ${i === 0 ? `<td rowspan="${span}" class="border border-slate-300 px-2.5 py-1.5 font-bold align-middle">${g.assure}</td>` : ''}
                   <td class="border border-slate-300 px-2.5 py-1.5">${r.patientName}</td>
-                  <td class="border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">${r.dates.join(', ')}</td>
+                  <td class="border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">${r.dates.map(d => formatDateDMY(d)).join(', ')}</td>
                   <td class="border border-slate-300 px-2.5 py-1.5 text-center font-bold">${r.bons}</td>
                   ${i === 0 ? `<td rowspan="${span}" class="border border-slate-300 px-2.5 py-1.5 text-center font-extrabold align-middle">${assureTotals[g.assureKey]}</td>` : ''}
                 </tr>
