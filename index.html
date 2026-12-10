@@ -2633,6 +2633,65 @@
       return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${item.cls}">${item.label}</span>`;
     }
 
+    function initDMYDateInputs() {
+      const proto = HTMLInputElement.prototype;
+      const nativeVal = Object.getOwnPropertyDescriptor(proto, 'value');
+      const toISO = (dmy) => {
+        const m = String(dmy || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!m) return '';
+        const dd = Number(m[1]), mm = Number(m[2]), yyyy = Number(m[3]);
+        if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yyyy < 1900 || yyyy > 2100) return '';
+        return `${m[3]}-${m[2]}-${m[1]}`;
+      };
+      const toDMY = (iso) => {
+        const m = String(iso || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+        return String(iso || '');
+      };
+
+      document.querySelectorAll('input[type="date"]').forEach(el => {
+        if (el.dataset.dmyReady) return;
+        el.dataset.dmyReady = '1';
+        const initIso = nativeVal.get.call(el);
+        el.type = 'text';
+        el.inputMode = 'numeric';
+        el.maxLength = 10;
+        el.placeholder = 'JJ/MM/AAAA';
+        if (initIso) nativeVal.set.call(el, toDMY(initIso));
+
+        Object.defineProperty(el, 'value', {
+          configurable: true,
+          get() {
+            const raw = nativeVal.get.call(this);
+            const iso = toISO(raw);
+            return iso || (/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '');
+          },
+          set(v) {
+            if (!v) {
+              nativeVal.set.call(this, '');
+            } else if (/^\d{4}-\d{2}-\d{2}/.test(String(v))) {
+              nativeVal.set.call(this, toDMY(String(v).slice(0, 10)));
+            } else {
+              nativeVal.set.call(this, String(v));
+            }
+          }
+        });
+
+        el.addEventListener('input', () => {
+          const digits = nativeVal.get.call(el).replace(/\D/g, '').slice(0, 8);
+          let formatted = digits;
+          if (digits.length > 4) {
+            formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+          } else if (digits.length > 2) {
+            formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+          }
+          if (nativeVal.get.call(el) !== formatted) {
+            nativeVal.set.call(el, formatted);
+          }
+        });
+      });
+    }
+
     function formatDateDMY(s) {
       if (!s) return '-';
       const str = String(s).trim();
@@ -5649,6 +5708,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      try { initDMYDateInputs(); } catch (e) {}
       document.getElementById('current-date-label').textContent = new Date().toLocaleDateString('fr-FR', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
