@@ -365,6 +365,12 @@
           </button>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+              <span>Patients d'aujourd'hui <span id="consult-today-count" class="text-brand-600 font-extrabold">(0)</span></span>
+            </h3>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left">
               <thead class="bg-slate-50 text-slate-600 text-xs">
@@ -3354,6 +3360,8 @@
     function renderConsultation() {
       const tbody = document.getElementById('consultation-table-body');
       const list = getTodayVisits();
+      const countEl = document.getElementById('consult-today-count');
+      if (countEl) countEl.textContent = `(${list.length})`;
       if (!list.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Aucun patient enregistré</td></tr>`;
         return;
