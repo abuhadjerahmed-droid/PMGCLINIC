@@ -3669,8 +3669,8 @@
       const todayStr = getClinicWorkingDate();
       const fromEl = document.getElementById('live-summary-from');
       const toEl = document.getElementById('live-summary-to');
-      if (fromEl && !fromEl.value) fromEl.value = todayStr;
-      if (toEl && !toEl.value) toEl.value = todayStr;
+      if (fromEl) fromEl.value = todayStr;
+      if (toEl) toEl.value = todayStr;
       renderLiveDailySummaryContent();
       openModal('modal-live-daily-summary');
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
@@ -3679,20 +3679,28 @@
     function getLiveDailySummaryRows(fromDate, toDate) {
       const invByVisitId = new Map();
       const invByKey = new Map();
-      const quickInvs = [];
+      const invByPatVis = new Map();
+      const invByPatDate = new Map();
 
       for (const inv of (state.invoices || [])) {
         if (!inv) continue;
-        if (inv.visitNumber === 'RAPIDE') {
-          if (inv.date && inv.date >= fromDate && inv.date <= toDate) quickInvs.push(inv);
-          continue;
+        if (inv.visitNumber === 'RAPIDE') continue;
+        if (inv.visitId && !invByVisitId.has(inv.visitId)) invByVisitId.set(inv.visitId, inv);
+        if (inv.visitNumber != null && inv.patientId && inv.date) {
+          const k = `${inv.date}|${inv.patientId}|${String(inv.visitNumber)}`;
+          if (!invByKey.has(k)) invByKey.set(k, inv);
         }
-        if (inv.visitId) invByVisitId.set(inv.visitId, inv);
-        if (inv.visitNumber && inv.patientId && inv.date) {
-          invByKey.set(`${inv.date}|${inv.patientId}|${inv.visitNumber}`, inv);
+        if (inv.visitNumber != null && inv.patientId) {
+          const pk = `${inv.patientId}|${String(inv.visitNumber)}`;
+          if (!invByPatVis.has(pk)) invByPatVis.set(pk, inv);
+        }
+        if (inv.patientId && inv.date) {
+          const pdk = `${inv.date}|${inv.patientId}`;
+          if (!invByPatDate.has(pdk)) invByPatDate.set(pdk, inv);
         }
       }
 
+      const matchedInvIds = new Set();
       const rows = [];
       for (const v of (state.visits || [])) {
         if (!v) continue;
@@ -3700,7 +3708,13 @@
         if (!vDate || vDate < fromDate || vDate > toDate) continue;
 
         const p = v.patientId ? getPatient(v.patientId) : null;
-        const inv = invByVisitId.get(v.id) || invByKey.get(`${vDate}|${v.patientId}|${v.visitNumber}`) || null;
+        const inv = invByVisitId.get(v.id)
+          || invByKey.get(`${vDate}|${v.patientId}|${String(v.visitNumber)}`)
+          || invByPatVis.get(`${v.patientId}|${String(v.visitNumber)}`)
+          || invByPatDate.get(`${vDate}|${v.patientId}`)
+          || null;
+        if (inv && inv.id) matchedInvIds.add(inv.id);
+
         const total = inv ? Number(inv.amount || 0) : getVisitTotalFee(v);
         const paid = inv ? getInvoicePaid(inv) : 0;
         const debt = inv ? getInvoiceRemaining(inv) : 0;
@@ -3738,15 +3752,21 @@
         });
       }
 
-      for (const inv of quickInvs) {
+      // Include ALL quick acts (RAPIDE) and any other invoices in [fromDate, toDate] not already linked to a visit above
+      for (const inv of (state.invoices || [])) {
+        if (!inv) continue;
+        if (inv.id && matchedInvIds.has(inv.id)) continue;
+        const iDate = inv.date || '';
+        if (!iDate || iDate < fromDate || iDate > toDate) continue;
         const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const isQuick = (inv.visitNumber === 'RAPIDE');
         rows.push({
-          type: 'quick',
-          date: inv.date || fromDate,
+          type: isQuick ? 'quick' : 'invoice',
+          date: iDate,
           pName: p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide'),
-          insBadge: (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '',
+          insBadge: isQuick ? ' (Acte rapide)' : ((p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : ''),
           ageStr: p ? calcAge(p.dob) : '-',
-          orders: [inv.service || 'Acte rapide'],
+          orders: [inv.service || (isQuick ? 'Acte rapide' : 'Consultation')],
           paid: getInvoicePaid(inv),
           debt: getInvoiceRemaining(inv),
           total: Number(inv.amount || 0),
@@ -4328,6 +4348,7 @@
 
       const newInv = {
         id: `REC-${1001 + state.invoices.length}`,
+        visitId: v.id,
         visitNumber: v.visitNumber,
         patientId: v.patientId,
         doctorId: v.doctorId,
