@@ -1,5 +1,5 @@
-// v2026-12-09-new-financial-report-engine
-const CACHE_NAME = 'pmg-clinic-2026-12-09-v10';
+// v2026-12-09-live-daily-summary-report
+const CACHE_NAME = 'pmg-clinic-2026-12-09-v12';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
