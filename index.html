@@ -488,19 +488,27 @@
 
           <!-- Financial Report (Daily, Weekly, Monthly, Yearly, Custom Date Range) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 class="font-bold text-slate-900">Rapport Financier</h3>
-                <p class="text-xs text-slate-500">Journalier, hebdomadaire, mensuel, annuel ou par plage de dates</p>
+                <p class="text-xs text-slate-500">Suivi des recettes, dettes, dépenses et solde net par période</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <select id="fin-period" onchange="renderFinancialReport()" class="px-3 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl">
                   <option value="daily">Aujourd'hui (Journalier)</option>
-                  <option value="weekly">Cette semaine (Hebdomadaire)</option>
+                  <option value="weekly">7 derniers jours</option>
                   <option value="monthly" selected>Ce mois (Mensuel)</option>
                   <option value="yearly">Cette année (Annuel)</option>
                   <option value="custom">De date à date</option>
                 </select>
+                <select id="fin-status-filter" onchange="renderFinancialReport()" class="px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+                  <option value="all">Tous</option>
+                  <option value="paid">Payées</option>
+                  <option value="debt">Dettes</option>
+                  <option value="naftal">NAFTAL</option>
+                  <option value="quick">Actes rapides</option>
+                </select>
+                <input id="fin-search" type="text" oninput="renderFinancialReport()" placeholder="Rechercher patient..." class="w-40 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl" />
                 <div id="fin-custom-dates" class="hidden flex items-center gap-1.5">
                   <input id="fin-from" type="date" class="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50" onchange="renderFinancialReport()" />
                   <span>→</span>
@@ -508,31 +516,47 @@
                 </div>
                 <button type="button" onclick="openFinancialPrintModal('admin')" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-sm transition">
                   <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                  <span>Imprimer Rapport</span>
+                  <span>Imprimer</span>
                 </button>
               </div>
             </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <p class="text-[11px] font-semibold text-emerald-700">Encaissé</p>
+                <p id="fin-rep-paid" class="text-base font-extrabold text-emerald-800 mt-0.5">0 DA</p>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
+                <p class="text-[11px] font-semibold text-rose-700">Dettes</p>
+                <p id="fin-rep-debt" class="text-base font-extrabold text-rose-700 mt-0.5">0 DA</p>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                <p class="text-[11px] font-semibold text-amber-700">Dépenses</p>
+                <p id="fin-rep-expenses" class="text-base font-extrabold text-amber-800 mt-0.5">0 DA</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+                <p class="text-[11px] font-semibold text-slate-600">Net Caisse / Facturé</p>
+                <p id="fin-rep-net" class="text-base font-extrabold text-slate-900 mt-0.5">0 DA</p>
+                <p id="fin-rep-total" class="text-[10px] font-semibold text-slate-500">Facturé: 0 DA</p>
+              </div>
+            </div>
+
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-slate-600">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th class="px-4 py-2.5 font-semibold">Patient</th>
-                    <th class="px-4 py-2.5 font-semibold">Montant payé</th>
-                    <th class="px-4 py-2.5 font-semibold">Dette</th>
-                    <th class="px-4 py-2.5 font-semibold">Total</th>
+                    <th class="px-3 py-2.5 font-semibold">Date</th>
+                    <th class="px-3 py-2.5 font-semibold">Patient</th>
+                    <th class="px-3 py-2.5 font-semibold">Ordres médicaux &amp; Notes</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Payé</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Dette</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody class="bg-slate-100 font-extrabold text-slate-900 border-y-2 border-slate-200">
-                  <tr>
-                    <td class="px-4 py-3">TOTAL GÉNÉRAL</td>
-                    <td id="fin-rep-paid" class="px-4 py-3 text-emerald-700">0 DA</td>
-                    <td id="fin-rep-debt" class="px-4 py-3 text-rose-600">0 DA</td>
-                    <td id="fin-rep-total" class="px-4 py-3 text-slate-900">0 DA</td>
-                  </tr>
-                </tbody>
                 <tbody id="fin-rep-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <p id="fin-rep-footer-note" class="text-[11px] text-slate-400 text-right"></p>
           </div>
 
           <!-- Base & Suivi NAFTAL -->
@@ -1525,11 +1549,11 @@
   <div id="modal-fin-print" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-6xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
       <div class="sticky top-0 z-10 bg-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
-        <h3 id="fin-print-modal-title" class="font-bold text-base sm:text-lg text-slate-900">Rapport Financier Détaillé</h3>
+        <h3 id="fin-print-modal-title" class="font-bold text-base sm:text-lg text-slate-900">Rapport Financier</h3>
         <div class="flex flex-wrap items-center gap-2">
           <select id="fin-print-layout" onchange="renderFinancialPrintContent()" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
             <option value="compact">Détaillé (Compact)</option>
-            <option value="summary">Synthèse (1 ligne / patient)</option>
+            <option value="summary">Synthèse (1 ligne)</option>
             <option value="debts">Dettes uniquement</option>
           </select>
           <button type="button" onclick="exportFinancialPrintCSV()" class="px-3 py-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1">
@@ -3705,127 +3729,194 @@
       });
     }
 
-    function renderFinancialReport() {
-      const period = document.getElementById('fin-period')?.value || 'monthly';
-      const customWrap = document.getElementById('fin-custom-dates');
-      if (customWrap) customWrap.classList.toggle('hidden', period !== 'custom');
+    // === NEW FINANCIAL REPORT ENGINE (O(1) Indexed + Expenses + Fast Print/CSV) ===
+    let activeFinPrintState = { mode: 'admin', fromDate: '', toDate: '', periodLabel: '', statusFilter: 'all', search: '' };
 
-      const todayStr = getClinicWorkingDate();
-      const now = new Date(todayStr + 'T12:00:00');
-      let fromDate = '1970-01-01';
-      let toDate = '2999-12-31';
-
-      if (period === 'daily') {
-        fromDate = todayStr; toDate = todayStr;
-      } else if (period === 'weekly') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 7);
-        fromDate = d.toISOString().split('T')[0];
-        toDate = todayStr;
-      } else if (period === 'monthly') {
-        fromDate = todayStr.slice(0, 7) + '-01';
-        toDate = todayStr.slice(0, 7) + '-31';
-      } else if (period === 'yearly') {
-        fromDate = todayStr.slice(0, 4) + '-01-01';
-        toDate = todayStr.slice(0, 4) + '-12-31';
-      } else if (period === 'custom') {
-        fromDate = document.getElementById('fin-from')?.value || '1970-01-01';
-        toDate = document.getElementById('fin-to')?.value || '2999-12-31';
-      }
-
-      const invs = state.invoices.filter(i => i.date >= fromDate && i.date <= toDate);
-      const paid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
-      const debt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
-      const billed = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
-
-      const tbody = document.getElementById('fin-rep-tbody');
-      if (tbody) {
-        tbody.innerHTML = invs.length ? invs.map(inv => {
-          const p = inv.patientId ? getPatient(inv.patientId) : null;
-          const label = p ? formatPatientWithIns(p) : (inv.patientName || "Acte rapide");
-          const pPaid = getInvoicePaid(inv);
-          const pDebt = getInvoiceRemaining(inv);
-          return `
-            <tr class="hover:bg-slate-50/70">
-              <td class="px-4 py-2.5 font-semibold text-slate-900">
-                <div class="flex items-center gap-1.5">
-                  ${inv.visitNumber === 'RAPIDE' ? `<button type="button" onclick="openDeleteQuickInvModal('${inv.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded" title="Supprimer l'acte rapide"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-                  <span>${label}</span>
-                </div>
-              </td>
-              <td class="px-4 py-2.5 font-bold text-emerald-700">${formatDA(pPaid)}</td>
-              <td class="px-4 py-2.5 font-bold ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
-              <td class="px-4 py-2.5 font-bold text-slate-900">${formatDA(inv.amount)}</td>
-            </tr>
-          `;
-        }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
-      }
-      document.getElementById('fin-rep-paid').textContent = formatDA(paid);
-      document.getElementById('fin-rep-debt').textContent = formatDA(debt);
-      document.getElementById('fin-rep-total').textContent = formatDA(billed);
-      lucide.createIcons();
-    }
-
-    function getPatientAgeLabel(dob) {
-      if (!dob) return '-';
-      const d = new Date(dob);
-      if (isNaN(d.getTime())) return '-';
-      const now = new Date();
-      let age = now.getFullYear() - d.getFullYear();
-      const m = now.getMonth() - d.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
-      return age >= 0 ? `${age} ans` : '-';
-    }
-
-    function findVisitForInvoice(inv) {
-      if (!inv) return null;
-      return (state.visits || []).find(v => inv.visitId && v.id === inv.visitId)
-        || (state.visits || []).find(v => inv.visitNumber && inv.visitNumber !== 'RAPIDE' && v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && getVisitWorkingDate(v) === inv.date)
-        || null;
-    }
-
-    let activeFinPrintState = { mode: 'admin', fromDate: '', toDate: '', periodLabel: '' };
+    function getPatientAgeLabel(dob) { return calcAge(dob); }
 
     function escHtml(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function openFinancialPrintModal(mode = 'admin') {
+    function buildFinVisitLookup() {
+      const byId = new Map();
+      const byKey = new Map();
+      const visits = state.visits || [];
+      for (let i = 0; i < visits.length; i++) {
+        const v = visits[i];
+        if (!v) continue;
+        if (v.id) byId.set(v.id, v);
+        if (v.visitNumber && v.patientId) {
+          const d = v.date || '';
+          if (d) byKey.set(`${d}|${v.patientId}|${v.visitNumber}`, v);
+        }
+      }
+      return (inv) => {
+        if (!inv) return null;
+        if (inv.visitId && byId.has(inv.visitId)) return byId.get(inv.visitId);
+        if (inv.visitNumber && inv.visitNumber !== 'RAPIDE' && inv.patientId && inv.date) {
+          return byKey.get(`${inv.date}|${inv.patientId}|${inv.visitNumber}`) || null;
+        }
+        return null;
+      };
+    }
+
+    function getFinPeriodRange(mode = 'admin') {
       const todayStr = getClinicWorkingDate();
       const now = new Date(todayStr + 'T12:00:00');
-      let fromDate = todayStr;
-      let toDate = todayStr;
-      let periodLabel = `Journée du ${todayStr}`;
+      if (mode === 'doctor_daily') {
+        return { fromDate: todayStr, toDate: todayStr, periodLabel: `Rapport Journalier — ${todayStr}` };
+      }
+      const period = document.getElementById('fin-period')?.value || 'monthly';
+      if (period === 'daily') {
+        return { fromDate: todayStr, toDate: todayStr, periodLabel: `Rapport Journalier — ${todayStr}` };
+      }
+      if (period === 'weekly') {
+        const d = new Date(now);
+        d.setDate(d.getDate() - 7);
+        const fromDate = d.toISOString().split('T')[0];
+        return { fromDate, toDate: todayStr, periodLabel: `Rapport 7 jours — Du ${fromDate} au ${todayStr}` };
+      }
+      if (period === 'monthly') {
+        const ym = todayStr.slice(0, 7);
+        return { fromDate: `${ym}-01`, toDate: `${ym}-31`, periodLabel: `Rapport Mensuel — ${ym}` };
+      }
+      if (period === 'yearly') {
+        const y = todayStr.slice(0, 4);
+        return { fromDate: `${y}-01-01`, toDate: `${y}-12-31`, periodLabel: `Rapport Annuel — ${y}` };
+      }
+      const fromDate = document.getElementById('fin-from')?.value || '1970-01-01';
+      const toDate = document.getElementById('fin-to')?.value || '2999-12-31';
+      return { fromDate, toDate, periodLabel: `Rapport — Du ${fromDate} au ${toDate}` };
+    }
 
-      if (mode !== 'doctor_daily') {
-        const period = document.getElementById('fin-period')?.value || 'monthly';
-        if (period === 'daily') {
-          fromDate = todayStr; toDate = todayStr;
-          periodLabel = `Rapport Journalier — ${todayStr}`;
-        } else if (period === 'weekly') {
-          const d = new Date(now);
-          d.setDate(d.getDate() - 7);
-          fromDate = d.toISOString().split('T')[0];
-          toDate = todayStr;
-          periodLabel = `Rapport Hebdomadaire — Du ${fromDate} au ${toDate}`;
-        } else if (period === 'monthly') {
-          fromDate = todayStr.slice(0, 7) + '-01';
-          toDate = todayStr.slice(0, 7) + '-31';
-          periodLabel = `Rapport Mensuel — ${todayStr.slice(0, 7)}`;
-        } else if (period === 'yearly') {
-          fromDate = todayStr.slice(0, 4) + '-01-01';
-          toDate = todayStr.slice(0, 4) + '-12-31';
-          periodLabel = `Rapport Annuel — ${todayStr.slice(0, 4)}`;
-        } else if (period === 'custom') {
-          fromDate = document.getElementById('fin-from')?.value || '1970-01-01';
-          toDate = document.getElementById('fin-to')?.value || '2999-12-31';
-          periodLabel = `Période : Du ${fromDate} au ${toDate}`;
+    function filterFinancialInvoices(fromDate, toDate, statusFilter = 'all', search = '') {
+      const q = (search || '').trim().toLowerCase();
+      const out = [];
+      const arr = state.invoices || [];
+      for (let i = 0; i < arr.length; i++) {
+        const inv = arr[i];
+        if (!inv || !inv.date || inv.date < fromDate || inv.date > toDate) continue;
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        if (statusFilter === 'paid' && getInvoiceRemaining(inv) > 0) continue;
+        if (statusFilter === 'debt' && getInvoiceRemaining(inv) <= 0) continue;
+        if (statusFilter === 'naftal' && !(p && p.insurance === 'NAFTAL') && inv.method !== 'NAFTAL') continue;
+        if (statusFilter === 'quick' && inv.visitNumber !== 'RAPIDE') continue;
+        if (q) {
+          if (p) {
+            if (!matchesPatientPrefix(p, q)) continue;
+          } else {
+            const nm = (inv.patientName || '').toLowerCase();
+            if (!nm.startsWith(q) && !nm.split(/\s+/).some(w => w.startsWith(q))) continue;
+          }
         }
-      } else {
-        periodLabel = `Rapport Journalier (Médecin) — ${todayStr}`;
+        out.push(inv);
+      }
+      return out;
+    }
+
+    function getFinDetailedOrdersList(v, inv) {
+      const parts = [];
+      const seen = new Set();
+      if (v && Array.isArray(v.nursingOrders) && v.nursingOrders.length) {
+        v.nursingOrders.forEach(o => {
+          seen.add(o);
+          const note = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
+          parts.push(note ? `${o} : ${note}` : o);
+        });
+      }
+      if (v && v.nursingOrderNotes) {
+        Object.keys(v.nursingOrderNotes).forEach(k => {
+          const val = String(v.nursingOrderNotes[k] || '').trim();
+          if (!seen.has(k) && val) parts.push(`${k} : ${val}`);
+        });
+      }
+      if (v && v.nursingNote && String(v.nursingNote).trim()) {
+        parts.push(`Note : ${String(v.nursingNote).trim()}`);
+      }
+      if (!parts.length && inv && inv.visitNumber === 'RAPIDE' && inv.service) {
+        parts.push(inv.service);
+      }
+      return parts;
+    }
+
+    function renderFinancialReport() {
+      const period = document.getElementById('fin-period')?.value || 'monthly';
+      const customWrap = document.getElementById('fin-custom-dates');
+      if (customWrap) customWrap.classList.toggle('hidden', period !== 'custom');
+
+      const { fromDate, toDate } = getFinPeriodRange('admin');
+      const statusFilter = document.getElementById('fin-status-filter')?.value || 'all';
+      const search = document.getElementById('fin-search')?.value || '';
+      const invs = filterFinancialInvoices(fromDate, toDate, statusFilter, search);
+
+      let paid = 0, debt = 0, billed = 0;
+      for (let i = 0; i < invs.length; i++) {
+        paid += getInvoicePaid(invs[i]);
+        debt += getInvoiceRemaining(invs[i]);
+        billed += Number(invs[i].amount || 0);
       }
 
-      activeFinPrintState = { mode, fromDate, toDate, periodLabel };
+      const expensesSum = (state.expenses || []).reduce((s, ex) => {
+        return (ex && ex.date >= fromDate && ex.date <= toDate) ? s + Number(ex.amount || 0) : s;
+      }, 0);
+      const net = paid - expensesSum;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('fin-rep-paid', formatDA(paid));
+      setTxt('fin-rep-debt', formatDA(debt));
+      setTxt('fin-rep-expenses', formatDA(expensesSum));
+      setTxt('fin-rep-net', formatDA(net));
+      setTxt('fin-rep-total', `Facturé: ${formatDA(billed)} (${invs.length})`);
+
+      const tbody = document.getElementById('fin-rep-tbody');
+      if (!tbody) return;
+      if (!invs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Aucune facture sur cette période</td></tr>`;
+        setTxt('fin-rep-footer-note', '');
+        return;
+      }
+
+      const lookupVisit = buildFinVisitLookup();
+      const cap = 200;
+      const shown = invs.slice(0, cap);
+      tbody.innerHTML = shown.map(inv => {
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const v = lookupVisit(inv);
+        const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
+        const insBadge = (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '';
+        const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
+        const shortDate = inv.date && inv.date.length >= 10 ? inv.date.slice(5) : (inv.date || '-');
+        const orders = getFinDetailedOrdersList(v, inv);
+        const ordersHtml = orders.length
+          ? orders.map(o => `<span class="inline-block mr-2">• ${escHtml(o)}</span>`).join('')
+          : '<span class="text-slate-400">-</span>';
+        const pPaid = getInvoicePaid(inv);
+        const pDebt = getInvoiceRemaining(inv);
+        const pTotal = Number(inv.amount || 0);
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="px-3 py-2 font-mono text-slate-500 whitespace-nowrap">${escHtml(shortDate)}</td>
+            <td class="px-3 py-2">
+              <div class="font-semibold text-slate-900 max-w-[160px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName)}<span class="text-[10px] font-bold text-sky-600">${escHtml(insBadge)}</span></div>
+              <div class="text-[10px] text-slate-500">${escHtml(ageStr)}</div>
+            </td>
+            <td class="px-3 py-2 text-[11px] text-slate-700 leading-snug">${ordersHtml}</td>
+            <td class="px-3 py-2 text-right font-bold text-emerald-700 whitespace-nowrap">${formatDA(pPaid)}</td>
+            <td class="px-3 py-2 text-right font-bold ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${pDebt > 0 ? formatDA(pDebt) : '-'}</td>
+            <td class="px-3 py-2 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      setTxt('fin-rep-footer-note', invs.length > cap ? `Affichage des ${cap} dernières factures sur ${invs.length} (utilisez Imprimer ou CSV pour la période complète)` : `${invs.length} facture(s)`);
+    }
+
+    function openFinancialPrintModal(mode = 'admin') {
+      const range = getFinPeriodRange(mode);
+      const statusFilter = (mode === 'doctor_daily') ? 'all' : (document.getElementById('fin-status-filter')?.value || 'all');
+      const search = (mode === 'doctor_daily') ? '' : (document.getElementById('fin-search')?.value || '');
+      activeFinPrintState = { mode, ...range, statusFilter, search };
       const layoutEl = document.getElementById('fin-print-layout');
       if (layoutEl && !layoutEl.value) layoutEl.value = 'compact';
       renderFinancialPrintContent();
@@ -3834,9 +3925,9 @@
     }
 
     function getFinPrintFilteredInvoices() {
-      const { fromDate, toDate } = activeFinPrintState;
+      const { fromDate, toDate, statusFilter, search } = activeFinPrintState;
       const layout = document.getElementById('fin-print-layout')?.value || 'compact';
-      let invs = (state.invoices || []).filter(i => i.date >= fromDate && i.date <= toDate);
+      let invs = filterFinancialInvoices(fromDate, toDate, statusFilter, search);
       if (layout === 'debts') {
         invs = invs.filter(i => getInvoiceRemaining(i) > 0);
       }
@@ -3844,104 +3935,110 @@
     }
 
     function renderFinancialPrintContent() {
-      const { periodLabel } = activeFinPrintState;
+      const { periodLabel, fromDate, toDate } = activeFinPrintState;
       const { invs, layout } = getFinPrintFilteredInvoices();
-      const totalPaid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
-      const totalDebt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
-      const totalBilled = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
+      let totalPaid = 0, totalDebt = 0, totalBilled = 0;
+      for (let i = 0; i < invs.length; i++) {
+        totalPaid += getInvoicePaid(invs[i]);
+        totalDebt += getInvoiceRemaining(invs[i]);
+        totalBilled += Number(invs[i].amount || 0);
+      }
+      const expensesSum = (state.expenses || []).reduce((s, ex) => {
+        return (ex && ex.date >= fromDate && ex.date <= toDate) ? s + Number(ex.amount || 0) : s;
+      }, 0);
 
-      document.getElementById('fin-print-modal-title').textContent = periodLabel;
+      const titleEl = document.getElementById('fin-print-modal-title');
+      if (titleEl) titleEl.textContent = periodLabel;
 
+      const bodyEl = document.getElementById('fin-print-body');
+      if (!bodyEl) return;
+
+      const lookupVisit = buildFinVisitLookup();
       const isSummary = (layout === 'summary');
-      const rowsHtml = invs.length ? invs.map((inv, idx) => {
+      const printCap = 1500;
+      const renderInvs = invs.slice(0, printCap);
+
+      const rowsHtml = renderInvs.length ? renderInvs.map((inv, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const v = findVisitForInvoice(inv);
+        const v = lookupVisit(inv);
         const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
         const insBadge = (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '';
         const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
-
         const pPaid = getInvoicePaid(inv);
         const pDebt = getInvoiceRemaining(inv);
         const pTotal = Number(inv.amount || 0);
+        const shortDate = inv.date && inv.date.length >= 10 ? inv.date.slice(5) : (inv.date || '-');
 
-        const shortDate = inv.date ? (inv.date.length >= 10 ? inv.date.slice(5) : inv.date) : '-';
         if (isSummary) {
           return `
             <tr class="border-b border-slate-200 text-[10px] leading-tight">
-              <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${shortDate}</td>
-              <td class="px-1.5 py-1 font-bold text-slate-900"><div class="max-w-[160px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName + insBadge)}</div><div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
-              <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}</td>
-              <td class="px-1.5 py-1 font-semibold text-emerald-700 whitespace-nowrap">${formatDA(pPaid)}</td>
-              <td class="px-1.5 py-1 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
+              <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${escHtml(shortDate)}</td>
+              <td class="px-1.5 py-1">
+                <div class="font-bold text-slate-900 max-w-[145px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName)}<span class="text-sky-700 font-semibold">${escHtml(insBadge)}</span></div>
+                <div class="text-[9px] text-slate-500 font-medium">${escHtml(ageStr)}</div>
+              </td>
+              <td class="px-1.5 py-1 text-right font-bold text-emerald-700 whitespace-nowrap">${formatDA(pPaid)}</td>
+              <td class="px-1.5 py-1 text-right font-bold ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${pDebt > 0 ? formatDA(pDebt) : '-'}</td>
+              <td class="px-1.5 py-1 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}</td>
             </tr>
           `;
         }
 
-        // Detailed medical orders + per-order notes + general nursing note
-        const orderLines = [];
-        const seenOrders = new Set();
-        if (v && v.nursingOrders && v.nursingOrders.length) {
-          v.nursingOrders.forEach(o => {
-            seenOrders.add(o);
-            const oNote = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
-            orderLines.push(
-              oNote
-                ? `<div class="leading-snug">• <span class="font-semibold text-slate-900">${escHtml(o)}</span> <span class="text-violet-700">— ${escHtml(oNote)}</span></div>`
-                : `<div class="leading-snug">• <span class="font-semibold text-slate-900">${escHtml(o)}</span></div>`
-            );
-          });
-        }
-        if (v && v.nursingOrderNotes) {
-          Object.keys(v.nursingOrderNotes).forEach(k => {
-            if (!seenOrders.has(k) && String(v.nursingOrderNotes[k] || '').trim()) {
-              orderLines.push(`<div class="leading-snug">• <span class="font-semibold text-slate-900">${escHtml(k)}</span> <span class="text-violet-700">— ${escHtml(String(v.nursingOrderNotes[k]).trim())}</span></div>`);
-            }
-          });
-        }
-        if (v && v.nursingNote && String(v.nursingNote).trim()) {
-          orderLines.push(`<div class="leading-snug text-amber-800 italic">Note : ${escHtml(String(v.nursingNote).trim())}</div>`);
-        }
-        const ordersHtml = orderLines.length ? orderLines.join('') : '-';
+        const orders = getFinDetailedOrdersList(v, inv);
+        const ordersHtml = orders.length
+          ? orders.map(o => `<div class="leading-tight">• ${escHtml(o)}</div>`).join('')
+          : '<span class="text-slate-400">-</span>';
 
         return `
-          <tr class="border-b border-slate-200 align-top text-[9.5px] leading-tight">
-            <td class="px-1.5 py-1 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<div class="text-[8.5px]">${shortDate}</div></td>
-            <td class="px-1.5 py-1 font-bold text-slate-900"><div class="max-w-[145px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName + insBadge)}</div><div class="font-normal text-[8.5px] text-slate-500">${ageStr}</div></td>
-            <td class="px-1.5 py-1 text-slate-700">${ordersHtml}</td>
-            <td class="px-1.5 py-1 font-bold text-slate-900 whitespace-nowrap">${formatDA(pTotal)}<div class="text-[8.5px] font-semibold text-emerald-700">P:${formatDA(pPaid)}</div></td>
-            <td class="px-1.5 py-1 font-bold whitespace-nowrap ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
+          <tr class="border-b border-slate-200 text-[10px] align-top leading-snug">
+            <td class="px-1.5 py-1.5 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<br><span class="text-[9px]">${escHtml(shortDate)}</span></td>
+            <td class="px-1.5 py-1.5">
+              <div class="font-bold text-slate-900 max-w-[145px] truncate" title="${escHtml(pName + insBadge)}">${escHtml(pName)}<span class="text-sky-700 font-semibold text-[9px]">${escHtml(insBadge)}</span></div>
+              <div class="text-[9px] text-slate-500 font-semibold mt-0.5">${escHtml(ageStr)}</div>
+            </td>
+            <td class="px-1.5 py-1.5 text-slate-800 space-y-0.5">${ordersHtml}</td>
+            <td class="px-1.5 py-1.5 text-right whitespace-nowrap">
+              <div class="font-extrabold text-emerald-700">${formatDA(pPaid)}</div>
+              ${pDebt > 0 ? `<div class="text-[9px] font-bold text-rose-600">Dette: ${formatDA(pDebt)}</div>` : ''}
+              <div class="text-[9px] text-slate-400">Tot: ${formatDA(pTotal)}</div>
+            </td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
+      }).join('') : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400 text-xs">Aucune facture dans cette période</td></tr>`;
 
       const theadHtml = isSummary
-        ? `<tr class="border-b border-slate-300">
-            <th class="px-1.5 py-1.5 font-bold"># / Date</th>
-            <th class="px-1.5 py-1.5 font-bold">Patient / Âge</th>
-            <th class="px-1.5 py-1.5 font-bold">Total</th>
-            <th class="px-1.5 py-1.5 font-bold">Payé</th>
-            <th class="px-1.5 py-1.5 font-bold">Dette</th>
+        ? `<tr>
+            <th class="px-1.5 py-1.5 text-left font-bold"># • Date</th>
+            <th class="px-1.5 py-1.5 text-left font-bold">Patient</th>
+            <th class="px-1.5 py-1.5 text-right font-bold">Payé</th>
+            <th class="px-1.5 py-1.5 text-right font-bold">Dette</th>
+            <th class="px-1.5 py-1.5 text-right font-bold">Total</th>
           </tr>`
-        : `<tr class="border-b border-slate-300">
-            <th class="px-1.5 py-1.5 font-bold"># / Date</th>
-            <th class="px-1.5 py-1.5 font-bold">Patient / Âge</th>
-            <th class="px-1.5 py-1.5 font-bold">Ordres médicaux &amp; Notes</th>
-            <th class="px-1.5 py-1.5 font-bold">Total / Payé</th>
-            <th class="px-1.5 py-1.5 font-bold">Dette</th>
+        : `<tr>
+            <th class="px-1.5 py-1.5 text-left font-bold w-14"># / Date</th>
+            <th class="px-1.5 py-1.5 text-left font-bold w-36">Patient</th>
+            <th class="px-1.5 py-1.5 text-left font-bold">Ordres médicaux &amp; Notes</th>
+            <th class="px-1.5 py-1.5 text-right font-bold w-24">Montants</th>
           </tr>`;
 
-      document.getElementById('fin-print-body').innerHTML = `
-        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2">
+      const capNotice = invs.length > printCap
+        ? `<div class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 no-print">Aperçu limité aux ${printCap} premières factures sur ${invs.length} pour éviter le blocage du navigateur. Utilisez le bouton CSV pour exporter les ${invs.length} lignes.</div>`
+        : '';
+
+      bodyEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-2">
           <div>
             <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
-            <p class="text-[11px] font-semibold text-slate-600">${periodLabel}${layout === 'debts' ? ' (Dettes uniquement)' : ''}</p>
+            <p class="text-[11px] font-semibold text-slate-600">${escHtml(periodLabel)}${layout === 'debts' ? ' (Dettes uniquement)' : ''}</p>
           </div>
-          <div class="flex items-center gap-3 text-[10px]">
+          <div class="flex flex-wrap items-center gap-2 text-[10px]">
             <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Encaissé: ${formatDA(totalPaid)}</span>
             <span class="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-800 font-bold">Dettes: ${formatDA(totalDebt)}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold">Dépenses: ${formatDA(expensesSum)}</span>
             <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold">Total: ${formatDA(totalBilled)} (${invs.length})</span>
           </div>
         </div>
+        ${capNotice}
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse border border-slate-200">
             <thead class="bg-slate-100 text-slate-700 text-[9.5px]">${theadHtml}</thead>
@@ -3953,36 +4050,20 @@
 
     function exportFinancialPrintCSV() {
       const { invs } = getFinPrintFilteredInvoices();
+      const lookupVisit = buildFinVisitLookup();
       const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
       const lines = [['Date', 'Patient', 'Age', 'Ordres Medicaux', 'Total', 'Paye', 'Dette'].map(esc).join(',')];
-      invs.forEach(inv => {
+      for (let i = 0; i < invs.length; i++) {
+        const inv = invs[i];
         const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const v = findVisitForInvoice(inv);
+        const v = lookupVisit(inv);
         const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
         const ageStr = p ? getPatientAgeLabel(p.dob) : '-';
-        const shortDate = inv.date ? (inv.date.length >= 10 ? inv.date.slice(5) : inv.date) : '-';
-        const detailedOrders = [];
-        const seenOrders = new Set();
-        if (v && v.nursingOrders && v.nursingOrders.length) {
-          v.nursingOrders.forEach(o => {
-            seenOrders.add(o);
-            const oNote = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
-            detailedOrders.push(oNote ? `${o} : ${oNote}` : o);
-          });
-        }
-        if (v && v.nursingOrderNotes) {
-          Object.keys(v.nursingOrderNotes).forEach(k => {
-            if (!seenOrders.has(k) && String(v.nursingOrderNotes[k] || '').trim()) {
-              detailedOrders.push(`${k} : ${String(v.nursingOrderNotes[k]).trim()}`);
-            }
-          });
-        }
-        if (v && v.nursingNote && String(v.nursingNote).trim()) {
-          detailedOrders.push(`Note : ${String(v.nursingNote).trim()}`);
-        }
-        const orders = detailedOrders.length ? detailedOrders.join(' | ') : '-';
+        const shortDate = inv.date && inv.date.length >= 10 ? inv.date.slice(5) : (inv.date || '-');
+        const ordersList = getFinDetailedOrdersList(v, inv);
+        const orders = ordersList.length ? ordersList.join(' | ') : '-';
         lines.push([shortDate, pName, ageStr, orders, Number(inv.amount || 0), getInvoicePaid(inv), getInvoiceRemaining(inv)].map(esc).join(','));
-      });
+      }
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

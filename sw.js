@@ -1,5 +1,5 @@
-// v2026-12-09-fix-fin-report-edit-delete
-const CACHE_NAME = 'pmg-clinic-2026-12-09-v9';
+// v2026-12-09-new-financial-report-engine
+const CACHE_NAME = 'pmg-clinic-2026-12-09-v10';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
