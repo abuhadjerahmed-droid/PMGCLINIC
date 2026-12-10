@@ -1,5 +1,5 @@
-// v2026-12-09-dedup-no-mirror-sync
-const CACHE_NAME = 'pmg-clinic-2026-12-09-v7';
+// v2026-12-09-fix-fin-report-edit-delete
+const CACHE_NAME = 'pmg-clinic-2026-12-09-v9';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
