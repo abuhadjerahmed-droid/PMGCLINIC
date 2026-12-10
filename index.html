@@ -253,14 +253,13 @@
           <form id="form-reception-inline" onsubmit="saveInlineReception(event)" class="space-y-3.5">
             <input type="hidden" id="rec-selected-patient-id" />
             <div class="relative">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom et nom du patient</label>
-              <input id="rec-patient-first" type="text" required autocomplete="off" placeholder="Prénom" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleReceptionAutocomplete(this.value)" />
-        <input id="rec-patient-last" type="text" required autocomplete="off" placeholder="Nom de famille" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 mt-2" oninput="handleReceptionAutocomplete(this.value)" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nom & Prénom du patient</label>
+              <input id="rec-patient-name" type="text" required autocomplete="off" placeholder="Ex: Fatima Merabet..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="handleReceptionAutocomplete(this.value)" />
               <div id="rec-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 lg:fixed lg:left-[340px] xl:left-[440px] lg:right-auto lg:top-2 lg:mt-0 lg:w-[460px] bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-50 max-h-[88vh] overflow-y-auto divide-y divide-slate-100"></div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Date de naissance</label>
-              <input id="rec-patient-dob" type="date" required value="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <input id="rec-patient-dob" type="date" required value="1990-01-01" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -433,7 +432,6 @@
               <tbody id="caisse-invoices-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-          <div id="caisse-invoice-pager" class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"></div>
         </div>
       </section>
 
@@ -488,15 +486,6 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-            <div><h3 class="font-bold text-slate-900">Tarifs de consultation par assurance</h3><p class="text-xs text-slate-500">Les tarifs non assurés suivent le tarif du médecin. Définissez ici les tarifs CNAS et NAFTAL.</p></div>
-            <form onsubmit="saveInsuranceFees(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end text-xs">
-              <label class="space-y-1"><span class="font-semibold text-slate-700">CNAS (DA)</span><input id="insurance-fee-cnas" type="number" min="0" step="50" required class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></label>
-              <label class="space-y-1"><span class="font-semibold text-slate-700">NAFTAL (DA)</span><input id="insurance-fee-naftal" type="number" min="0" step="50" required class="w-full px-3 py-2 border border-slate-200 rounded-xl" /></label>
-              <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl">Enregistrer les tarifs</button>
-            </form>
-          </div>
-
           <!-- Financial Report (Daily, Weekly, Monthly, Yearly, Custom Date Range) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -543,7 +532,6 @@
                 </tbody>
                 <tbody id="fin-rep-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
-              <div id="fin-rep-pager" class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"></div>
             </div>
           </div>
 
@@ -1301,18 +1289,17 @@
   <div id="modal-delete-consult" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="font-bold text-base text-rose-700">Annuler la consultation / facture</h3>
+        <h3 class="font-bold text-base text-rose-700">Supprimer la consultation</h3>
         <button type="button" onclick="closeModal('modal-delete-consult')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <p class="text-xs text-slate-600">Seule cette consultation sera supprimée (le dossier du patient restera intact). Saisissez le code défini par la Direction :</p>
       <form onsubmit="confirmDeleteConsultation(event)" class="space-y-3 text-xs">
         <input type="hidden" id="del-consult-visit-id" />
         <input id="del-consult-code" type="text" required autocomplete="off" data-lpignore="true" style="-webkit-text-security:disc;" placeholder="Code de suppression" class="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono" />
-        <textarea id="del-consult-reason" required rows="2" maxlength="400" placeholder="Motif de l'annulation (obligatoire)" class="w-full px-3 py-2 border border-slate-200 rounded-xl"></textarea>
         <p id="del-consult-error" class="text-rose-600 font-semibold hidden"></p>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-delete-consult')" class="px-3.5 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Annuler</button>
-          <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Annuler et comptabiliser</button>
+          <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Supprimer</button>
         </div>
       </form>
     </div>
@@ -1578,7 +1565,6 @@
     const DEFAULT_STATE = {
       nextVisitSeq: 4324,
       cleanFinancialResetV2: true,
-      insuranceConsultFees: { CNAS: 0, NAFTAL: 0 },
       cleanMedsPatientsResetV1: true,
       importOldClinicDataV1: true,
       importOldVisitsV1: true,
@@ -1741,7 +1727,6 @@
 
     function normalizeLoadedState(parsed) {
       if (parsed && parsed.visits && parsed.patients && parsed.invoices && parsed.users) {
-        if (!parsed.insuranceConsultFees) parsed.insuranceConsultFees = { CNAS: 0, NAFTAL: 0 };
         if (!parsed.medications) parsed.medications = [];
         if (!parsed.nursingOrdersCatalog) parsed.nursingOrdersCatalog = JSON.parse(JSON.stringify(DEFAULT_STATE.nursingOrdersCatalog));
         if (!parsed.deleteCode) parsed.deleteCode = '1234';
@@ -1876,7 +1861,6 @@
 
     function applyLiveTodaySnapshot(d) {
       if (!d || !d.rev) return;
-      if (fbSyncTimer) { if (!syncConflictNotified) showToast('Une autre session a modifié les données. Vos changements locaux attendent une synchronisation.'); syncConflictNotified = true; return; }
       if (d.writerId === fbClientId && Number(d.rev) === fbLiveRev) return;
       if (Number(d.rev) === fbLiveRev) return;
       fbLiveRev = Number(d.rev);
@@ -1902,7 +1886,7 @@
         if (Array.isArray(d.visits)) {
           const incomingVisIds = new Set(d.visits.filter(rv => rv && rv.id).map(rv => rv.id));
           // Remove visits of syncDate that were deleted on the sender device
-          state.visits = (state.visits || []).filter(v => (getVisitWorkingDate(v) !== syncDate || incomingVisIds.has(v.id)) && v.stage !== 'cancelled');
+          state.visits = (state.visits || []).filter(v => getVisitWorkingDate(v) !== syncDate || incomingVisIds.has(v.id));
           const visMap = new Map(state.visits.map(v => [v.id, v]));
           let addedVis = [];
           for (const rv of d.visits) {
@@ -1943,7 +1927,6 @@
       }
       renderAll();
     }
-    let syncConflictNotified = false;
     let isPullingFirebase = false;
     let pendingFirebasePull = false;
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('pmg_clinic_sync_v1') : null;
@@ -2039,25 +2022,17 @@
 
     function chunkArray(arr, size) {
       const out = [];
-      for (let i = 0; i < (arr || []).length; i += size) out.push(arr.slice(i, i + size));
-      return out;
-    }
-    function chunkArrayByBytes(arr, maxBytes = 350000) {
-      const chunks = []; let current = []; let currentBytes = 2;
-      for (const item of (arr || [])) {
-        const itemBytes = new TextEncoder().encode(JSON.stringify(item)).length + 1;
-        if (current.length && currentBytes + itemBytes > maxBytes) { chunks.push(current); current = []; currentBytes = 2; }
-        current.push(item); currentBytes += itemBytes;
+      for (let i = 0; i < (arr || []).length; i += size) {
+        out.push(arr.slice(i, i + size));
       }
-      if (current.length) chunks.push(current);
-      return chunks;
+      return out;
     }
 
     function buildChunkMap() {
       // Chunk oldest -> newest so appending new records only modifies the LAST chunk (zero chunk shifting)
-      const patChunks = chunkArrayByBytes([...(state.patients || [])].reverse());
-      const visChunks = chunkArrayByBytes([...(state.visits || [])].reverse());
-      const invChunks = chunkArrayByBytes([...(state.invoices || [])].reverse());
+      const patChunks = chunkArray([...(state.patients || [])].reverse(), 800);
+      const visChunks = chunkArray([...(state.visits || [])].reverse(), 500);
+      const invChunks = chunkArray([...(state.invoices || [])].reverse(), 800);
       const map = { medications: state.medications || [] };
       const pCount = Math.max(1, patChunks.length);
       const vCount = Math.max(1, visChunks.length);
@@ -2084,50 +2059,49 @@
         return false;
       }
       try {
-        const expectedRemoteRev = fbLocalRev;
         const rev = Date.now();
+        fbLocalRev = rev;
         const col = fbDb.collection('clinic_data');
         const { map, patCount, visCount, invCount } = buildChunkMap();
-        const changed = [];
+        const writes = [];
+
         for (const docId of Object.keys(map)) {
           const items = map[docId];
-          const hash = fnv1aHash(JSON.stringify(items));
-          if (!liveOnly || fbChunkHashes[docId] !== hash) changed.push({ docId, items, hash });
-        }
-        const metaRef = col.doc('meta');
-        let committedChunkRevs = null;
-        await fbDb.runTransaction(async tx => {
-          const metaSnap = await tx.get(metaRef);
-          const remoteRev = metaSnap.exists ? Number((metaSnap.data() || {}).rev || 0) : 0;
-          if (remoteRev !== expectedRemoteRev) throw new Error('SYNC_CONFLICT');
-          const chunkRevs = { ...fbLocalChunkRevs };
-          for (const item of changed) {
-            tx.set(col.doc(item.docId), { rev, items: item.items });
-            chunkRevs[item.docId] = rev;
+          const h = fnv1aHash(JSON.stringify(items));
+          if (!liveOnly || fbChunkHashes[docId] !== h) {
+            writes.push(col.doc(docId).set({ rev, items }).then(() => {
+              fbChunkHashes[docId] = h;
+              fbLocalChunkRevs[docId] = rev;
+            }));
           }
-          tx.set(metaRef, {
-            rev, writerId: fbClientId,
-            nextVisitSeq: state.nextVisitSeq || 4324,
-            deleteCode: state.deleteCode || '1234', adminPin: state.adminPin || '123456',
-            users: state.users || [], doctors: state.doctors || [],
-            insuranceConsultFees: state.insuranceConsultFees || { CNAS: 0, NAFTAL: 0 },
-            nursingOrdersCatalog: state.nursingOrdersCatalog || [], stock: state.stock || [],
-            expenses: state.expenses || [], auditLog: (state.auditLog || []).slice(0, 50),
-            patChunksCount: patCount, visChunksCount: visCount, invChunksCount: invCount,
-            chunkOrder: 'oldest_first_bytes_v2', chunkRevs
-          });
-          committedChunkRevs = chunkRevs;
+        }
+        if (writes.length) await Promise.all(writes);
+
+        // Write meta LAST with per-chunk revision map so other devices only fetch changed chunks
+        await col.doc('meta').set({
+          rev,
+          writerId: fbClientId,
+          nextVisitSeq: state.nextVisitSeq || 4324,
+          deleteCode: state.deleteCode || '1234',
+          adminPin: state.adminPin || '123456',
+          users: state.users || [],
+          doctors: state.doctors || [],
+          nursingOrdersCatalog: state.nursingOrdersCatalog || [],
+          stock: state.stock || [],
+          expenses: state.expenses || [],
+          auditLog: (state.auditLog || []).slice(0, 50),
+          patChunksCount: patCount,
+          visChunksCount: visCount,
+          invChunksCount: invCount,
+          chunkOrder: 'oldest_first',
+          chunkRevs: { ...fbLocalChunkRevs }
         });
-        fbLocalChunkRevs = committedChunkRevs || fbLocalChunkRevs;
-        for (const item of changed) fbChunkHashes[item.docId] = item.hash;
-        fbLocalRev = rev;
 
         if (showNotice) showToast('Base de données importée vers Firebase avec succès !');
         return true;
       } catch (ex) {
         console.error('Firebase push error:', ex);
-        if (ex.message === 'SYNC_CONFLICT') showToast('Conflit de synchronisation : vos modifications locales sont conservées. Exportez une sauvegarde avant de recharger les données partagées.');
-        else if (showNotice) showToast('Erreur Firebase: ' + (ex.message || 'Échec'));
+        if (showNotice) showToast('Erreur Firebase: ' + (ex.message || 'Échec'));
         return false;
       }
     }
@@ -2162,7 +2136,7 @@
         for (let i = 0; i < visCount; i++) keysToFetch.push(`visits_${i}`);
         for (let i = 0; i < invCount; i++) keysToFetch.push(`invoices_${i}`);
 
-        const isChunkOrderMismatch = !String(meta.chunkOrder || '').startsWith('oldest_first');
+        const isChunkOrderMismatch = (meta.chunkOrder !== 'oldest_first');
         const changedKeys = isChunkOrderMismatch ? keysToFetch : keysToFetch.filter(k => {
           const rRev = Number(remoteRevs[k] || 0);
           const lRev = Number(fbLocalChunkRevs[k] || 0);
@@ -2188,7 +2162,7 @@
         for (let i = 0; i < visCount; i++) visits.push(...(merged[`visits_${i}`] || []));
         let invoices = [];
         for (let i = 0; i < invCount; i++) invoices.push(...(merged[`invoices_${i}`] || []));
-        if (String(meta.chunkOrder || '').startsWith('oldest_first')) {
+        if (meta.chunkOrder === 'oldest_first') {
           patients.reverse();
           visits.reverse();
           invoices.reverse();
@@ -2202,7 +2176,6 @@
           adminPin: meta.adminPin || state.adminPin,
           users: meta.users || state.users,
           doctors: meta.doctors || state.doctors,
-          insuranceConsultFees: meta.insuranceConsultFees || state.insuranceConsultFees,
           nursingOrdersCatalog: meta.nursingOrdersCatalog || state.nursingOrdersCatalog,
           stock: meta.stock || state.stock,
           expenses: meta.expenses || state.expenses,
@@ -2292,31 +2265,31 @@
 
     async function pushAllStateToFirebaseRest(cfg, showNotice = false, liveOnly = false) {
       try {
-        const expectedRemoteRev = fbLocalRev;
-        const remoteMeta = await fsRestGet(cfg, 'meta');
-        const remoteRev = Number(remoteMeta?.rev || 0);
-        if (remoteRev !== expectedRemoteRev) throw new Error('SYNC_CONFLICT');
         const rev = Date.now();
-        const patChunks = chunkArrayByBytes(state.patients || []);
-        const visChunks = chunkArrayByBytes(state.visits || []);
-        const invChunks = chunkArrayByBytes(state.invoices || []);
-        const metaPayload = {
-          rev, nextVisitSeq: state.nextVisitSeq || 4324,
-          deleteCode: state.deleteCode || '1234', adminPin: state.adminPin || '123456',
-          users: state.users || [], doctors: state.doctors || [],
-          insuranceConsultFees: state.insuranceConsultFees || { CNAS: 0, NAFTAL: 0 },
-          nursingOrdersCatalog: state.nursingOrdersCatalog || [], stock: state.stock || [], expenses: state.expenses || [],
+        fbLocalRev = rev;
+        const patChunks = chunkArray(state.patients || [], 800);
+        const visChunks = chunkArray(state.visits || [], 500);
+        const invChunks = chunkArray(state.invoices || [], 800);
+        await fsRestSet(cfg, 'meta', {
+          rev,
+          nextVisitSeq: state.nextVisitSeq || 4324,
+          deleteCode: state.deleteCode || '1234',
+          adminPin: state.adminPin || '123456',
+          users: state.users || [],
+          doctors: state.doctors || [],
+          nursingOrdersCatalog: state.nursingOrdersCatalog || [],
+          stock: state.stock || [],
+          expenses: state.expenses || [],
           auditLog: (state.auditLog || []).slice(0, 50),
-          patChunksCount: patChunks.length, visChunksCount: visChunks.length, invChunksCount: invChunks.length,
-          chunkOrder: 'oldest_first_bytes_v2'
-        };
+          patChunksCount: patChunks.length,
+          visChunksCount: visChunks.length,
+          invChunksCount: invChunks.length
+        });
         await fsRestSet(cfg, 'medications', { rev, items: state.medications || [] });
         for (let i = 0; i < patChunks.length; i++) await fsRestSet(cfg, `patients_${i}`, { rev, items: patChunks[i] });
         for (let i = 0; i < visChunks.length; i++) await fsRestSet(cfg, `visits_${i}`, { rev, items: visChunks[i] });
         if (invChunks.length === 0) await fsRestSet(cfg, 'invoices_0', { rev, items: [] });
         else for (let i = 0; i < invChunks.length; i++) await fsRestSet(cfg, `invoices_${i}`, { rev, items: invChunks[i] });
-        await fsRestSet(cfg, 'meta', metaPayload);
-        fbLocalRev = rev;
         if (showNotice) showToast('Base de données importée vers Firebase (REST) !');
         return true;
       } catch (ex) {
@@ -2346,7 +2319,6 @@
           adminPin: meta.adminPin || state.adminPin,
           users: meta.users || state.users,
           doctors: meta.doctors || state.doctors,
-          insuranceConsultFees: meta.insuranceConsultFees || state.insuranceConsultFees,
           nursingOrdersCatalog: meta.nursingOrdersCatalog || state.nursingOrdersCatalog,
           stock: meta.stock || state.stock,
           expenses: meta.expenses || state.expenses,
@@ -2425,7 +2397,6 @@
           const rev = Number(d.rev || 0);
           if (d.writerId === fbClientId && rev === fbLocalRev) return;
           if (rev !== fbLocalRev || fbLocalRev === 0) {
-            if (fbSyncTimer) { if (!syncConflictNotified) showToast('Conflit cloud détecté. Sauvegardez vos changements locaux avant de synchroniser.'); syncConflictNotified = true; return; }
             pullFromFirebaseOnce(d);
           }
         });
@@ -2510,7 +2481,7 @@
           pushLiveTodayToFirebaseRest(fbRestCfg);
         }
         clearTimeout(fbSyncTimer);
-        fbSyncTimer = setTimeout(() => { fbSyncTimer = null; pushAllStateToFirebase(false, true); }, 1500);
+        fbSyncTimer = setTimeout(() => { pushAllStateToFirebase(false, true); }, 1500);
       }
     }
 
@@ -2593,9 +2564,10 @@
     }
 
     function formatPatientWithIns(p) {
-      const name = escHtml(getPatientFullName(p));
-      const insurance = escHtml(p && p.insurance || '');
-      if (insurance && insurance !== 'Aucune') return `${name} <span class="text-[11px] font-semibold text-slate-500">(${insurance})</span>`;
+      const name = getPatientFullName(p);
+      if (p.insurance && p.insurance !== 'Aucune') {
+        return `${name} <span class="text-[11px] font-semibold text-slate-500">(${p.insurance})</span>`;
+      }
       return name;
     }
     function getDoctor(id) {
@@ -2606,7 +2578,6 @@
     }
     function getInvoicePaid(inv) {
       if (!inv) return 0;
-      if (inv.isAdjustment) return Number(inv.paidAmount || 0);
       const total = Number(inv.amount || 0);
       if (typeof inv.paidAmount === 'number' && !isNaN(inv.paidAmount)) {
         return Math.min(total, Math.max(0, inv.paidAmount));
@@ -2614,24 +2585,8 @@
       return inv.status === 'Payée' ? total : 0;
     }
     function getInvoiceRemaining(inv) {
-      if (!inv || inv.status === 'Annulée' || inv.isAdjustment) return 0;
+      if (!inv) return 0;
       return Math.max(0, Number(inv.amount || 0) - getInvoicePaid(inv));
-    }
-
-    function createInvoiceId() {
-      let id;
-      do { id = `REC-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`; }
-      while ((state.invoices || []).some(inv => inv.id === id));
-      return id;
-    }
-    function currentStaffLabel() {
-      return document.getElementById('active-user-name')?.textContent?.trim() || 'Utilisateur';
-    }
-    function recordPayment(inv, amount, method) {
-      const value = Math.max(0, Number(amount || 0));
-      if (!inv || value <= 0) return;
-      if (!Array.isArray(inv.payments)) inv.payments = [];
-      inv.payments.push({ id: `PMT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, amount: value, method: method || 'Espèces', date: getClinicWorkingDate(), time: nowTime(), user: currentStaffLabel() });
     }
     function findInvoiceForVisit(v) {
       if (!v) return null;
@@ -2772,7 +2727,7 @@
       for (let i = 0; i < arr.length; i++) {
         const v = arr[i];
         if (v.date) {
-          if (v.date === todayStr && v.stage !== 'cancelled') out.push(v);
+          if (v.date === todayStr) out.push(v);
         } else if (getVisitWorkingDate(v) === todayStr) {
           out.push(v);
         }
@@ -2844,9 +2799,8 @@
     function selectAutocompletePatient(patientId) {
       const p = getPatient(patientId);
       document.getElementById('rec-selected-patient-id').value = p.id;
-      document.getElementById('rec-patient-first').value = p.prenom || '';
-      document.getElementById('rec-patient-last').value = p.nom || '';
-      document.getElementById('rec-patient-dob').value = p.dob || '';
+      document.getElementById('rec-patient-name').value = getPatientFullName(p);
+      document.getElementById('rec-patient-dob').value = p.dob || '1990-01-01';
       document.getElementById('rec-patient-sex').value = p.sex || 'Homme';
       document.getElementById('rec-patient-insurance').value = p.insurance || 'Aucune';
       document.getElementById('rec-autocomplete').classList.add('hidden');
@@ -2905,7 +2859,7 @@
     function clearReceptionForm() {
       document.getElementById('form-reception-inline').reset();
       document.getElementById('rec-selected-patient-id').value = '';
-      document.getElementById('rec-patient-dob').value = '';
+      document.getElementById('rec-patient-dob').value = '1990-01-01';
       document.getElementById('rec-autocomplete').classList.add('hidden');
       hideRecPatientDebtAlert();
     }
@@ -2920,7 +2874,7 @@
 
     function executeQuickService(serviceName, pName) {
       const newInv = {
-        id: createInvoiceId(),
+        id: `REC-${1001 + state.invoices.length}`,
         visitNumber: 'RAPIDE',
         patientId: '',
         patientName: pName ? `${pName} (${serviceName})` : `Acte rapide : ${serviceName}`,
@@ -2943,21 +2897,18 @@
     function saveInlineReception(e) {
       e.preventDefault();
       let pid = document.getElementById('rec-selected-patient-id').value;
-      const first = document.getElementById('rec-patient-first').value.trim();
-      const last = document.getElementById('rec-patient-last').value.trim();
-      const fullName = `${first} ${last}`.trim();
+      const fullName = document.getElementById('rec-patient-name').value.trim();
       const dob = document.getElementById('rec-patient-dob').value;
       const sex = document.getElementById('rec-patient-sex').value;
       const insurance = document.getElementById('rec-patient-insurance').value || 'Aucune';
       const doctorId = (state.doctors[0] && state.doctors[0].id) || 'd1';
       const reason = 'Consultation médicale';
 
-      if (!first || !last || !dob) { showToast('Veuillez saisir le prénom, le nom et la date de naissance'); return; }
+      if (!fullName) return;
       if (!pid) {
-        const duplicate = state.patients.find(p => getPatientFullName(p).trim().toLocaleLowerCase() === fullName.toLocaleLowerCase() && p.dob === dob);
-        if (duplicate) { showToast('Ce patient existe déjà — sélectionnez son dossier dans les résultats'); handleReceptionAutocomplete(first || last); return; }
-        const nom = last;
-        const prenom = first;
+        const parts = fullName.split(/\s+/);
+        const nom = parts[0];
+        const prenom = parts.slice(1).join(' ');
         const newP = { id: 'p' + Date.now(), nom, prenom, dob, sex, insurance, phone: '-', notes: '' };
         state.patients.unshift(newP);
         pid = newP.id;
@@ -3003,7 +2954,7 @@
       }
       const p = getPatient(v.patientId);
       const d = getDoctor(v.doctorId);
-      const total = getVisitTotalFee(v);
+      const total = Number(d.fee || 0) + Number(v.nursingFee || 0);
       document.getElementById('receipt-content').innerHTML = `
         <div class="text-center border-b border-slate-200 pb-3">
           <h4 class="font-extrabold text-slate-900 uppercase text-sm">Palestine Medical Group</h4>
@@ -3060,7 +3011,6 @@
       if (amt <= 0) { showToast('Veuillez saisir un montant valide'); return; }
       const method = document.getElementById('debt-collect-method').value;
       inv.paidAmount = getInvoicePaid(inv) + amt;
-      recordPayment(inv, amt, method);
       inv.method = method;
       const newRem = getInvoiceRemaining(inv);
       inv.status = newRem > 0 ? 'Dette' : 'Payée';
@@ -3225,16 +3175,10 @@
       return !!(p && p.insurance && p.insurance !== 'Aucune');
     }
 
-    function getDefaultConsultFee(v) {
-      const p = getPatient(v.patientId);
-      if (p && (p.insurance === 'NAFTAL' || p.insurance === 'CNAS')) return Math.max(0, Number(state.insuranceConsultFees?.[p.insurance] ?? 0));
-      const d = getDoctor(v.doctorId);
-      return Math.max(0, Number(d?.fee || 1000));
-    }
-
     function getVisitTotalFee(v) {
       const p = getPatient(v.patientId);
-      const consultFee = (typeof v.consultFee === 'number') ? v.consultFee : getDefaultConsultFee(v);
+      const defaultConsult = isPatientInsured(p) ? 0 : 1000;
+      const consultFee = (typeof v.consultFee === 'number') ? v.consultFee : defaultConsult;
       const nursingFee = Number(v.nursingFee || 0);
       const otherFee = Number(v.otherFee || 0);
       const discount = Number(v.discount || 0);
@@ -3559,9 +3503,8 @@
       `).join('') : '<p class="text-slate-400">Aucune consultation précédente</p>';
       document.getElementById('consult-diagnosis').value = v.diagnosis || '';
       const insured = isPatientInsured(p);
-      const defaultConsult = getDefaultConsultFee(v);
-      document.getElementById('consult-fee').value = (typeof v.consultFee === 'number') ? v.consultFee : defaultConsult;
-      document.getElementById('consult-fee-exempt-badge').textContent = insured && defaultConsult === 0 ? `(Exonéré ${p.insurance})` : '';
+      document.getElementById('consult-fee').value = (typeof v.consultFee === 'number') ? v.consultFee : (insured ? 0 : 1000);
+      document.getElementById('consult-fee-exempt-badge').textContent = insured ? `(Exonéré ${p.insurance})` : '';
       document.getElementById('consult-other-fee').value = Number(v.otherFee || 0);
       document.getElementById('consult-discount').value = Number(v.discount || 0);
       document.getElementById('consult-nurse-note').value = v.nursingNote || '';
@@ -3618,7 +3561,7 @@
       container.innerHTML = workingHabitualMeds.map((m, idx) => `
         <div class="p-2 bg-white border border-amber-200 rounded-lg flex items-center justify-between gap-2 text-[11px]">
           <div class="min-w-0">
-            <p class="font-bold text-slate-900 truncate">${escHtml(m.name)}</p>
+            <p class="font-bold text-slate-900 truncate">${m.name}</p>
             <p class="text-slate-500 truncate">${m.dose} • ${m.duration}</p>
           </div>
           <button type="button" onclick="removeHabitualMed(${idx})" class="p-1 text-rose-500 hover:bg-rose-50 rounded shrink-0" title="Retirer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -3762,9 +3705,6 @@
       });
     }
 
-    let finReportPage = 0;
-    const FIN_REPORT_PAGE_SIZE = 100;
-    function changeFinReportPage(delta) { finReportPage = Math.max(0, finReportPage + delta); renderFinancialReport(); }
     function renderFinancialReport() {
       const period = document.getElementById('fin-period')?.value || 'monthly';
       const customWrap = document.getElementById('fin-custom-dates');
@@ -3799,10 +3739,8 @@
       const billed = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
 
       const tbody = document.getElementById('fin-rep-tbody');
-      const finPages = Math.max(1, Math.ceil(invs.length / FIN_REPORT_PAGE_SIZE));
-      finReportPage = Math.min(finReportPage, finPages - 1);
       if (tbody) {
-        tbody.innerHTML = invs.slice(finReportPage * FIN_REPORT_PAGE_SIZE, (finReportPage + 1) * FIN_REPORT_PAGE_SIZE).map(inv => {
+        tbody.innerHTML = invs.length ? invs.map(inv => {
           const p = inv.patientId ? getPatient(inv.patientId) : null;
           const label = p ? formatPatientWithIns(p) : (inv.patientName || "Acte rapide");
           const pPaid = getInvoicePaid(inv);
@@ -3822,8 +3760,6 @@
           `;
         }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Aucune opération sur cette période</td></tr>`;
       }
-      const pager = document.getElementById('fin-rep-pager');
-      if (pager) pager.innerHTML = `<span>${invs.length} lignes · Page ${finReportPage + 1}/${finPages}</span><div class="flex gap-2"><button onclick="changeFinReportPage(-1)" ${finReportPage === 0 ? 'disabled' : ''} class="px-3 py-1 border rounded-lg disabled:opacity-40">Précédent</button><button onclick="changeFinReportPage(1)" ${finReportPage >= finPages - 1 ? 'disabled' : ''} class="px-3 py-1 border rounded-lg disabled:opacity-40">Suivant</button></div>`;
       document.getElementById('fin-rep-paid').textContent = formatDA(paid);
       document.getElementById('fin-rep-debt').textContent = formatDA(debt);
       document.getElementById('fin-rep-total').textContent = formatDA(billed);
@@ -4071,7 +4007,6 @@
       deleteModalTargetType = 'visit';
       document.getElementById('del-consult-visit-id').value = visitId;
       document.getElementById('del-consult-code').value = '';
-      document.getElementById('del-consult-reason').value = '';
       document.getElementById('del-consult-error').classList.add('hidden');
       openModal('modal-delete-consult');
     }
@@ -4080,33 +4015,10 @@
       deleteModalTargetType = 'quick_inv';
       document.getElementById('del-consult-visit-id').value = invId;
       document.getElementById('del-consult-code').value = '';
-      document.getElementById('del-consult-reason').value = '';
       document.getElementById('del-consult-error').classList.add('hidden');
       openModal('modal-delete-consult');
     }
 
-    function cancelInvoiceWithAdjustment(inv, visit, reason) {
-      if (!inv || inv.status === 'Annulée') return;
-      const originalAmount = Number(inv.amount || 0);
-      const originalPaid = getInvoicePaid(inv);
-      const ref = inv.id;
-      const staff = currentStaffLabel();
-      inv.status = 'Annulée';
-      inv.cancelReason = reason;
-      inv.cancelledAt = new Date().toISOString();
-      inv.cancelledBy = staff;
-      const movement = {
-        id: createInvoiceId(), isAdjustment: true, referencedInvoiceId: ref,
-        patientId: inv.patientId || '', patientName: inv.patientName || '', doctorId: inv.doctorId || '',
-        date: getClinicWorkingDate(), amount: -originalAmount, paidAmount: -originalPaid,
-        method: 'Ajustement', status: 'Ajustement', visitNumber: 'AJUSTEMENT',
-        service: `Annulation ${ref} — ${reason}`, adjustmentReason: reason,
-        adjustedBy: staff, adjustedAt: new Date().toISOString()
-      };
-      if (visit) movement.referencedVisitNumber = visit.visitNumber;
-      state.invoices.unshift(movement);
-      return movement;
-    }
     function confirmDeleteConsultation(e) {
       e.preventDefault();
       const targetId = document.getElementById('del-consult-visit-id').value;
@@ -4117,34 +4029,32 @@
         errEl.classList.remove('hidden');
         return;
       }
-      const reason = document.getElementById('del-consult-reason').value.trim();
-      if (!reason) { errEl.textContent = 'Le motif est obligatoire.'; errEl.classList.remove('hidden'); return; }
       if (deleteModalTargetType === 'quick_inv') {
-        const inv = state.invoices.find(i => i.id === targetId);
-        if (inv) cancelInvoiceWithAdjustment(inv, null, reason);
-        addAudit(currentStaffLabel(), `Annulation acte rapide ${targetId} — ${reason}`);
+        state.invoices = state.invoices.filter(i => i.id !== targetId);
+        addAudit('Direction', `Suppression acte rapide ${targetId}`);
         saveState();
         closeModal('modal-delete-consult');
         renderAll();
-        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) openDoctorDailyReportModal();
-        showToast('Acte annulé — mouvement financier conservé');
+        if (document.getElementById('modal-doctor-daily-report').classList.contains('flex')) {
+          openDoctorDailyReportModal();
+        }
+        showToast('Acte rapide supprimé');
       } else {
         const target = state.visits.find(v => v.id === targetId);
         const linkedInv = target ? findInvoiceForVisit(target) : null;
-        if (target) {
-          target.stage = 'cancelled';
-          target.cancelledAt = new Date().toISOString();
-          target.cancelledBy = currentStaffLabel();
-          target.cancelReason = reason;
-          if (linkedInv) cancelInvoiceWithAdjustment(linkedInv, target, reason);
-          addAudit(currentStaffLabel(), `Annulation visite #${target.visitNumber} — ${reason}`);
-        }
+        state.visits = state.visits.filter(v => v.id !== targetId);
+        state.invoices = state.invoices.filter(i => i.visitId !== targetId && (!linkedInv || i.id !== linkedInv.id));
+        if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} (facture & dossier mis à jour)`);
         saveState();
         closeModal('modal-delete-consult');
         renderAll();
-        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) openDoctorDailyReportModal();
-        if (document.getElementById('modal-fin-print')?.classList.contains('flex')) renderFinancialPrintContent();
-        showToast('Consultation annulée — mouvement financier conservé');
+        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) {
+          openDoctorDailyReportModal();
+        }
+        if (document.getElementById('modal-fin-print')?.classList.contains('flex')) {
+          renderFinancialPrintContent();
+        }
+        showToast('Consultation et facture associée supprimées');
       }
     }
 
@@ -4201,8 +4111,8 @@
       el.innerHTML = (state.medications || []).map(m => `
         <div class="py-2.5 flex items-center justify-between gap-2">
           <div>
-            <p class="font-bold text-slate-900">${escHtml(m.name)}</p>
-            <p class="text-slate-500">${escHtml(m.defaultQty)} • ${escHtml(m.defaultDose)}</p>
+            <p class="font-bold text-slate-900">${m.name}</p>
+            <p class="text-slate-500">${m.defaultQty} • ${m.defaultDose}</p>
           </div>
           <button type="button" onclick="deleteMedFromDb('${m.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
         </div>
@@ -4279,7 +4189,7 @@
         const val = (pendingOrderNotes[k] || '').trim();
         return `
           <div class="px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg flex items-center justify-between gap-2">
-            <span><strong class="text-violet-900">${escHtml(k)} :</strong> <span class="${val ? 'text-slate-600' : 'text-slate-400 italic'}">${escHtml(val || '(sans note)')}</span></span>
+            <span><strong class="text-violet-900">${k} :</strong> <span class="${val ? 'text-slate-600' : 'text-slate-400 italic'}">${val || '(sans note)'}</span></span>
           </div>
         `;
       }).join('');
@@ -4303,12 +4213,6 @@
       const v = state.visits.find(x => x.id === document.getElementById('consult-visit-id').value);
       if (!v) return;
       const d = getDoctor(v.doctorId);
-      const priorInvoice = findInvoiceForVisit(v);
-      if (priorInvoice && priorInvoice.status !== 'Annulée') {
-        const nursingPreview = [...document.querySelectorAll('.nurse-cb:checked')].reduce((sum, cb) => sum + Number(cb.dataset.fee || 0), 0);
-        const proposed = Math.max(0, Number(document.getElementById('consult-fee').value || 0) + nursingPreview + Number(document.getElementById('consult-other-fee').value || 0) - Number(document.getElementById('consult-discount').value || 0));
-        if (proposed < getInvoicePaid(priorInvoice)) { showToast('Le nouveau total est inférieur aux sommes encaissées. Annulez avec motif puis réenregistrez la visite.'); return; }
-      }
 
       v.diagnosis = document.getElementById('consult-diagnosis').value.trim();
       v.consultFee = Math.max(0, Number(document.getElementById('consult-fee').value || 0));
@@ -4395,7 +4299,7 @@
           const newTotal = getVisitTotalFee(v);
           linkedInv.amount = newTotal;
           if (typeof linkedInv.paidAmount === 'number') {
-            linkedInv.paidAmount = Math.max(getInvoicePaid(linkedInv), Math.max(0, linkedInv.paidAmount));
+            linkedInv.paidAmount = Math.min(newTotal, Math.max(0, linkedInv.paidAmount));
           }
           linkedInv.service = orders.length ? `Consultation + ${orders.join(', ')}` : `Consultation ${d.specialty}`;
           linkedInv.status = getInvoiceRemaining(linkedInv) > 0 ? 'Dette' : 'Payée';
@@ -4445,7 +4349,7 @@
                     <div class="flex items-start gap-2 text-xs min-w-0">
                       <span class="w-5 h-5 rounded-full ${isDone ? 'bg-emerald-600 text-white' : 'bg-violet-600 text-white'} flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">${idx + 1}</span>
                       <div class="min-w-0">
-                        <span class="font-bold ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}">${escHtml(order)}</span>
+                        <span class="font-bold ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}">${order}</span>
                         ${(v.nursingOrderNotes && v.nursingOrderNotes[order]) ? `<span class="text-xs font-normal text-violet-700 ml-1.5 ${isDone ? 'line-through opacity-70' : ''}">— ${v.nursingOrderNotes[order]}</span>` : ''}
                       </div>
                     </div>
@@ -4455,7 +4359,7 @@
                   </div>
                 `;
               }).join('')}
-              ${v.nursingNote ? `<p class="text-xs text-slate-700 bg-amber-50/60 border border-amber-100 p-2.5 rounded-xl mt-2">${escHtml(v.nursingNote)}</p>` : ''}
+              ${v.nursingNote ? `<p class="text-xs text-slate-700 bg-amber-50/60 border border-amber-100 p-2.5 rounded-xl mt-2">${v.nursingNote}</p>` : ''}
             </div>
 
             <button type="button" ${allDone ? '' : 'disabled'} onclick="finishNursingVisit('${v.id}')" class="w-full py-2.5 text-xs font-bold rounded-xl transition ${allDone ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
@@ -4494,9 +4398,6 @@
       showToast('Soins terminés — Patient envoyé au paiement');
     }
 
-    let caisseInvoicePage = 0;
-    const CAISSE_INVOICE_PAGE_SIZE = 150;
-    function changeCaisseInvoicePage(delta) { caisseInvoicePage = Math.max(0, caisseInvoicePage + delta); renderCaisse(); }
     function renderCaisse() {
       const paid = state.invoices.reduce((s, i) => s + getInvoicePaid(i), 0);
       const debt = state.invoices.reduce((s, i) => s + getInvoiceRemaining(i), 0);
@@ -4510,8 +4411,7 @@
       pList.innerHTML = pendingVisits.length ? pendingVisits.map(v => {
         const p = getPatient(v.patientId);
         const d = getDoctor(v.doctorId);
-        const consultationFee = typeof v.consultFee === 'number' ? v.consultFee : getDefaultConsultFee(v);
-        const total = getVisitTotalFee(v);
+        const total = Number(d.fee || 0) + Number(v.nursingFee || 0);
         return `
           <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-3">
             <div class="flex items-start justify-between">
@@ -4523,11 +4423,10 @@
               <span class="text-base font-extrabold text-emerald-700">${formatDA(total)}</span>
             </div>
             <div class="text-xs bg-white p-2.5 rounded-xl border border-emerald-100 space-y-1">
-              <div class="flex justify-between"><span>Consultation :</span><span>${formatDA(consultationFee)}</span></div>
+              <div class="flex justify-between"><span>Consultation :</span><span>${formatDA(d.fee)}</span></div>
               <div class="flex justify-between"><span>Soins infirmiers :</span><span>${formatDA(v.nursingFee)}</span></div>
             </div>
             <div class="flex items-center gap-2">
-              <input id="pay-amount-${v.id}" type="number" min="0" max="${total}" value="${total}" aria-label="Montant payé" class="w-28 text-xs px-2.5 py-2 rounded-xl border border-slate-200 bg-white" />
               <select id="pay-method-${v.id}" class="text-xs px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
                 <option value="Espèces">Espèces</option>
                 <option value="Carte bancaire">Carte bancaire</option>
@@ -4542,17 +4441,14 @@
       }).join('') : `<p class="col-span-full text-xs text-slate-400 py-4 text-center">Aucun patient en attente de paiement</p>`;
 
       const tbody = document.getElementById('caisse-invoices-body');
-      const invoicePages = Math.max(1, Math.ceil(state.invoices.length / CAISSE_INVOICE_PAGE_SIZE));
-      caisseInvoicePage = Math.min(caisseInvoicePage, invoicePages - 1);
-      const pageStart = caisseInvoicePage * CAISSE_INVOICE_PAGE_SIZE;
-      tbody.innerHTML = state.invoices.slice(pageStart, pageStart + CAISSE_INVOICE_PAGE_SIZE).map(inv => {
+      tbody.innerHTML = state.invoices.slice(0, 150).map(inv => {
         const p = getPatient(inv.patientId);
         const isDebt = inv.status === 'Dette';
         return `
           <tr class="hover:bg-slate-50/70">
             <td class="px-4 py-3 font-mono text-xs font-bold">${inv.id}</td>
             <td class="px-4 py-3 font-semibold text-slate-900">${getPatientFullName(p)}</td>
-            <td class="px-4 py-3 text-xs text-slate-600 max-w-xs">${escHtml(inv.service || '')}<details class="mt-1"><summary class="cursor-pointer text-brand-700">Paiements (${(inv.payments || []).length})</summary><div class="py-1 space-y-1">${(inv.payments || []).map(p => `<p>${escHtml(p.date)} ${escHtml(p.time)} · ${formatDA(p.amount)} · ${escHtml(p.method)} · ${escHtml(p.user)}</p>`).join('') || '<span class="text-slate-400">Historique détaillé indisponible pour les anciens paiements.</span>'}</div></details></td>
+            <td class="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">${inv.service}</td>
             <td class="px-4 py-3 text-xs text-slate-600">${inv.method}</td>
             <td class="px-4 py-3">
               <div class="font-bold text-slate-900">${formatDA(inv.amount)}</div>
@@ -4562,14 +4458,12 @@
               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isDebt ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${inv.status}</span>
             </td>
             <td class="px-4 py-3 flex items-center gap-1.5">
-              ${isDebt ? `<button type="button" onclick="openDebtCollectModal('${inv.id}')" class="text-xs px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100">Régler</button>` : ''}
+              ${isDebt ? `<button type="button" onclick="markDebtPaid('${inv.id}')" class="text-xs px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100">Régler</button>` : ''}
               <button type="button" onclick="previewReceipt('${inv.id}')" class="p-1.5 text-slate-500 hover:text-brand-600 rounded-lg hover:bg-slate-100"><i data-lucide="printer" class="w-4 h-4"></i></button>
             </td>
           </tr>
         `;
       }).join('');
-      const pager = document.getElementById('caisse-invoice-pager');
-      if (pager) pager.innerHTML = `<span>${state.invoices.length} factures · Page ${caisseInvoicePage + 1}/${invoicePages}</span><div class="flex gap-2"><button onclick="changeCaisseInvoicePage(-1)" ${caisseInvoicePage === 0 ? 'disabled' : ''} class="px-3 py-1 border rounded-lg disabled:opacity-40">Précédent</button><button onclick="changeCaisseInvoicePage(1)" ${caisseInvoicePage >= invoicePages - 1 ? 'disabled' : ''} class="px-3 py-1 border rounded-lg disabled:opacity-40">Suivant</button></div>`;
     }
 
     function settleVisit(visitId) {
@@ -4577,30 +4471,25 @@
       if (!v) return;
       const d = getDoctor(v.doctorId);
       const method = document.getElementById(`pay-method-${v.id}`).value;
-      const total = getVisitTotalFee(v);
+      const total = Number(d.fee || 0) + Number(v.nursingFee || 0);
       const isDebt = method === 'Crédit / Dette';
-      const requestedPaid = Number(document.getElementById(`pay-amount-${v.id}`).value || 0);
-      const paidAmount = isDebt ? 0 : Math.min(total, Math.max(0, requestedPaid));
-      const remainingAmount = Math.max(0, total - paidAmount);
 
       const newInv = {
-        id: createInvoiceId(),
+        id: `REC-${1001 + state.invoices.length}`,
         visitNumber: v.visitNumber,
         patientId: v.patientId,
         doctorId: v.doctorId,
         service: v.nursingOrders.length ? `Consultation + ${v.nursingOrders.join(', ')}` : `Consultation ${d.specialty}`,
         date: getClinicWorkingDate(),
         amount: total,
-        paidAmount,
-        payments: [],
+        paidAmount: isDebt ? 0 : total,
         method,
-        status: remainingAmount > 0 ? 'Dette' : 'Payée'
+        status: isDebt ? 'Dette' : 'Payée'
       };
-      recordPayment(newInv, paidAmount, method);
       state.invoices.unshift(newInv);
       v.stage = 'completed';
       v.timeline.checkout = nowTime();
-      addAudit(currentStaffLabel(), `Clôture Visite #${v.visitNumber} — Payé ${formatDA(paidAmount)} / Reste ${formatDA(remainingAmount)} (${method})`);
+      addAudit('Caisse', `Clôture Visite #${v.visitNumber} — ${formatDA(total)} (${method})`);
       saveState();
       renderAll();
       showToast('VISITE TERMINÉE — Reçu généré');
@@ -4612,7 +4501,6 @@
       if (inv) {
         const rem = getInvoiceRemaining(inv);
         inv.paidAmount = Number(inv.amount || 0);
-        recordPayment(inv, rem, 'Espèces');
         inv.status = 'Payée';
         addAudit('Caisse', `Règlement dette ${inv.id} (${formatDA(rem)})`);
         saveState();
@@ -4643,11 +4531,11 @@
             <div class="flex items-start justify-between">
               <div>
                 <h4 class="font-bold text-slate-900">${formatPatientWithIns(p)}</h4>
-                <p class="text-xs text-slate-500">Né(e) le ${escHtml(p.dob || '-')} ${p.phone ? ' • ' + escHtml(p.phone) : ''}</p>
+                <p class="text-xs text-slate-500">Né(e) le ${p.dob || '-'}${p.phone ? ' • ' + p.phone : ''}</p>
               </div>
               <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${visitsCount} visites</span>
             </div>
-            <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">${escHtml(p.notes || 'Aucun antécédent')}</p>
+            <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">${p.notes || 'Aucun antécédent'}</p>
             <div class="flex items-center justify-between pt-1 border-t border-slate-100">
               <button type="button" onclick="viewPatientRecord('${p.id}')" class="text-xs font-semibold text-brand-700 hover:underline">Ouvrir Dossier</button>
               <button type="button" onclick="openPatientModal('${p.id}')" class="text-xs text-slate-500 hover:text-slate-900">Modifier</button>
@@ -4662,9 +4550,9 @@
       const visits = state.visits.filter(v => v.patientId === patientId);
       document.getElementById('patient-record-content').innerHTML = `
         <div class="bg-brand-50 p-4 rounded-xl border border-brand-100">
-          <h4 class="font-bold text-base text-slate-900">${escHtml(getPatientFullName(p))}</h4>
-          <p class="text-xs text-slate-600">Né(e) le : ${escHtml(p.dob || '-')} • Tél : ${escHtml(p.phone || '-')}</p>
-          <p class="text-xs text-slate-700 mt-1"><strong>Antécédents :</strong> ${escHtml(p.notes || 'Aucun')}</p>
+          <h4 class="font-bold text-base text-slate-900">${getPatientFullName(p)}</h4>
+          <p class="text-xs text-slate-600">Né(e) le : ${p.dob} • Tél : ${p.phone}</p>
+          <p class="text-xs text-slate-700 mt-1"><strong>Antécédents :</strong> ${p.notes || 'Aucun'}</p>
         </div>
         <div class="space-y-2">
           <h5 class="font-bold text-sm text-slate-800">Historique des Visites (${visits.length})</h5>
@@ -4676,8 +4564,8 @@
                   <span class="font-bold">Visite #${v.visitNumber} — ${d.name}</span>
                   ${getStageBadge(v.stage)}
                 </div>
-                <p><strong>Motif :</strong> ${escHtml(v.reason || '-')}</p>
-                ${v.diagnosis ? `<p><strong>Diagnostic :</strong> ${escHtml(v.diagnosis)}</p>` : ''}
+                <p><strong>Motif :</strong> ${v.reason}</p>
+                ${v.diagnosis ? `<p><strong>Diagnostic :</strong> ${v.diagnosis}</p>` : ''}
                 <div class="flex items-center gap-3 pt-1">
                   ${v.prescription.length ? `<button type="button" onclick="previewPrescription('${v.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold hover:bg-sky-100">Imprimer Ordonnance</button>` : ''}
                   ${(currentRole === 'doctor' || currentRole === 'admin') ? `<button type="button" onclick="closeModal('modal-patient-record'); openConsultModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Modifier consultation</button>` : ''}
@@ -4690,21 +4578,11 @@
       openModal('modal-patient-record');
     }
 
-    function saveInsuranceFees(e) {
-      e.preventDefault();
-      state.insuranceConsultFees = { CNAS: Math.max(0, Number(document.getElementById('insurance-fee-cnas').value || 0)), NAFTAL: Math.max(0, Number(document.getElementById('insurance-fee-naftal').value || 0)) };
-      saveState(); renderAdmin(); renderReception(); renderConsultation(); showToast('Tarifs d’assurance enregistrés');
-    }
-
     function renderAdmin() {
       renderNaftalSection();
 
 
 
-      const cnasFee = document.getElementById('insurance-fee-cnas');
-      const naftalFee = document.getElementById('insurance-fee-naftal');
-      if (cnasFee && document.activeElement !== cnasFee) cnasFee.value = Number(state.insuranceConsultFees?.CNAS ?? 0);
-      if (naftalFee && document.activeElement !== naftalFee) naftalFee.value = Number(state.insuranceConsultFees?.NAFTAL ?? 0);
       const medQ = (document.getElementById('admin-med-search')?.value || '').trim().toLowerCase();
       const allMeds = state.medications || [];
       document.getElementById('admin-meds-count').textContent = allMeds.length;
@@ -4712,8 +4590,8 @@
       document.getElementById('admin-meds-list').innerHTML = filteredMeds.map(m => `
         <div class="px-5 py-3 flex items-center justify-between gap-3">
           <div>
-            <p class="font-bold text-slate-900">${escHtml(m.name)}</p>
-            <p class="text-slate-500">${escHtml(m.defaultQty)} • ${escHtml(m.defaultDose)}</p>
+            <p class="font-bold text-slate-900">${m.name}</p>
+            <p class="text-slate-500">${m.defaultQty} • ${m.defaultDose}</p>
           </div>
           <button type="button" onclick="deleteAdminMed('${m.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
         </div>
@@ -4865,10 +4743,6 @@
       };
       if (!editId) {
         payload.phone = document.getElementById('patient-phone').value.trim();
-      }
-      if (!editId) {
-        const duplicate = state.patients.find(p => (p.nom || '').trim().toLocaleLowerCase() === payload.nom.toLocaleLowerCase() && (p.prenom || '').trim().toLocaleLowerCase() === payload.prenom.toLocaleLowerCase() && p.dob === payload.dob);
-        if (duplicate) { showToast('Ce patient est déjà enregistré. Ouvrez son dossier existant.'); viewPatientRecord(duplicate.id); return; }
       }
       if (editId) {
         const idx = state.patients.findIndex(p => p.id === editId);
@@ -5069,8 +4943,7 @@
       const d = getDoctor(v.doctorId);
       const existingInvForTotal = findInvoiceForVisit(v);
       const total = existingInvForTotal ? Number(existingInvForTotal.amount) : getVisitTotalFee(v);
-      const previouslyPaid = existingInvForTotal ? getInvoicePaid(existingInvForTotal) : 0;
-      const paid = Math.max(previouslyPaid, Math.min(total, Math.max(0, Number(document.getElementById('rec-pay-paid').value || 0))));
+      const paid = Math.min(total, Math.max(0, Number(document.getElementById('rec-pay-paid').value || 0)));
       const remaining = Math.max(0, total - paid);
       const method = document.getElementById('rec-pay-method').value;
       const status = remaining > 0 ? 'Dette' : 'Payée';
@@ -5079,12 +4952,11 @@
       if (inv) {
         inv.amount = total;
         inv.paidAmount = paid;
-        recordPayment(inv, paid - previouslyPaid, method);
         inv.method = method;
         inv.status = status;
       } else {
         inv = {
-          id: createInvoiceId(),
+          id: `REC-${1001 + state.invoices.length}`,
           visitId: v.id,
           visitNumber: v.visitNumber,
           patientId: v.patientId,
@@ -5096,8 +4968,6 @@
           method,
           status
         };
-        inv.payments = [];
-        recordPayment(inv, paid, method);
         state.invoices.unshift(inv);
       }
 
