@@ -359,16 +359,10 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="openLiveDailySummaryModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
-              <i data-lucide="file-text" class="w-4 h-4"></i>
-              <span>Rapport du Jour</span>
-            </button>
-            <button type="button" onclick="openDoctorDailyReportModal()" class="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
-              <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-              <span>Résumé Caisse</span>
-            </button>
-          </div>
+          <button type="button" onclick="openLiveDailySummaryModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Rapport du Jour</span>
+          </button>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
@@ -1485,7 +1479,11 @@
           <p class="text-[11px] text-slate-500">Synchronisé en direct avec la base de données</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="live-summary-date" type="date" onchange="renderLiveDailySummaryContent()" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+          <div class="flex items-center gap-1.5 text-xs">
+            <input id="live-summary-from" type="date" onchange="renderLiveDailySummaryContent()" class="px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+            <span class="text-slate-400 font-bold">→</span>
+            <input id="live-summary-to" type="date" onchange="renderLiveDailySummaryContent()" class="px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
           <button type="button" onclick="exportLiveDailySummaryCSV()" class="px-3 py-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
           </button>
@@ -3668,14 +3666,17 @@
     }
 
     function openLiveDailySummaryModal() {
-      const dateEl = document.getElementById('live-summary-date');
-      if (dateEl && !dateEl.value) dateEl.value = getClinicWorkingDate();
+      const todayStr = getClinicWorkingDate();
+      const fromEl = document.getElementById('live-summary-from');
+      const toEl = document.getElementById('live-summary-to');
+      if (fromEl && !fromEl.value) fromEl.value = todayStr;
+      if (toEl && !toEl.value) toEl.value = todayStr;
       renderLiveDailySummaryContent();
       openModal('modal-live-daily-summary');
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
-    function getLiveDailySummaryRows(targetDate) {
+    function getLiveDailySummaryRows(fromDate, toDate) {
       const invByVisitId = new Map();
       const invByKey = new Map();
       const quickInvs = [];
@@ -3683,7 +3684,7 @@
       for (const inv of (state.invoices || [])) {
         if (!inv) continue;
         if (inv.visitNumber === 'RAPIDE') {
-          if (inv.date === targetDate) quickInvs.push(inv);
+          if (inv.date && inv.date >= fromDate && inv.date <= toDate) quickInvs.push(inv);
           continue;
         }
         if (inv.visitId) invByVisitId.set(inv.visitId, inv);
@@ -3696,7 +3697,7 @@
       for (const v of (state.visits || [])) {
         if (!v) continue;
         const vDate = getVisitWorkingDate(v);
-        if (vDate !== targetDate) continue;
+        if (!vDate || vDate < fromDate || vDate > toDate) continue;
 
         const p = v.patientId ? getPatient(v.patientId) : null;
         const inv = invByVisitId.get(v.id) || invByKey.get(`${vDate}|${v.patientId}|${v.visitNumber}`) || null;
@@ -3741,7 +3742,7 @@
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         rows.push({
           type: 'quick',
-          date: inv.date || targetDate,
+          date: inv.date || fromDate,
           pName: p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide'),
           insBadge: (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '',
           ageStr: p ? calcAge(p.dob) : '-',
@@ -3757,8 +3758,12 @@
     }
 
     function renderLiveDailySummaryContent() {
-      const targetDate = document.getElementById('live-summary-date')?.value || getClinicWorkingDate();
-      const rows = getLiveDailySummaryRows(targetDate);
+      const todayStr = getClinicWorkingDate();
+      let fromDate = document.getElementById('live-summary-from')?.value || todayStr;
+      let toDate = document.getElementById('live-summary-to')?.value || fromDate;
+      if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
+      const rangeLabel = (fromDate === toDate) ? fromDate : `Du ${fromDate} au ${toDate}`;
+      const rows = getLiveDailySummaryRows(fromDate, toDate);
 
       let totalPaid = 0, totalDebt = 0, totalBilled = 0;
       for (const r of rows) {
@@ -3767,7 +3772,7 @@
         totalBilled += r.total;
       }
       const totalExpenses = (state.expenses || []).reduce((s, ex) => {
-        return (ex && ex.date === targetDate) ? s + Number(ex.amount || 0) : s;
+        return (ex && ex.date >= fromDate && ex.date <= toDate) ? s + Number(ex.amount || 0) : s;
       }, 0);
 
       const rowsHtml = rows.length ? rows.map((r, idx) => {
@@ -3791,7 +3796,7 @@
             </td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucune consultation ou acte rapide pour le ${escHtmlSafe(targetDate)}</td></tr>`;
+      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucune consultation ou acte rapide (${escHtmlSafe(rangeLabel)})</td></tr>`;
 
       const bodyEl = document.getElementById('live-summary-body');
       if (!bodyEl) return;
@@ -3799,7 +3804,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-2">
           <div>
             <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
-            <p class="text-[11px] font-semibold text-slate-600">Consultations &amp; Actes Rapides — ${escHtmlSafe(targetDate)} (${rows.length})</p>
+            <p class="text-[11px] font-semibold text-slate-600">Consultations &amp; Actes Rapides — ${escHtmlSafe(rangeLabel)} (${rows.length})</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[10px]">
             <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Encaissé: ${formatDA(totalPaid)}</span>
@@ -3825,8 +3830,11 @@
     }
 
     function exportLiveDailySummaryCSV() {
-      const targetDate = document.getElementById('live-summary-date')?.value || getClinicWorkingDate();
-      const rows = getLiveDailySummaryRows(targetDate);
+      const todayStr = getClinicWorkingDate();
+      let fromDate = document.getElementById('live-summary-from')?.value || todayStr;
+      let toDate = document.getElementById('live-summary-to')?.value || fromDate;
+      if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
+      const rows = getLiveDailySummaryRows(fromDate, toDate);
       const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
       const lines = [['Date', 'Patient', 'Age', 'Ordres medicaux & Notes', 'Paye', 'Dette', 'Total'].map(esc).join(',')];
       for (const r of rows) {
@@ -3837,7 +3845,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `rapport_journalier_${targetDate}.csv`;
+      a.download = `rapport_journalier_${fromDate}_${toDate}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();

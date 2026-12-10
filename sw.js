@@ -1,5 +1,5 @@
-// v2026-12-09-live-daily-summary-report
-const CACHE_NAME = 'pmg-clinic-2026-12-09-v12';
+// v2026-12-09-live-summary-date-range
+const CACHE_NAME = 'pmg-clinic-2026-12-09-v13';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
