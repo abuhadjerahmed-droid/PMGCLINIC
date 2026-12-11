@@ -1,5 +1,5 @@
-// v2026-12-11-fin-report-acte-rapide
-const CACHE_NAME = 'pmg-clinic-2026-12-11-v6';
+// v2026-12-11-fix-acte-rapide-persist
+const CACHE_NAME = 'pmg-clinic-2026-12-11-v7';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

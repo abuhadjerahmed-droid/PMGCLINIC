@@ -2343,6 +2343,11 @@
         const exists = await pullFromFirebaseOnce();
         if (!exists && pushIfEmpty) {
           await pushAllStateToFirebase(false, false);
+        } else {
+          try {
+            const liveSnap = await fbDb.collection('clinic_data').doc('live_today').get();
+            if (liveSnap.exists) applyLiveTodaySnapshot(liveSnap.data() || {});
+          } catch (e) {}
         }
         if (!window._pmgWakeSyncBound) {
           window._pmgWakeSyncBound = true;
@@ -2921,7 +2926,7 @@
 
     function executeQuickService(serviceName, pName) {
       const newInv = {
-        id: `REC-${1001 + state.invoices.length}`,
+        id: `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         visitNumber: 'RAPIDE',
         patientId: '',
         patientName: pName ? `${pName} (${serviceName})` : `Acte rapide : ${serviceName}`,
@@ -2937,6 +2942,7 @@
       document.getElementById('quick-act-patient').value = '';
       addAudit('Réception', `Acte rapide ${serviceName} — 100 DA`);
       saveState();
+      if (fbDb) { clearTimeout(fbSyncTimer); pushAllStateToFirebase(false, true); }
       renderAll();
       showToast(`${serviceName} enregistré : +100 DA`);
     }
@@ -4449,7 +4455,7 @@
       const isDebt = method === 'Crédit / Dette';
 
       const newInv = {
-        id: `REC-${1001 + state.invoices.length}`,
+        id: `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         visitId: v.id,
         visitNumber: v.visitNumber,
         patientId: v.patientId,
@@ -4930,7 +4936,7 @@
         inv.status = status;
       } else {
         inv = {
-          id: `REC-${1001 + state.invoices.length}`,
+          id: `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
           visitId: v.id,
           visitNumber: v.visitNumber,
           patientId: v.patientId,
