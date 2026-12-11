@@ -3749,29 +3749,37 @@
 
       let todayPaid = 0;
       let rangePaid = 0;
+      let quickPaid = 0;
+      let quickCount = 0;
       const rangeInvs = [];
 
       for (let i = 0; i < invs.length; i++) {
         const inv = invs[i];
         if (!inv || !inv.date) continue;
-        const pAmt = getInvoicePaid(inv);
+        const isQuick = (inv.visitNumber === 'RAPIDE');
+        const pAmt = isQuick ? Number(inv.paidAmount ?? inv.amount ?? 0) : getInvoicePaid(inv);
         if (inv.date === todayStr) todayPaid += pAmt;
         if (inv.date >= fromDate && inv.date <= toDate) {
           rangePaid += pAmt;
-          rangeInvs.push({ inv, pAmt });
+          if (isQuick) {
+            quickPaid += pAmt;
+            quickCount += 1;
+          }
+          rangeInvs.push({ inv, pAmt, isQuick });
         }
       }
 
       const cap = 1500;
       const shown = rangeInvs.slice(0, cap);
-      const rowsHtml = shown.length ? shown.map(({ inv, pAmt }, idx) => {
+      const rowsHtml = shown.length ? shown.map(({ inv, pAmt, isQuick }, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
+        const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
+        const badge = isQuick ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>' : '';
         return `
           <tr class="border-b border-slate-200 text-xs">
             <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(inv.date))}</td>
-            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}</td>
+            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${badge}</td>
             <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
             <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}</td>
           </tr>
@@ -3788,6 +3796,7 @@
             <p class="text-[11px] font-semibold text-slate-600">Période : ${esc(rangeLabel)} (${rangeInvs.length} opération(s))</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold">Actes rapides (${quickCount}) : ${formatDA(quickPaid)}</span>
             <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-bold">Recettes du jour : ${formatDA(todayPaid)}</span>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold">Total période : ${formatDA(rangePaid)}</span>
           </div>

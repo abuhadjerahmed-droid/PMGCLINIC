@@ -1,5 +1,5 @@
-// v2026-12-11-admin-orders-report
-const CACHE_NAME = 'pmg-clinic-2026-12-11-v5';
+// v2026-12-11-fin-report-acte-rapide
+const CACHE_NAME = 'pmg-clinic-2026-12-11-v6';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
