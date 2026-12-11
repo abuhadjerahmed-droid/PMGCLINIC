@@ -1,5 +1,5 @@
-// v2026-12-11-empty-default-dob
-const CACHE_NAME = 'pmg-clinic-2026-12-11-v8';
+// v2026-12-11-patient-record-details
+const CACHE_NAME = 'pmg-clinic-2026-12-11-v9';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
