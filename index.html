@@ -481,10 +481,16 @@
               <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
               <span class="font-bold text-sm text-slate-900">Panneau Direction Déverrouillé</span>
             </div>
-            <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-              <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-              <span>Rapport Financier</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openOrdersReportModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                <span>Rapport Ordres Médicaux</span>
+              </button>
+              <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                <span>Rapport Financier</span>
+              </button>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               <form onsubmit="updateAdminPin(event)" class="flex items-center gap-1.5">
                 <input id="admin-new-pin" type="text" required autocomplete="off" data-lpignore="true" placeholder="Nouveau code PIN" class="w-36 px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50" />
@@ -1466,6 +1472,34 @@
         </div>
       </div>
       <div id="sfin-print-area" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Admin Medical Orders Report Modal -->
+  <div id="modal-orders-report" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 bg-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
+        <div>
+          <h3 class="font-bold text-base sm:text-lg text-slate-900">Rapport des Ordres Médicaux</h3>
+          <p class="text-[11px] text-slate-500">Décompte par ordre médical et notes associées sur la période</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="setOrdersReportToday()" class="px-3 py-1.5 font-bold bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl transition">Aujourd'hui</button>
+          <div class="flex items-center gap-1.5">
+            <input id="ordrep-from" type="date" onchange="renderOrdersReport()" class="w-28 px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl text-center" />
+            <span class="text-slate-400 font-bold">→</span>
+            <input id="ordrep-to" type="date" onchange="renderOrdersReport()" class="w-28 px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl text-center" />
+          </div>
+          <button type="button" onclick="exportOrdersReportCSV()" class="px-3 py-1.5 font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+          </button>
+          <button type="button" onclick="printDocument('ordrep-print-area', 'Rapport Ordres Médicaux PMG')" class="px-3.5 py-1.5 font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer
+          </button>
+          <button type="button" onclick="closeModal('modal-orders-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="ordrep-print-area" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
     </div>
   </div>
 
@@ -2716,6 +2750,11 @@
           renderSimpleFinReport();
         }
       } catch (e) {}
+      try {
+        if (document.getElementById('modal-orders-report')?.classList.contains('flex')) {
+          renderOrdersReport();
+        }
+      } catch (e) {}
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
@@ -3767,6 +3806,148 @@
           </table>
         </div>
       `;
+    }
+
+    function openOrdersReportModal() {
+      const todayStr = getClinicWorkingDate();
+      const fromEl = document.getElementById('ordrep-from');
+      const toEl = document.getElementById('ordrep-to');
+      if (fromEl) fromEl.value = todayStr;
+      if (toEl) toEl.value = todayStr;
+      renderOrdersReport();
+      openModal('modal-orders-report');
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function setOrdersReportToday() {
+      const todayStr = getClinicWorkingDate();
+      const fromEl = document.getElementById('ordrep-from');
+      const toEl = document.getElementById('ordrep-to');
+      if (fromEl) fromEl.value = todayStr;
+      if (toEl) toEl.value = todayStr;
+      renderOrdersReport();
+    }
+
+    function computeOrdersReportData(fromDate, toDate) {
+      const stats = new Map();
+      const visits = state.visits || [];
+      for (let i = 0; i < visits.length; i++) {
+        const v = visits[i];
+        if (!v) continue;
+        const vDate = getVisitWorkingDate(v);
+        if (!vDate || vDate < fromDate || vDate > toDate) continue;
+
+        const p = v.patientId ? getPatient(v.patientId) : null;
+        const pName = p ? getPatientFullName(p) : 'Patient';
+        const seenInVisit = new Set();
+
+        const addEntry = (orderName, noteText) => {
+          const name = String(orderName || '').trim();
+          if (!name) return;
+          if (!stats.has(name)) stats.set(name, { name, count: 0, notes: [] });
+          const rec = stats.get(name);
+          rec.count += 1;
+          const cleanNote = String(noteText || '').trim();
+          if (cleanNote) {
+            rec.notes.push({ date: vDate, patient: pName, note: cleanNote });
+          }
+        };
+
+        if (Array.isArray(v.nursingOrders)) {
+          for (const ord of v.nursingOrders) {
+            seenInVisit.add(ord);
+            const n = (v.nursingOrderNotes && v.nursingOrderNotes[ord]) ? v.nursingOrderNotes[ord] : '';
+            addEntry(ord, n);
+          }
+        }
+        if (v.nursingOrderNotes) {
+          for (const k of Object.keys(v.nursingOrderNotes)) {
+            if (!seenInVisit.has(k) && String(v.nursingOrderNotes[k] || '').trim()) {
+              addEntry(k, v.nursingOrderNotes[k]);
+            }
+          }
+        }
+      }
+      return Array.from(stats.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    }
+
+    function renderOrdersReport() {
+      const todayStr = getClinicWorkingDate();
+      let fromDate = document.getElementById('ordrep-from')?.value || todayStr;
+      let toDate = document.getElementById('ordrep-to')?.value || fromDate;
+      if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
+
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const list = computeOrdersReportData(fromDate, toDate);
+      const totalCount = list.reduce((s, r) => s + r.count, 0);
+
+      const rowsHtml = list.length ? list.map((r, idx) => {
+        const notesHtml = r.notes.length
+          ? r.notes.map(n => `<div class="leading-snug">• <span class="font-mono text-[10px] text-slate-500">${esc(formatDateDMY(n.date))}</span> <span class="font-semibold text-slate-700">${esc(n.patient)}</span> : ${esc(n.note)}</div>`).join('')
+          : '<span class="text-slate-400">-</span>';
+        return `
+          <tr class="border-b border-slate-200 text-xs align-top">
+            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1}</td>
+            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(r.name)}</td>
+            <td class="px-2.5 py-2 text-center whitespace-nowrap">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 font-extrabold">${r.count}</span>
+            </td>
+            <td class="px-2.5 py-2 text-[11px] text-slate-700 space-y-0.5">${notesHtml}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun ordre médical enregistré sur cette période</td></tr>`;
+
+      const rangeLabel = (fromDate === toDate) ? formatDateDMY(fromDate) : `Du ${formatDateDMY(fromDate)} au ${formatDateDMY(toDate)}`;
+      const area = document.getElementById('ordrep-print-area');
+      if (!area) return;
+      area.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-2.5">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase">Palestine Medical Group — Ordres Médicaux</h2>
+            <p class="text-[11px] font-semibold text-slate-600">Période : ${esc(rangeLabel)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 font-bold">Types d'ordres : ${list.length}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-800 font-extrabold">Total ordres : ${totalCount}</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700 text-[11px]">
+              <tr>
+                <th class="px-2.5 py-2 font-bold w-10">#</th>
+                <th class="px-2.5 py-2 font-bold w-56">Ordre médical</th>
+                <th class="px-2.5 py-2 font-bold text-center w-24">Nombre</th>
+                <th class="px-2.5 py-2 font-bold">Notes</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function exportOrdersReportCSV() {
+      const todayStr = getClinicWorkingDate();
+      let fromDate = document.getElementById('ordrep-from')?.value || todayStr;
+      let toDate = document.getElementById('ordrep-to')?.value || fromDate;
+      if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
+      const list = computeOrdersReportData(fromDate, toDate);
+      const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+      const lines = [['Ordre Medical', 'Repetitions', 'Notes'].map(esc).join(',')];
+      for (const r of list) {
+        const notesTxt = r.notes.length ? r.notes.map(n => `${formatDateDMY(n.date)} ${n.patient}: ${n.note}`).join(' | ') : '-';
+        lines.push([r.name, r.count, notesTxt].map(esc).join(','));
+      }
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ordres_medicaux_${fromDate}_${toDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function saveDeleteCode(e) {
