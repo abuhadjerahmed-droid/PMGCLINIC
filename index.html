@@ -359,9 +359,9 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <button type="button" onclick="openLiveDailySummaryModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
-            <i data-lucide="file-text" class="w-4 h-4"></i>
-            <span>Rapport du Jour</span>
+          <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Rapport Financier</span>
           </button>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -481,6 +481,10 @@
               <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
               <span class="font-bold text-sm text-slate-900">Panneau Direction Déverrouillé</span>
             </div>
+            <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+              <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+              <span>Rapport Financier</span>
+            </button>
             <div class="flex flex-wrap items-center gap-2">
               <form onsubmit="updateAdminPin(event)" class="flex items-center gap-1.5">
                 <input id="admin-new-pin" type="text" required autocomplete="off" data-lpignore="true" placeholder="Nouveau code PIN" class="w-36 px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50" />
@@ -1263,43 +1267,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Doctor Daily Financial Report (No Code Required) -->
-  <div id="modal-doctor-daily-report" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="font-bold text-lg text-slate-900">Rapport financier du jour</h3>
-          <p id="doc-rep-date-sub" class="text-xs text-slate-500"></p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeModal('modal-doctor-daily-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
-        </div>
-      </div>
-      <div class="overflow-y-auto flex-1 border border-slate-200 rounded-xl">
-        <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-600">
-            <tr>
-              <th class="px-4 py-2.5 font-semibold">Patient</th>
-              <th class="px-4 py-2.5 font-semibold">Montant payé</th>
-              <th class="px-4 py-2.5 font-semibold">Dette</th>
-              <th class="px-4 py-2.5 font-semibold">Total</th>
-            </tr>
-          </thead>
-          <tbody class="bg-slate-100 font-extrabold text-slate-900 border-y-2 border-slate-200">
-            <tr>
-              <td class="px-4 py-3">TOTAL GÉNÉRAL</td>
-              <td id="doc-rep-paid" class="px-4 py-3 text-emerald-700">0 DA</td>
-              <td id="doc-rep-debt" class="px-4 py-3 text-rose-600">0 DA</td>
-              <td id="doc-rep-total" class="px-4 py-3 text-slate-900">0 DA</td>
-            </tr>
-          </tbody>
-          <tbody id="doc-rep-tbody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Certificat Médical d'Arrêt de Travail / Scolaire -->
+    <!-- MODAL: Certificat Médical d'Arrêt de Travail / Scolaire -->
   <div id="modal-arret" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
       <div class="sticky top-0 z-10 bg-white flex items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
@@ -1476,30 +1444,28 @@
   </div>
 
   <!-- MODAL: Detailed Printable Financial Report -->
-  <!-- Live Daily Summary Modal (Consultations + Actes Rapides) -->
-  <div id="modal-live-daily-summary" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-6xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
+  <!-- Simple Financial Report Modal -->
+  <div id="modal-simple-fin-report" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 z-10 bg-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
         <div>
-          <h3 class="font-bold text-base sm:text-lg text-slate-900">Rapport Journalier — Consultations &amp; Actes Rapides</h3>
-          <p class="text-[11px] text-slate-500">Synchronisé en direct avec la base de données</p>
+          <h3 class="font-bold text-base sm:text-lg text-slate-900">Rapport Financier (Recettes)</h3>
+          <p class="text-[11px] text-slate-500">Revenus du jour et par période</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 text-xs">
-            <input id="live-summary-from" type="date" onchange="renderLiveDailySummaryContent()" class="px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="setSimpleFinToday()" class="px-3 py-1.5 font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition">Aujourd'hui</button>
+          <div class="flex items-center gap-1.5">
+            <input id="sfin-from" type="date" onchange="renderSimpleFinReport()" class="w-28 px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl text-center" />
             <span class="text-slate-400 font-bold">→</span>
-            <input id="live-summary-to" type="date" onchange="renderLiveDailySummaryContent()" class="px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+            <input id="sfin-to" type="date" onchange="renderSimpleFinReport()" class="w-28 px-2.5 py-1.5 font-semibold bg-slate-50 border border-slate-200 rounded-xl text-center" />
           </div>
-          <button type="button" onclick="exportLiveDailySummaryCSV()" class="px-3 py-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl transition flex items-center gap-1">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+          <button type="button" onclick="printDocument('sfin-print-area', 'Rapport Financier PMG')" class="px-3.5 py-1.5 font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer
           </button>
-          <button type="button" onclick="printDocument('live-summary-body', 'Rapport Journalier PMG')" class="px-4 py-1.5 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
-            <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
-          </button>
-          <button type="button" onclick="closeModal('modal-live-daily-summary')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-simple-fin-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
-      <div id="live-summary-body" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
+      <div id="sfin-print-area" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
     </div>
   </div>
 
@@ -1765,6 +1731,8 @@
     let fbSyncTimer = null;
     let fbLocalRev = 0;
     let fbLiveRev = 0;
+    let fbDeletedVisitIds = [];
+    let fbDeletedInvoiceIds = [];
     let fbLiveUnsubscribe = null;
     let fbLiveTimer = null;
     const fbClientId = 'c_' + Math.random().toString(36).slice(2, 10);
@@ -1785,7 +1753,9 @@
           date: todayStr,
           visits: todayVisits,
           invoices: todayInvoices,
-          recentPatients
+          recentPatients,
+          deletedVisitIds: fbDeletedVisitIds.slice(-50),
+          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
         });
       } catch (e) {
         console.warn('Live sync push error:', e);
@@ -1804,7 +1774,9 @@
         const recentPatients = (state.patients || []).slice(0, 25);
         await fsRestSet(cfg, 'live_today', {
           rev, writerId: fbClientId, date: todayStr,
-          visits: todayVisits, invoices: todayInvoices, recentPatients
+          visits: todayVisits, invoices: todayInvoices, recentPatients,
+          deletedVisitIds: fbDeletedVisitIds.slice(-50),
+          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
         });
       } catch (e) {}
     }
@@ -1840,30 +1812,41 @@
           if (addedPats.length) state.patients = [...addedPats, ...(state.patients || [])];
         }
 
-        const syncDate = d.date || getClinicWorkingDate();
+        const stageRank = { waiting_doctor: 1, at_doctor: 2, at_nursing: 3, checkout: 4, completed: 5 };
+        if (Array.isArray(d.deletedVisitIds) && d.deletedVisitIds.length) {
+          const delV = new Set(d.deletedVisitIds);
+          state.visits = (state.visits || []).filter(v => !delV.has(v.id));
+        }
+        if (Array.isArray(d.deletedInvoiceIds) && d.deletedInvoiceIds.length) {
+          const delI = new Set(d.deletedInvoiceIds);
+          state.invoices = (state.invoices || []).filter(i => !delI.has(i.id));
+        }
+
         if (Array.isArray(d.visits)) {
-          const incomingVisIds = new Set(d.visits.filter(rv => rv && rv.id).map(rv => rv.id));
-          // Remove visits of syncDate that were deleted on the sender device
-          state.visits = (state.visits || []).filter(v => getVisitWorkingDate(v) !== syncDate || incomingVisIds.has(v.id));
-          const visMap = new Map(state.visits.map(v => [v.id, v]));
+          const visMap = new Map((state.visits || []).map(v => [v.id, v]));
           let addedVis = [];
           for (const rv of d.visits) {
             if (rv && rv.id) {
               if (visMap.has(rv.id)) {
-                Object.assign(visMap.get(rv.id), rv);
+                const cur = visMap.get(rv.id);
+                const curStage = cur.stage;
+                const curRank = stageRank[curStage] || 0;
+                const newRank = stageRank[rv.stage] || 0;
+                const isExplicitOrderReset = rv.ordersResetAt && (!cur.ordersResetAt || rv.ordersResetAt > cur.ordersResetAt);
+                Object.assign(cur, rv);
+                if (!isExplicitOrderReset && curRank > newRank) {
+                  cur.stage = curStage;
+                }
               } else {
                 addedVis.push(rv);
               }
             }
           }
-          if (addedVis.length) state.visits = [...addedVis, ...state.visits];
+          if (addedVis.length) state.visits = [...addedVis, ...(state.visits || [])];
         }
 
         if (Array.isArray(d.invoices)) {
-          const incomingInvIds = new Set(d.invoices.filter(ri => ri && ri.id).map(ri => ri.id));
-          // Remove invoices of syncDate that were deleted on the sender device
-          state.invoices = (state.invoices || []).filter(i => i.date !== syncDate || incomingInvIds.has(i.id));
-          const invMap = new Map(state.invoices.map(i => [i.id, i]));
+          const invMap = new Map((state.invoices || []).map(i => [i.id, i]));
           let addedInv = [];
           for (const ri of d.invoices) {
             if (ri && ri.id) {
@@ -1874,7 +1857,7 @@
               }
             }
           }
-          if (addedInv.length) state.invoices = [...addedInv, ...state.invoices];
+          if (addedInv.length) state.invoices = [...addedInv, ...(state.invoices || [])];
         }
 
         deduplicateStateArrays(state);
@@ -2497,14 +2480,10 @@
     }
     function getVisitPaidAmount(v) {
       if (!v) return 0;
-      const inv = (state.invoices || []).find(i => i.visitId === v.id);
-      if (inv) return Number(inv.paidAmount ?? inv.amountPaid ?? inv.total ?? 0);
+      const inv = findInvoiceForVisit(v) || (state.invoices || []).find(i => i.visitNumber && v.visitNumber && i.visitNumber === v.visitNumber && i.patientId === v.patientId);
+      if (inv) return getInvoicePaid(inv);
       if (typeof v.paidAmount === 'number') return v.paidAmount;
-      const cFee = Number(v.consultFee || 0);
-      const nFee = Number(v.nursingFee || 0);
-      const oFee = Number(v.otherFee || 0);
-      const disc = Number(v.discount || 0);
-      return Math.max(0, cFee + nFee + oFee - disc);
+      return getVisitTotalFee(v);
     }
     function getPatientFullName(p) {
       return `${p.nom || ''} ${p.prenom || ''}`.trim();
@@ -2733,8 +2712,8 @@
       else if (currentView === 'patients') renderPatients();
       else if (currentView === 'admin') renderAdmin();
       try {
-        if (document.getElementById('modal-live-daily-summary')?.classList.contains('flex')) {
-          renderLiveDailySummaryContent();
+        if (document.getElementById('modal-simple-fin-report')?.classList.contains('flex')) {
+          renderSimpleFinReport();
         }
       } catch (e) {}
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
@@ -3154,7 +3133,7 @@
               <div class="flex flex-col items-start gap-1.5">
                 ${(inv && remaining === 0 && inv.status === 'Payée')
                   ? `<button type="button" disabled class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-400 bg-slate-100 px-3.5 py-2 rounded-xl cursor-not-allowed opacity-75" title="Facture déjà payée"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Payée</button>`
-                  : (v.stage !== 'checkout' && !(v.stage === 'completed' && remaining > 0))
+                  : (v.stage !== 'checkout' && !(v.stage === 'completed' && inv && remaining > 0))
                     ? `<button type="button" disabled class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-400 bg-slate-100 px-3.5 py-2 rounded-xl cursor-not-allowed opacity-60" title="En attente de fin des procédures"><i data-lucide="lock" class="w-4 h-4"></i> Payer</button>`
                     : `<button type="button" onclick="openReceptionPayment('${v.id}')" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 px-4 py-2 rounded-xl shadow-sm transition" title="Paiement / Crédit"><i data-lucide="wallet" class="w-4 h-4"></i> ${inv && remaining > 0 ? 'Régler reste' : 'Payer'}</button>`}
                 <div class="flex items-center gap-1.5">
@@ -3212,42 +3191,6 @@
       const otherFee = Number(v.otherFee || 0);
       const discount = Number(v.discount || 0);
       return Math.max(0, consultFee + nursingFee + otherFee - discount);
-    }
-
-    function openDoctorDailyReportModal() {
-      const todayStr = getClinicWorkingDate();
-      document.getElementById('doc-rep-date-sub').textContent = `Journée clinique du ${formatDateDMY(todayStr)} (04:00 → 04:00)`;
-      const invs = state.invoices.filter(i => i.date === todayStr);
-      const paid = invs.reduce((s, i) => s + getInvoicePaid(i), 0);
-      const debt = invs.reduce((s, i) => s + getInvoiceRemaining(i), 0);
-      const billed = invs.reduce((s, i) => s + Number(i.amount || 0), 0);
-
-      document.getElementById('doc-rep-paid').textContent = formatDA(paid);
-      document.getElementById('doc-rep-debt').textContent = formatDA(debt);
-      document.getElementById('doc-rep-total').textContent = formatDA(billed);
-
-      const tbody = document.getElementById('doc-rep-tbody');
-      tbody.innerHTML = invs.length ? invs.map(inv => {
-        const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const label = p ? formatPatientWithIns(p) : (inv.patientName || "Acte rapide");
-        const pPaid = getInvoicePaid(inv);
-        const pDebt = getInvoiceRemaining(inv);
-        return `
-          <tr class="hover:bg-slate-50/70">
-            <td class="px-4 py-2.5 font-semibold text-slate-900">
-              <div class="flex items-center gap-1.5">
-                ${(inv.visitNumber === 'RAPIDE' && currentRole === 'admin') ? `<button type="button" onclick="openDeleteQuickInvModal('${inv.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded" title="Supprimer l'acte rapide"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-                <span>${label}</span>
-              </div>
-            </td>
-            <td class="px-4 py-2.5 font-bold text-emerald-700">${formatDA(pPaid)}</td>
-            <td class="px-4 py-2.5 font-bold ${pDebt > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatDA(pDebt)}</td>
-            <td class="px-4 py-2.5 font-bold text-slate-900">${formatDA(inv.amount)}</td>
-          </tr>
-        `;
-      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Aucune opération aujourd'hui</td></tr>`;
-
-      openModal('modal-doctor-daily-report');
     }
 
     function clearDoctorSearch() {
@@ -3736,215 +3679,94 @@
       });
     }
 
-    function escHtmlSafe(s) {
-      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function openLiveDailySummaryModal() {
+    function openSimpleFinReportModal() {
       const todayStr = getClinicWorkingDate();
-      const fromEl = document.getElementById('live-summary-from');
-      const toEl = document.getElementById('live-summary-to');
+      const fromEl = document.getElementById('sfin-from');
+      const toEl = document.getElementById('sfin-to');
       if (fromEl) fromEl.value = todayStr;
       if (toEl) toEl.value = todayStr;
-      renderLiveDailySummaryContent();
-      openModal('modal-live-daily-summary');
+      renderSimpleFinReport();
+      openModal('modal-simple-fin-report');
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
-    function getLiveDailySummaryRows(fromDate, toDate) {
-      const invByVisitId = new Map();
-      const invByKey = new Map();
-      const invByPatVis = new Map();
-      const invByPatDate = new Map();
-
-      for (const inv of (state.invoices || [])) {
-        if (!inv) continue;
-        if (inv.visitNumber === 'RAPIDE') continue;
-        if (inv.visitId && !invByVisitId.has(inv.visitId)) invByVisitId.set(inv.visitId, inv);
-        if (inv.visitNumber != null && inv.patientId && inv.date) {
-          const k = `${inv.date}|${inv.patientId}|${String(inv.visitNumber)}`;
-          if (!invByKey.has(k)) invByKey.set(k, inv);
-        }
-        if (inv.visitNumber != null && inv.patientId) {
-          const pk = `${inv.patientId}|${String(inv.visitNumber)}`;
-          if (!invByPatVis.has(pk)) invByPatVis.set(pk, inv);
-        }
-        if (inv.patientId && inv.date) {
-          const pdk = `${inv.date}|${inv.patientId}`;
-          if (!invByPatDate.has(pdk)) invByPatDate.set(pdk, inv);
-        }
-      }
-
-      const matchedInvIds = new Set();
-      const rows = [];
-      for (const v of (state.visits || [])) {
-        if (!v) continue;
-        const vDate = getVisitWorkingDate(v);
-        if (!vDate || vDate < fromDate || vDate > toDate) continue;
-
-        const p = v.patientId ? getPatient(v.patientId) : null;
-        const inv = invByVisitId.get(v.id)
-          || invByKey.get(`${vDate}|${v.patientId}|${String(v.visitNumber)}`)
-          || invByPatVis.get(`${v.patientId}|${String(v.visitNumber)}`)
-          || invByPatDate.get(`${vDate}|${v.patientId}`)
-          || null;
-        if (inv && inv.id) matchedInvIds.add(inv.id);
-
-        const total = inv ? Number(inv.amount || 0) : getVisitTotalFee(v);
-        const paid = inv ? getInvoicePaid(inv) : 0;
-        const debt = inv ? getInvoiceRemaining(inv) : 0;
-
-        const orders = [];
-        const seen = new Set();
-        if (Array.isArray(v.nursingOrders)) {
-          v.nursingOrders.forEach(o => {
-            seen.add(o);
-            const note = (v.nursingOrderNotes && v.nursingOrderNotes[o]) ? String(v.nursingOrderNotes[o]).trim() : '';
-            orders.push(note ? `${o} : ${note}` : o);
-          });
-        }
-        if (v.nursingOrderNotes) {
-          Object.keys(v.nursingOrderNotes).forEach(k => {
-            const val = String(v.nursingOrderNotes[k] || '').trim();
-            if (!seen.has(k) && val) orders.push(`${k} : ${val}`);
-          });
-        }
-        if (v.nursingNote && String(v.nursingNote).trim()) {
-          orders.push(`Note : ${String(v.nursingNote).trim()}`);
-        }
-
-        rows.push({
-          type: 'visit',
-          date: vDate,
-          pName: p ? getPatientFullName(p) : 'Patient',
-          insBadge: (p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : '',
-          ageStr: p ? calcAge(p.dob) : '-',
-          orders,
-          paid,
-          debt,
-          total,
-          invoiced: !!inv
-        });
-      }
-
-      // Include ALL quick acts (RAPIDE) and any other invoices in [fromDate, toDate] not already linked to a visit above
-      for (const inv of (state.invoices || [])) {
-        if (!inv) continue;
-        if (inv.id && matchedInvIds.has(inv.id)) continue;
-        const iDate = inv.date || '';
-        if (!iDate || iDate < fromDate || iDate > toDate) continue;
-        const p = inv.patientId ? getPatient(inv.patientId) : null;
-        const isQuick = (inv.visitNumber === 'RAPIDE');
-        rows.push({
-          type: isQuick ? 'quick' : 'invoice',
-          date: iDate,
-          pName: p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide'),
-          insBadge: isQuick ? ' (Acte rapide)' : ((p && p.insurance && p.insurance !== 'Aucune') ? ` (${p.insurance})` : ''),
-          ageStr: p ? calcAge(p.dob) : '-',
-          orders: [inv.service || (isQuick ? 'Acte rapide' : 'Consultation')],
-          paid: getInvoicePaid(inv),
-          debt: getInvoiceRemaining(inv),
-          total: Number(inv.amount || 0),
-          invoiced: true
-        });
-      }
-
-      return rows;
+    function setSimpleFinToday() {
+      const todayStr = getClinicWorkingDate();
+      const fromEl = document.getElementById('sfin-from');
+      const toEl = document.getElementById('sfin-to');
+      if (fromEl) fromEl.value = todayStr;
+      if (toEl) toEl.value = todayStr;
+      renderSimpleFinReport();
     }
 
-    function renderLiveDailySummaryContent() {
+    function renderSimpleFinReport() {
       const todayStr = getClinicWorkingDate();
-      let fromDate = document.getElementById('live-summary-from')?.value || todayStr;
-      let toDate = document.getElementById('live-summary-to')?.value || fromDate;
+      let fromDate = document.getElementById('sfin-from')?.value || todayStr;
+      let toDate = document.getElementById('sfin-to')?.value || fromDate;
       if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
-      const rangeLabel = (fromDate === toDate) ? formatDateDMY(fromDate) : `Du ${formatDateDMY(fromDate)} au ${formatDateDMY(toDate)}`;
-      const rows = getLiveDailySummaryRows(fromDate, toDate);
 
-      let totalPaid = 0, totalDebt = 0, totalBilled = 0;
-      for (const r of rows) {
-        totalPaid += r.paid;
-        totalDebt += r.debt;
-        totalBilled += r.total;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const invs = state.invoices || [];
+
+      let todayPaid = 0;
+      let rangePaid = 0;
+      const rangeInvs = [];
+
+      for (let i = 0; i < invs.length; i++) {
+        const inv = invs[i];
+        if (!inv || !inv.date) continue;
+        const pAmt = getInvoicePaid(inv);
+        if (inv.date === todayStr) todayPaid += pAmt;
+        if (inv.date >= fromDate && inv.date <= toDate) {
+          rangePaid += pAmt;
+          rangeInvs.push({ inv, pAmt });
+        }
       }
-      const totalExpenses = (state.expenses || []).reduce((s, ex) => {
-        return (ex && ex.date >= fromDate && ex.date <= toDate) ? s + Number(ex.amount || 0) : s;
-      }, 0);
 
-      const rowsHtml = rows.length ? rows.map((r, idx) => {
-        const shortDate = formatDateDMY(r.date);
-        const ordersHtml = r.orders.length
-          ? r.orders.map(o => `<div class="leading-tight">• ${escHtmlSafe(o)}</div>`).join('')
-          : '<span class="text-slate-400">-</span>';
-
+      const cap = 1500;
+      const shown = rangeInvs.slice(0, cap);
+      const rowsHtml = shown.length ? shown.map(({ inv, pAmt }, idx) => {
+        const p = inv.patientId ? getPatient(inv.patientId) : null;
+        const pName = p ? getPatientFullName(p) : (inv.patientName || 'Acte rapide');
+        const ageStr = p ? calcAge(p.dob) : '-';
         return `
-          <tr class="border-b border-slate-200 text-[10px] align-top leading-snug">
-            <td class="px-1.5 py-1.5 font-mono text-slate-500 whitespace-nowrap">${idx + 1}<br><span class="text-[9px]">${escHtmlSafe(shortDate)}</span></td>
-            <td class="px-1.5 py-1.5">
-              <div class="font-bold text-slate-900 max-w-[150px] truncate" title="${escHtmlSafe(r.pName + r.insBadge)}">${escHtmlSafe(r.pName)}<span class="text-sky-700 font-semibold text-[9px]">${escHtmlSafe(r.insBadge)}</span></div>
-              <div class="text-[9px] text-slate-500 font-semibold mt-0.5">${escHtmlSafe(r.ageStr)}</div>
-            </td>
-            <td class="px-1.5 py-1.5 text-slate-800 space-y-0.5">${ordersHtml}</td>
-            <td class="px-1.5 py-1.5 text-right whitespace-nowrap">
-              <div class="font-extrabold text-emerald-700">${formatDA(r.paid)}</div>
-              ${r.debt > 0 ? `<div class="text-[9px] font-bold text-rose-600">Dette: ${formatDA(r.debt)}</div>` : ''}
-              <div class="text-[9px] text-slate-400">Tot: ${formatDA(r.total)}</div>
-            </td>
+          <tr class="border-b border-slate-200 text-xs">
+            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(inv.date))}</td>
+            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}</td>
+            <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
+            <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucune consultation ou acte rapide (${escHtmlSafe(rangeLabel)})</td></tr>`;
+      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun paiement enregistré sur cette période</td></tr>`;
 
-      const bodyEl = document.getElementById('live-summary-body');
-      if (!bodyEl) return;
-      bodyEl.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-2">
+      const rangeLabel = (fromDate === toDate) ? formatDateDMY(fromDate) : `Du ${formatDateDMY(fromDate)} au ${formatDateDMY(toDate)}`;
+      const area = document.getElementById('sfin-print-area');
+      if (!area) return;
+      area.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-2.5">
           <div>
-            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Palestine Medical Group — PMG Clinic</h2>
-            <p class="text-[11px] font-semibold text-slate-600">Consultations &amp; Actes Rapides — ${escHtmlSafe(rangeLabel)} (${rows.length})</p>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase">Palestine Medical Group — PMG Clinic</h2>
+            <p class="text-[11px] font-semibold text-slate-600">Période : ${esc(rangeLabel)} (${rangeInvs.length} opération(s))</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-[10px]">
-            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Encaissé: ${formatDA(totalPaid)}</span>
-            <span class="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-800 font-bold">Dettes: ${formatDA(totalDebt)}</span>
-            <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold">Dépenses: ${formatDA(totalExpenses)}</span>
-            <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold">Total: ${formatDA(totalBilled)}</span>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-bold">Recettes du jour : ${formatDA(todayPaid)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold">Total période : ${formatDA(rangePaid)}</span>
           </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse border border-slate-200">
-            <thead class="bg-slate-100 text-slate-700 text-[9.5px]">
+            <thead class="bg-slate-100 text-slate-700 text-[11px]">
               <tr>
-                <th class="px-1.5 py-1.5 text-left font-bold w-14">Date</th>
-                <th class="px-1.5 py-1.5 text-left font-bold w-40">Patient</th>
-                <th class="px-1.5 py-1.5 text-left font-bold">Ordres médicaux &amp; Notes</th>
-                <th class="px-1.5 py-1.5 text-right font-bold w-24">Montants</th>
+                <th class="px-2.5 py-2 font-bold">Date visite</th>
+                <th class="px-2.5 py-2 font-bold">Patient</th>
+                <th class="px-2.5 py-2 font-bold">Âge</th>
+                <th class="px-2.5 py-2 font-bold text-right">Montant payé</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
         </div>
       `;
-    }
-
-    function exportLiveDailySummaryCSV() {
-      const todayStr = getClinicWorkingDate();
-      let fromDate = document.getElementById('live-summary-from')?.value || todayStr;
-      let toDate = document.getElementById('live-summary-to')?.value || fromDate;
-      if (toDate < fromDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
-      const rows = getLiveDailySummaryRows(fromDate, toDate);
-      const esc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-      const lines = [['Date', 'Patient', 'Age', 'Ordres medicaux & Notes', 'Paye', 'Dette', 'Total'].map(esc).join(',')];
-      for (const r of rows) {
-        const shortDate = formatDateDMY(r.date);
-        lines.push([shortDate, r.pName + r.insBadge, r.ageStr, r.orders.join(' | ') || '-', r.paid, r.debt, r.total].map(esc).join(','));
-      }
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rapport_journalier_${fromDate}_${toDate}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function saveDeleteCode(e) {
@@ -3983,28 +3805,40 @@
         return;
       }
       if (deleteModalTargetType === 'quick_inv') {
+        fbDeletedInvoiceIds.push(targetId);
         state.invoices = state.invoices.filter(i => i.id !== targetId);
-        addAudit('Direction', `Suppression acte rapide ${targetId}`);
+        state.auditLog = (state.auditLog || []).filter(a => !String(a.action || '').includes(targetId));
         saveState();
+        if (fbDb) pushAllStateToFirebase(false, true);
         closeModal('modal-delete-consult');
         renderAll();
-        if (document.getElementById('modal-doctor-daily-report').classList.contains('flex')) {
-          openDoctorDailyReportModal();
-        }
-        showToast('Acte rapide supprimé');
+        showToast('Acte rapide supprimé définitivement');
       } else {
         const target = state.visits.find(v => v.id === targetId);
         const linkedInv = target ? findInvoiceForVisit(target) : null;
+        const targetDate = target ? getVisitWorkingDate(target) : '';
+        fbDeletedVisitIds.push(targetId);
+        (state.invoices || []).forEach(i => {
+          if (i.visitId === targetId || (linkedInv && i.id === linkedInv.id) || (target && target.visitNumber && i.visitNumber === target.visitNumber && i.patientId === target.patientId && i.date === targetDate)) {
+            if (i.id) fbDeletedInvoiceIds.push(i.id);
+          }
+        });
         state.visits = state.visits.filter(v => v.id !== targetId);
-        state.invoices = state.invoices.filter(i => i.visitId !== targetId && (!linkedInv || i.id !== linkedInv.id));
-        if (target) addAudit('Médecin', `Suppression consultation #${target.visitNumber} (facture & dossier mis à jour)`);
+        state.invoices = state.invoices.filter(i => {
+          if (i.visitId === targetId) return false;
+          if (linkedInv && i.id === linkedInv.id) return false;
+          if (target && target.visitNumber && i.visitNumber === target.visitNumber && i.patientId === target.patientId && i.date === targetDate) return false;
+          return true;
+        });
+        if (target && target.visitNumber) {
+          const vTag = `#${target.visitNumber}`;
+          state.auditLog = (state.auditLog || []).filter(a => !String(a.action || '').includes(vTag));
+        }
         saveState();
+        if (fbDb) pushAllStateToFirebase(false, true);
         closeModal('modal-delete-consult');
         renderAll();
-        if (document.getElementById('modal-doctor-daily-report')?.classList.contains('flex')) {
-          openDoctorDailyReportModal();
-        }
-        showToast('Consultation et facture associée supprimées');
+        showToast('Consultation supprimée définitivement sans laisser de trace');
       }
     }
 
@@ -4165,7 +3999,9 @@
       const d = getDoctor(v.doctorId);
 
       v.diagnosis = document.getElementById('consult-diagnosis').value.trim();
-      v.consultFee = Math.max(0, Number(document.getElementById('consult-fee').value || 0));
+      const rawConsultFee = document.getElementById('consult-fee').value;
+      const pForFee = getPatient(v.patientId);
+      v.consultFee = (rawConsultFee !== '' && rawConsultFee !== null) ? Math.max(0, Number(rawConsultFee)) : (isPatientInsured(pForFee) ? 0 : 1000);
       v.otherFee = Math.max(0, Number(document.getElementById('consult-other-fee').value || 0));
       v.discount = Math.max(0, Number(document.getElementById('consult-discount').value || 0));
       v.nursingNote = document.getElementById('consult-nurse-note').value.trim();
@@ -4229,6 +4065,7 @@
           if (!v.timeline) v.timeline = {};
           if (orders.length > 0) {
             v.stage = 'at_nursing';
+            v.ordersResetAt = Date.now();
             v.timeline.waitingNursing = nowTime();
             addAudit(d.name, `Ordres de soins modifiés pour Visite #${v.visitNumber} → Salle de soins`);
             showToast('Anciens ordres annulés — Nouveaux ordres envoyés aux soins');

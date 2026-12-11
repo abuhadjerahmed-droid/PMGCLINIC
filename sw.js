@@ -1,5 +1,5 @@
-// v2026-12-10-dmy-date-inputs
-const CACHE_NAME = 'pmg-clinic-2026-12-10-v3';
+// v2026-12-11-simple-fin-report
+const CACHE_NAME = 'pmg-clinic-2026-12-11-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
