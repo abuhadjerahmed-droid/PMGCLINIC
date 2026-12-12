@@ -1,5 +1,5 @@
-// v2026-12-11-patient-record-details
-const CACHE_NAME = 'pmg-clinic-2026-12-11-v9';
+// v2026-12-12-nursing-oldest-first
+const CACHE_NAME = 'pmg-clinic-2026-12-12-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

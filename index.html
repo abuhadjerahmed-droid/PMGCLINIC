@@ -4246,6 +4246,7 @@
       if (wasPendingConsult) {
         if (orders.length > 0) {
           v.stage = 'at_nursing';
+          v.nursingSentAt = Date.now();
           v.timeline.waitingNursing = nowTime();
           addAudit(d.name, `Ordonnance & ordres de soins envoyés pour Visite #${v.visitNumber}`);
           showToast('Patient transféré en Salle de soins');
@@ -4262,6 +4263,7 @@
           if (orders.length > 0) {
             v.stage = 'at_nursing';
             v.ordersResetAt = Date.now();
+            if (!v.nursingSentAt) v.nursingSentAt = v.ordersResetAt;
             v.timeline.waitingNursing = nowTime();
             addAudit(d.name, `Ordres de soins modifiés pour Visite #${v.visitNumber} → Salle de soins`);
             showToast('Anciens ordres annulés — Nouveaux ordres envoyés aux soins');
@@ -4297,9 +4299,23 @@
       }
     }
 
+    function getVisitSortMs(v) {
+      if (v && typeof v.nursingSentAt === 'number' && v.nursingSentAt > 0) return v.nursingSentAt;
+      const m = String(v?.id || '').match(/(\d{12,})/);
+      if (m) return Number(m[1]);
+      return 0;
+    }
+
     function renderNursing() {
       const grid = document.getElementById('nursing-grid');
-      const list = getTodayVisits().filter(v => v.stage === 'at_nursing');
+      const list = getTodayVisits()
+        .filter(v => v.stage === 'at_nursing')
+        .sort((a, b) => {
+          const tA = getVisitSortMs(a);
+          const tB = getVisitSortMs(b);
+          if (tA !== tB) return tA - tB;
+          return Number(a.visitNumber || 0) - Number(b.visitNumber || 0);
+        });
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400">Aucun patient en attente de soins</div>`;
         return;
