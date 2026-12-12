@@ -1,5 +1,5 @@
-// v2026-12-12-nursing-oldest-first
-const CACHE_NAME = 'pmg-clinic-2026-12-12-v1';
+// v2026-12-12-official-logo-everywhere
+const CACHE_NAME = 'pmg-clinic-2026-12-12-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
