@@ -1,5 +1,5 @@
-// v2026-12-12-sex-masculin-feminin-watermark
-const CACHE_NAME = 'pmg-clinic-2026-12-12-v3';
+// v2026-12-12-fix-attente-paiement-after-pay
+const CACHE_NAME = 'pmg-clinic-2026-12-12-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
