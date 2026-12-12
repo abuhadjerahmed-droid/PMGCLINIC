@@ -4344,7 +4344,7 @@
       saveState();
       closeModal('modal-consult');
       renderAll();
-      if (pObj && pObj.insurance === 'NAFTAL' && (wasPendingConsult || v.naftalBons === undefined)) {
+      if (pObj && pObj.insurance === 'NAFTAL') {
         openNaftalBonsModal(v.id);
       }
     }

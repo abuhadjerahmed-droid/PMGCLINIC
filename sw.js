@@ -1,5 +1,5 @@
-// v2026-12-12-rx-page2-header-footer-watermark-only
-const CACHE_NAME = 'pmg-clinic-2026-12-12-v6';
+// v2026-12-12-naftal-bons-always-on-save
+const CACHE_NAME = 'pmg-clinic-2026-12-12-v7';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
