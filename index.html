@@ -4905,13 +4905,22 @@
       const formattedDate = rawDate ? rawDate.split('-').reverse().join('/') : '-';
       const rxCode = activeCustomRxList ? activeCustomRxCode : `RX202600${(v && v.visitNumber) || '0001'}`;
 
-      document.getElementById('prescription-preview-body').innerHTML = `
-        <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto min-h-[196mm] text-slate-900" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+      const pages = [];
+      for (let i = 0; i < Math.max(1, rxList.length); i += 10) {
+        pages.push(rxList.slice(i, i + 10));
+      }
+
+      document.getElementById('prescription-preview-body').innerHTML = pages.map((pageMeds, pageIdx) => {
+        const isFirst = pageIdx === 0;
+        const isLast = pageIdx === pages.length - 1;
+        const pageLabel = pages.length > 1 ? `${rxCode} • Page ${pageIdx + 1}/${pages.length}` : rxCode;
+        return `
+        <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto min-h-[196mm] text-slate-900 ${!isLast ? 'mb-6 print:mb-0' : ''}" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;${!isLast ? 'page-break-after:always;break-after:page;' : ''}">
           <div class="p-4 space-y-2.5">
             <!-- Top Brand Header (Official PDF Design) -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center"><img src="${PMG_LOGO_URL}" alt="PMG Clinic — Palestine Medical Group" class="h-12 w-auto object-contain" /></div>
-              <span class="font-mono text-[10.5px] font-extrabold text-[#2e7d32]">${rxCode}</span>
+              <span class="font-mono text-[10.5px] font-extrabold text-[#2e7d32]">${pageLabel}</span>
             </div>
 
             <!-- Green Specialties Bar -->
@@ -4922,6 +4931,7 @@
               <span>Urgences médicales</span>
             </div>
 
+            ${isFirst ? `
             <!-- Doctors Cards -->
             <div class="grid grid-cols-2 gap-2.5">
               <div class="border border-slate-300 rounded-xl px-3 py-2 text-[10px]">
@@ -4952,15 +4962,15 @@
             <!-- Centered ORDONNANCE Badge -->
             <div class="flex justify-center pt-0.5 pb-1">
               <span class="bg-[#52b355] text-white text-[10px] font-extrabold px-6 py-1 rounded-full tracking-wider uppercase">ORDONNANCE</span>
-            </div>
+            </div>` : ''}
 
             <!-- Medications List (Fits 10 meds on A5) with Official Centered Watermark -->
-            <div class="relative min-h-[108mm] py-1">
+            <div class="relative ${isFirst ? 'min-h-[108mm]' : 'min-h-[145mm] pt-2'} py-1">
               <div class="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.14]">
                 <img src="${PMG_LOGO_URL}" alt="" class="w-64 max-w-[75%] h-auto object-contain" />
               </div>
               <div class="relative z-10 space-y-2 text-[10.5px]">
-                ${rxList.map(rx => `
+                ${pageMeds.map(rx => `
                   <div class="flex items-start justify-between gap-3 leading-tight">
                     <div>
                       <p class="font-extrabold text-slate-900 text-[11px]">- ${rx.name}</p>
@@ -4979,7 +4989,8 @@
             <span>ADRESSE: CITE FELFLOUL TAHER N° 13</span>
           </div>
         </div>
-      `;
+        `;
+      }).join('');
     }
 
     function openReceptionPayment(visitId) {
