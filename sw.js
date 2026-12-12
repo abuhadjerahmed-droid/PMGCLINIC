@@ -1,5 +1,5 @@
-// v2026-12-12-official-logo-everywhere
-const CACHE_NAME = 'pmg-clinic-2026-12-12-v2';
+// v2026-12-12-sex-masculin-feminin-watermark
+const CACHE_NAME = 'pmg-clinic-2026-12-12-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
