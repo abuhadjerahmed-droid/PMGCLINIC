@@ -1,5 +1,5 @@
-// v2026-12-12-naftal-bons-always-on-save
-const CACHE_NAME = 'pmg-clinic-2026-12-12-v7';
+// v2026-12-13-fin-report-remaining-debt
+const CACHE_NAME = 'pmg-clinic-2026-12-13-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

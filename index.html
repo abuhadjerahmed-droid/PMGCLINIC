@@ -3799,6 +3799,7 @@
 
       let todayPaid = 0;
       let rangePaid = 0;
+      let rangeDebt = 0;
       let quickPaid = 0;
       let quickCount = 0;
       const rangeInvs = [];
@@ -3808,30 +3809,33 @@
         if (!inv || !inv.date) continue;
         const isQuick = (inv.visitNumber === 'RAPIDE');
         const pAmt = isQuick ? Number(inv.paidAmount ?? inv.amount ?? 0) : getInvoicePaid(inv);
+        const remAmt = isQuick ? Math.max(0, Number(inv.amount || 0) - pAmt) : getInvoiceRemaining(inv);
         if (inv.date === todayStr) todayPaid += pAmt;
         if (inv.date >= fromDate && inv.date <= toDate) {
           rangePaid += pAmt;
+          rangeDebt += remAmt;
           if (isQuick) {
             quickPaid += pAmt;
             quickCount += 1;
           }
-          rangeInvs.push({ inv, pAmt, isQuick });
+          rangeInvs.push({ inv, pAmt, remAmt, isQuick });
         }
       }
 
       const cap = 1500;
       const shown = rangeInvs.slice(0, cap);
-      const rowsHtml = shown.length ? shown.map(({ inv, pAmt, isQuick }, idx) => {
+      const rowsHtml = shown.length ? shown.map(({ inv, pAmt, remAmt, isQuick }, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
         const badge = isQuick ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>' : '';
+        const debtBadge = remAmt > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 border border-rose-200 text-rose-700">Reste : ${formatDA(remAmt)}</span>` : '';
         return `
           <tr class="border-b border-slate-200 text-xs">
             <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(inv.date))}</td>
             <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${badge}</td>
             <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
-            <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}</td>
+            <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
           </tr>
         `;
       }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun paiement enregistré sur cette période</td></tr>`;
@@ -3851,6 +3855,7 @@
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold">Actes rapides (${quickCount}) : ${formatDA(quickPaid)}</span>
             <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-bold">Recettes du jour : ${formatDA(todayPaid)}</span>
+            ${rangeDebt > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold">Dettes période : ${formatDA(rangeDebt)}</span>` : ''}
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold">Total période : ${formatDA(rangePaid)}</span>
           </div>
         </div>
