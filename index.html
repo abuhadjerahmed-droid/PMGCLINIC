@@ -4698,6 +4698,17 @@
       }
     }
 
+    function getPatientAgeYears(dob) {
+      if (!dob) return null;
+      const d = new Date(dob);
+      if (isNaN(d.getTime())) return null;
+      const today = new Date();
+      let age = today.getFullYear() - d.getFullYear();
+      const m = today.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
+      return age >= 0 ? age : null;
+    }
+
     function normMergeText(s) {
       return String(s || '')
         .normalize('NFD')
@@ -4765,6 +4776,10 @@
 
             const A = normList[i1], B = normList[i2];
             if (!A.full || !B.full) continue;
+            if (formatSex(A.p.sex) !== formatSex(B.p.sex)) continue;
+            const ageA = getPatientAgeYears(A.p.dob);
+            const ageB = getPatientAgeYears(B.p.dob);
+            if (ageA === null || ageB === null || Math.abs(ageA - ageB) > 1) continue;
             let score = 0;
             if (A.sortedTokens === B.sortedTokens) {
               score = 100;
@@ -4909,9 +4924,21 @@
 
       const banner = document.getElementById('merge-summary-banner');
       const btn = document.getElementById('btn-execute-merge');
+      const ageP = p ? getPatientAgeYears(p.dob) : null;
+      const ageS = s ? getPatientAgeYears(s.dob) : null;
+      const diffSex = (p && s && formatSex(p.sex) !== formatSex(s.sex));
+      const diffAge = (p && s && ageP !== null && ageS !== null && Math.abs(ageP - ageS) > 1);
       if (p && s && p.id === s.id) {
         banner.classList.remove('hidden');
         banner.innerHTML = `<span class="text-rose-700 font-bold">Impossible : vous avez sélectionné le même dossier des deux côtés.</span>`;
+        btn.disabled = true;
+      } else if (diffSex) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span class="text-rose-700 font-bold">Fusion impossible : les deux dossiers doivent être du même sexe (${formatSex(p.sex)} vs ${formatSex(s.sex)}).</span>`;
+        btn.disabled = true;
+      } else if (diffAge) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span class="text-rose-700 font-bold">Fusion impossible : l'écart d'âge dépasse 1 an (${ageP} ans vs ${ageS} ans).</span>`;
         btn.disabled = true;
       } else if (p && s) {
         const sVisits = (state.visits || []).filter(v => v.patientId === s.id).length;
@@ -4932,6 +4959,16 @@
       const primary = state.patients.find(x => x.id === pId);
       const secondary = state.patients.find(x => x.id === sId);
       if (!primary || !secondary) return;
+      if (formatSex(primary.sex) !== formatSex(secondary.sex)) {
+        showToast('Fusion impossible : sexe différent');
+        return;
+      }
+      const ageP = getPatientAgeYears(primary.dob);
+      const ageS = getPatientAgeYears(secondary.dob);
+      if (ageP !== null && ageS !== null && Math.abs(ageP - ageS) > 1) {
+        showToast("Fusion impossible : l'écart d'âge dépasse 1 an");
+        return;
+      }
 
       let movedVisits = 0;
       for (const v of (state.visits || [])) {

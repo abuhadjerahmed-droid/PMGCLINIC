@@ -1,5 +1,5 @@
-// v2026-12-16-merge-duplicate-patients
-const CACHE_NAME = 'pmg-clinic-2026-12-16-v2';
+// v2026-12-16-merge-sex-and-age-guard
+const CACHE_NAME = 'pmg-clinic-2026-12-16-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
