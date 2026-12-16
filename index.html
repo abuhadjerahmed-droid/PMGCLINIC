@@ -2713,8 +2713,14 @@
       showToast('Profil actif modifié');
     }
 
-    function switchView(viewName) {
+    function switchView(viewName, fromPopState = false) {
+      const prevView = currentView;
       currentView = viewName;
+      if (!fromPopState && viewName && viewName !== prevView) {
+        try {
+          history.pushState({ pmgView: viewName }, '', `#view=${encodeURIComponent(viewName)}`);
+        } catch (e) {}
+      }
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById(`view-${viewName}`);
       if (target) target.classList.remove('hidden');
@@ -5537,9 +5543,18 @@
       showToast('Dépense enregistrée');
     }
 
-    function openModal(id) {
+    function openModal(id, fromPopState = false) {
       const el = document.getElementById(id);
-      if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+      if (el) {
+        const wasHidden = el.classList.contains('hidden');
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (wasHidden && !fromPopState) {
+          try {
+            history.pushState({ pmgView: currentView, pmgModal: id }, '', `#modal=${encodeURIComponent(id)}`);
+          } catch (e) {}
+        }
+      }
       lucide.createIcons();
     }
     function closeModal(id) {
@@ -5824,7 +5839,11 @@
       const hideSidebar = user.role === 'reception' || user.role === 'nurse' || user.role === 'doctor';
       document.getElementById('sidebar').classList.toggle('lg:hidden', hideSidebar);
       document.getElementById('login-screen').classList.add('hidden');
-      switchView(perm.defaultView);
+      try {
+        history.replaceState({ pmgView: perm.defaultView, pmgBase: true }, '', `#view=${encodeURIComponent(perm.defaultView)}`);
+        history.pushState({ pmgView: perm.defaultView, pmgBase: true }, '', `#view=${encodeURIComponent(perm.defaultView)}`);
+      } catch (e) {}
+      switchView(perm.defaultView, true);
     }
 
     function logoutUser() {
@@ -6274,6 +6293,34 @@
         }
       } catch (e) {}
     });
+
+    if (!window._pmgPopStateBound) {
+      window._pmgPopStateBound = true;
+      window.addEventListener('popstate', (ev) => {
+        // 1. Close topmost open modal if any
+        const openModals = Array.from(document.querySelectorAll('.fixed.flex[id^="modal-"]'));
+        if (openModals.length > 0) {
+          const topModal = openModals[openModals.length - 1];
+          closeModal(topModal.id);
+          return;
+        }
+        // 2. Navigate to previous view if different
+        const st = ev.state;
+        if (st && st.pmgView && st.pmgView !== currentView) {
+          switchView(st.pmgView, true);
+          return;
+        }
+        // 3. Skip stale closed-modal history entries until a different view or base
+        if (st && st.pmgView === currentView && !st.pmgBase) {
+          try { history.back(); } catch (e) {}
+          return;
+        }
+        // 4. At base state: keep user inside the app instead of exiting
+        try {
+          history.pushState({ pmgView: currentView, pmgBase: true }, '', `#view=${encodeURIComponent(currentView)}`);
+        } catch (e) {}
+      });
+    }
 
     if (!window._pmgBeforeUnloadBound) {
       window._pmgBeforeUnloadBound = true;
