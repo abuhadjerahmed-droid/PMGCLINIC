@@ -1,5 +1,5 @@
-// v2026-12-13-fin-report-remaining-debt
-const CACHE_NAME = 'pmg-clinic-2026-12-13-v1';
+// v2026-12-16-merge-duplicate-patients
+const CACHE_NAME = 'pmg-clinic-2026-12-16-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

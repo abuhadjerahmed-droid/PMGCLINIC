@@ -438,10 +438,16 @@
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="patient-search" type="text" placeholder="Rechercher par nom, prénom, téléphone..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" oninput="renderPatients()" />
           </div>
-          <button type="button" onclick="openPatientModal()" class="flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
-            <span>Nouveau Patient</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openMergePatientsModal()" class="flex items-center justify-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-semibold rounded-xl transition">
+              <i data-lucide="git-merge" class="w-4 h-4"></i>
+              <span>Fusionner Doublons</span>
+            </button>
+            <button type="button" onclick="openPatientModal()" class="flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Nouveau Patient</span>
+            </button>
+          </div>
         </div>
         <div id="patients-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
@@ -479,6 +485,10 @@
               <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
                 <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
                 <span>Rapport Financier</span>
+              </button>
+              <button type="button" onclick="openMergePatientsModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+                <span>Fusionner Patients</span>
               </button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1493,6 +1503,70 @@
     </div>
   </div>
 
+  <!-- MODAL: Fusionner Patients (Doublons) -->
+  <div id="modal-merge-patients" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="git-merge" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Fusionner des Dossiers Patients</h3>
+            <p class="text-xs text-slate-500">Regrouper les visites, factures et antécédents d'un dossier en double vers le dossier principal</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-merge-patients')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Auto-detected duplicates -->
+      <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-amber-900">Doublons similaires détectés automatiquement</span>
+          <button type="button" onclick="renderMergeSuggestions()" class="text-[11px] font-bold text-amber-800 hover:underline">Actualiser</button>
+        </div>
+        <div id="merge-suggestions-list" class="max-h-40 overflow-y-auto space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Manual selection -->
+      <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-start">
+        <!-- Primary -->
+        <div class="md:col-span-5 bg-emerald-50/50 border border-emerald-200 rounded-xl p-3 space-y-2 relative">
+          <label class="block text-xs font-extrabold text-emerald-900">1. Dossier Principal (à conserver)</label>
+          <input type="hidden" id="merge-primary-id" />
+          <input id="merge-primary-search" type="text" autocomplete="off" placeholder="Rechercher nom, prénom..." oninput="handleMergeSearchInput('primary')" class="w-full px-3 py-2 text-xs bg-white border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div id="merge-primary-dropdown" class="hidden absolute left-3 right-3 top-[74px] bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+          <div id="merge-primary-card" class="text-xs text-slate-500 bg-white rounded-xl border border-emerald-100 p-2.5 min-h-[82px]">Aucun patient sélectionné</div>
+        </div>
+
+        <!-- Swap button -->
+        <div class="md:col-span-1 flex items-center justify-center md:pt-12">
+          <button type="button" onclick="swapMergePatients()" title="Inverser Principal / Doublon" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Secondary -->
+        <div class="md:col-span-5 bg-rose-50/50 border border-rose-200 rounded-xl p-3 space-y-2 relative">
+          <label class="block text-xs font-extrabold text-rose-900">2. Dossier Doublon (sera fusionné puis supprimé)</label>
+          <input type="hidden" id="merge-secondary-id" />
+          <input id="merge-secondary-search" type="text" autocomplete="off" placeholder="Rechercher nom, prénom..." oninput="handleMergeSearchInput('secondary')" class="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <div id="merge-secondary-dropdown" class="hidden absolute left-3 right-3 top-[74px] bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+          <div id="merge-secondary-card" class="text-xs text-slate-500 bg-white rounded-xl border border-rose-100 p-2.5 min-h-[82px]">Aucun patient sélectionné</div>
+        </div>
+      </div>
+
+      <div id="merge-summary-banner" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modal-merge-patients')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Annuler</button>
+        <button type="button" id="btn-execute-merge" disabled onclick="executeMergePatients()" class="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-sm transition">
+          Fusionner définitivement
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl shadow-lg no-print">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1778,6 +1852,7 @@
     let fbLocalRev = 0;
     let fbLiveRev = 0;
     let fbDeletedVisitIds = [];
+    let fbDeletedPatientIds = [];
     let fbDeletedInvoiceIds = [];
     let fbLiveUnsubscribe = null;
     let fbLiveTimer = null;
@@ -1801,6 +1876,7 @@
           invoices: todayInvoices,
           recentPatients,
           deletedVisitIds: fbDeletedVisitIds.slice(-50),
+          deletedPatientIds: fbDeletedPatientIds.slice(-50),
           deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
         });
       } catch (e) {
@@ -1822,6 +1898,7 @@
           rev, writerId: fbClientId, date: todayStr,
           visits: todayVisits, invoices: todayInvoices, recentPatients,
           deletedVisitIds: fbDeletedVisitIds.slice(-50),
+          deletedPatientIds: fbDeletedPatientIds.slice(-50),
           deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
         });
       } catch (e) {}
@@ -1859,6 +1936,10 @@
         }
 
         const stageRank = { waiting_doctor: 1, at_doctor: 2, at_nursing: 3, checkout: 4, completed: 5 };
+        if (Array.isArray(d.deletedPatientIds) && d.deletedPatientIds.length) {
+          const delP = new Set(d.deletedPatientIds);
+          state.patients = (state.patients || []).filter(p => !delP.has(p.id));
+        }
         if (Array.isArray(d.deletedVisitIds) && d.deletedVisitIds.length) {
           const delV = new Set(d.deletedVisitIds);
           state.visits = (state.visits || []).filter(v => !delV.has(v.id));
@@ -4617,6 +4698,299 @@
       }
     }
 
+    function normMergeText(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06ff\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshteinDist(a, b) {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 3) return 99;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        let prev = dp[0];
+        dp[0] = i;
+        for (let j = 1; j <= n; j++) {
+          const tmp = dp[j];
+          dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+          prev = tmp;
+        }
+      }
+      return dp[n];
+    }
+
+    function findDuplicatePatientPairs() {
+      const pats = state.patients || [];
+      const visCounts = new Map();
+      for (const v of (state.visits || [])) {
+        if (v && v.patientId) visCounts.set(v.patientId, (visCounts.get(v.patientId) || 0) + 1);
+      }
+
+      const normList = pats.map(p => {
+        const full = normMergeText(`${p.nom || ''} ${p.prenom || ''}`);
+        const sortedTokens = full ? full.split(' ').filter(Boolean).sort().join(' ') : '';
+        return { p, full, sortedTokens, count: visCounts.get(p.id) || 0 };
+      });
+
+      const buckets = new Map();
+      for (let i = 0; i < normList.length; i++) {
+        const item = normList[i];
+        const tokens = item.full.split(' ').filter(t => t.length >= 2);
+        const keys = new Set();
+        for (const t of tokens) keys.add('t:' + t.slice(0, 2));
+        if (item.p.phone && item.p.phone !== '-' && item.p.phone.length >= 6) keys.add('ph:' + item.p.phone.replace(/\D/g, '').slice(-8));
+        for (const k of keys) {
+          if (!buckets.has(k)) buckets.set(k, []);
+          buckets.get(k).push(i);
+        }
+      }
+
+      const seenPairs = new Set();
+      const results = [];
+      for (const idxs of buckets.values()) {
+        if (idxs.length < 2 || idxs.length > 120) continue;
+        for (let a = 0; a < idxs.length; a++) {
+          for (let b = a + 1; b < idxs.length; b++) {
+            const i1 = idxs[a], i2 = idxs[b];
+            const key = i1 < i2 ? `${i1}|${i2}` : `${i2}|${i1}`;
+            if (seenPairs.has(key)) continue;
+            seenPairs.add(key);
+
+            const A = normList[i1], B = normList[i2];
+            if (!A.full || !B.full) continue;
+            let score = 0;
+            if (A.sortedTokens === B.sortedTokens) {
+              score = 100;
+            } else {
+              const d1 = levenshteinDist(A.full, B.full);
+              const d2 = levenshteinDist(A.sortedTokens, B.sortedTokens);
+              const dist = Math.min(d1, d2);
+              const maxLen = Math.max(A.full.length, B.full.length);
+              if (dist <= 2 && maxLen >= 5) score = 90 - dist * 10;
+              else if (dist === 3 && maxLen >= 10) score = 60;
+            }
+            if (score > 0 && A.p.dob && B.p.dob && A.p.dob === B.p.dob) score += 15;
+            if (score >= 60) {
+              const primary = A.count >= B.count ? A.p : B.p;
+              const secondary = A.count >= B.count ? B.p : A.p;
+              results.push({ primary, secondary, score, c1: Math.max(A.count, B.count), c2: Math.min(A.count, B.count) });
+            }
+            if (results.length >= 60) break;
+          }
+          if (results.length >= 60) break;
+        }
+        if (results.length >= 60) break;
+      }
+      results.sort((x, y) => y.score - x.score);
+      return results.slice(0, 30);
+    }
+
+    function openMergePatientsModal(prePrimaryId = '') {
+      document.getElementById('merge-primary-id').value = '';
+      document.getElementById('merge-secondary-id').value = '';
+      document.getElementById('merge-primary-search').value = '';
+      document.getElementById('merge-secondary-search').value = '';
+      document.getElementById('merge-primary-dropdown').classList.add('hidden');
+      document.getElementById('merge-secondary-dropdown').classList.add('hidden');
+      if (prePrimaryId) selectMergePatient('primary', prePrimaryId);
+      else updateMergePreview();
+      renderMergeSuggestions();
+      openModal('modal-merge-patients');
+    }
+
+    function renderMergeSuggestions() {
+      const box = document.getElementById('merge-suggestions-list');
+      if (!box) return;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const pairs = findDuplicatePatientPairs();
+      if (!pairs.length) {
+        box.innerHTML = `<p class="text-amber-800/80 py-1">Aucun doublon similaire détecté automatiquement. Utilisez la recherche manuelle ci-dessous.</p>`;
+        return;
+      }
+      box.innerHTML = pairs.map(pair => `
+        <div class="bg-white border border-amber-200 rounded-lg px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="font-bold text-slate-900">${esc(getPatientFullName(pair.primary))}</span>
+            <span class="text-slate-400 mx-1">(${pair.c1} vis.)</span>
+            <span class="text-amber-600 font-bold mx-1">⇄</span>
+            <span class="font-bold text-rose-700">${esc(getPatientFullName(pair.secondary))}</span>
+            <span class="text-slate-400 ml-1">(${pair.c2} vis.)</span>
+          </div>
+          <button type="button" onclick="pickMergePair('${pair.primary.id}', '${pair.secondary.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0">Sélectionner</button>
+        </div>
+      `).join('');
+    }
+
+    function pickMergePair(primaryId, secondaryId) {
+      selectMergePatient('primary', primaryId);
+      selectMergePatient('secondary', secondaryId);
+    }
+
+    function handleMergeSearchInput(role) {
+      const input = document.getElementById(`merge-${role}-search`);
+      const dd = document.getElementById(`merge-${role}-dropdown`);
+      const q = (input.value || '').trim().toLowerCase();
+      if (!q) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const matches = (state.patients || []).filter(p => matchesPatientPrefix(p, q) || normMergeText(`${p.nom} ${p.prenom}`).includes(normMergeText(q))).slice(0, 20);
+      if (!matches.length) {
+        dd.innerHTML = `<div class="p-2.5 text-xs text-slate-400">Aucun patient trouvé</div>`;
+        dd.classList.remove('hidden');
+        return;
+      }
+      dd.innerHTML = matches.map(p => `
+        <button type="button" onclick="selectMergePatient('${role}', '${p.id}')" class="w-full text-left px-3 py-2 hover:bg-slate-50 text-xs flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 truncate">${esc(getPatientFullName(p))}</span>
+          <span class="text-[11px] text-slate-500 shrink-0">${formatDateDMY(p.dob)} • ${formatSex(p.sex)}</span>
+        </button>
+      `).join('');
+      dd.classList.remove('hidden');
+    }
+
+    function selectMergePatient(role, pid) {
+      const p = state.patients.find(x => x.id === pid);
+      document.getElementById(`merge-${role}-id`).value = p ? p.id : '';
+      document.getElementById(`merge-${role}-search`).value = p ? getPatientFullName(p) : '';
+      document.getElementById(`merge-${role}-dropdown`).classList.add('hidden');
+      updateMergePreview();
+    }
+
+    function swapMergePatients() {
+      const pId = document.getElementById('merge-primary-id').value;
+      const sId = document.getElementById('merge-secondary-id').value;
+      document.getElementById('merge-primary-id').value = sId;
+      document.getElementById('merge-secondary-id').value = pId;
+      const p = sId ? state.patients.find(x => x.id === sId) : null;
+      const s = pId ? state.patients.find(x => x.id === pId) : null;
+      document.getElementById('merge-primary-search').value = p ? getPatientFullName(p) : '';
+      document.getElementById('merge-secondary-search').value = s ? getPatientFullName(s) : '';
+      updateMergePreview();
+    }
+
+    function updateMergePreview() {
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const pId = document.getElementById('merge-primary-id').value;
+      const sId = document.getElementById('merge-secondary-id').value;
+      const p = pId ? state.patients.find(x => x.id === pId) : null;
+      const s = sId ? state.patients.find(x => x.id === sId) : null;
+
+      const renderCard = (pat) => {
+        if (!pat) return '<span class="text-slate-400">Aucun patient sélectionné</span>';
+        const vCount = (state.visits || []).filter(v => v.patientId === pat.id).length;
+        const iCount = (state.invoices || []).filter(i => i.patientId === pat.id).length;
+        const debt = getPatientDebt(pat.id);
+        return `
+          <div class="space-y-1">
+            <p class="font-extrabold text-slate-900">${esc(getPatientFullName(pat))}</p>
+            <p class="text-[11px] text-slate-600">Né(e) : ${formatDateDMY(pat.dob)} • ${formatSex(pat.sex)} • Tél : ${esc(pat.phone || '-')}</p>
+            <p class="text-[11px] text-slate-600">Assurance : <strong>${esc(pat.insurance || 'Aucune')}</strong></p>
+            <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${vCount} visite(s)</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${iCount} facture(s)</span>
+              ${debt > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">Dette : ${formatDA(debt)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      };
+
+      document.getElementById('merge-primary-card').innerHTML = renderCard(p);
+      document.getElementById('merge-secondary-card').innerHTML = renderCard(s);
+
+      const banner = document.getElementById('merge-summary-banner');
+      const btn = document.getElementById('btn-execute-merge');
+      if (p && s && p.id === s.id) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span class="text-rose-700 font-bold">Impossible : vous avez sélectionné le même dossier des deux côtés.</span>`;
+        btn.disabled = true;
+      } else if (p && s) {
+        const sVisits = (state.visits || []).filter(v => v.patientId === s.id).length;
+        const sInvs = (state.invoices || []).filter(i => i.patientId === s.id).length;
+        banner.classList.remove('hidden');
+        banner.innerHTML = `Toutes les données de <strong class="text-rose-700">${esc(getPatientFullName(s))}</strong> (${sVisits} visite(s), ${sInvs} facture(s), antécédents) seront transférées vers <strong class="text-emerald-800">${esc(getPatientFullName(p))}</strong>, puis le dossier doublon sera supprimé.`;
+        btn.disabled = false;
+      } else {
+        banner.classList.add('hidden');
+        btn.disabled = true;
+      }
+    }
+
+    function executeMergePatients() {
+      const pId = document.getElementById('merge-primary-id').value;
+      const sId = document.getElementById('merge-secondary-id').value;
+      if (!pId || !sId || pId === sId) return;
+      const primary = state.patients.find(x => x.id === pId);
+      const secondary = state.patients.find(x => x.id === sId);
+      if (!primary || !secondary) return;
+
+      let movedVisits = 0;
+      for (const v of (state.visits || [])) {
+        if (v && v.patientId === secondary.id) {
+          v.patientId = primary.id;
+          movedVisits++;
+        }
+      }
+      let movedInvoices = 0;
+      for (const inv of (state.invoices || [])) {
+        if (inv && inv.patientId === secondary.id) {
+          inv.patientId = primary.id;
+          movedInvoices++;
+        }
+      }
+
+      if (!primary.dob && secondary.dob) primary.dob = secondary.dob;
+      if ((!primary.phone || primary.phone === '-') && secondary.phone && secondary.phone !== '-') primary.phone = secondary.phone;
+      if ((!primary.insurance || primary.insurance === 'Aucune') && secondary.insurance && secondary.insurance !== 'Aucune') primary.insurance = secondary.insurance;
+      if (!primary.assureName && secondary.assureName) primary.assureName = secondary.assureName;
+
+      const joinUnique = (a, b) => {
+        const parts = [String(a || '').trim(), String(b || '').trim()].filter(x => x && x !== 'Aucun');
+        return Array.from(new Set(parts)).join(' | ');
+      };
+      primary.chronicDiseases = joinUnique(primary.chronicDiseases, secondary.chronicDiseases);
+      primary.allergies = joinUnique(primary.allergies, secondary.allergies);
+      primary.notes = joinUnique(primary.notes, secondary.notes);
+
+      const medsA = Array.isArray(primary.regularMedsList) ? primary.regularMedsList : [];
+      const medsB = Array.isArray(secondary.regularMedsList) ? secondary.regularMedsList : [];
+      if (medsB.length) {
+        const seenMed = new Set(medsA.map(m => String(m?.name || '').toLowerCase()));
+        for (const m of medsB) {
+          const k = String(m?.name || '').toLowerCase();
+          if (k && !seenMed.has(k)) {
+            seenMed.add(k);
+            medsA.push(m);
+          }
+        }
+        primary.regularMedsList = medsA;
+        primary.regularMeds = medsA.map(m => m.name).join(', ') || primary.regularMeds || 'Aucun';
+      }
+
+      const secName = getPatientFullName(secondary);
+      const priName = getPatientFullName(primary);
+      state.patients = state.patients.filter(x => x.id !== secondary.id);
+      if (typeof fbDeletedPatientIds !== 'undefined' && !fbDeletedPatientIds.includes(secondary.id)) {
+        fbDeletedPatientIds.push(secondary.id);
+      }
+
+      addAudit('Fusion Patients', `${secName} fusionné dans ${priName} (${movedVisits} visite(s), ${movedInvoices} facture(s))`);
+      invalidatePatientCache();
+      saveState();
+      closeModal('modal-merge-patients');
+      renderAll();
+      showToast(`Fusion terminée : ${movedVisits} visite(s) et ${movedInvoices} facture(s) transférées`);
+    }
+
     function viewPatientRecord(patientId) {
       const p = getPatient(patientId);
       const visits = state.visits.filter(v => v.patientId === patientId);
@@ -5863,6 +6237,15 @@
         }
       } catch (e) {}
     });
+
+    if (!window._pmgBeforeUnloadBound) {
+      window._pmgBeforeUnloadBound = true;
+      window.addEventListener('beforeunload', (e) => {
+        if (window.pmgDesktop && window.pmgDesktop.isDesktop) return;
+        e.preventDefault();
+        e.returnValue = '';
+      });
+    }
   </script>
 </body>
 </html>
