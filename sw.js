@@ -1,5 +1,5 @@
-// v2026-12-16-browser-phone-back-navigation
-const CACHE_NAME = 'pmg-clinic-2026-12-16-v4';
+// v2026-12-20-bilan-single-page
+const CACHE_NAME = 'pmg-clinic-2026-12-20-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
