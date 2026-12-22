@@ -1,5 +1,5 @@
-// v2026-12-22-hide-sidebar-admin-back
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v14';
+// v2026-12-22-rx-print-once
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v15';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

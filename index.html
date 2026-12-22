@@ -4685,11 +4685,18 @@
         }
       }
 
+      const shouldAutoShowRxPrint = (wasPendingConsult && !v.rxAutoPrintShown && rx.length > 0);
+      if (shouldAutoShowRxPrint) {
+        v.rxAutoPrintShown = true;
+      }
+
       saveState();
       closeModal('modal-consult');
       renderAll();
       if (pObj && pObj.insurance === 'NAFTAL') {
         openNaftalBonsModal(v.id);
+      } else if (shouldAutoShowRxPrint) {
+        previewPrescription(v.id);
       }
     }
 
