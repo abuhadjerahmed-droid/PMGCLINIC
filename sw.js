@@ -1,5 +1,5 @@
-// v2026-12-22-debt-payment-date
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v12';
+// v2026-12-22-fin-report-clean
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v13';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
