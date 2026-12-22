@@ -1,5 +1,5 @@
-// v2026-12-22-reception-to-doctor-msg
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v6';
+// v2026-12-22-bilan-print-fit-fix
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v7';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

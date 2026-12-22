@@ -5887,59 +5887,90 @@
     }
 
     function fitBilanToOnePage() {
+      const previewEl = document.getElementById('bilan-preview-body');
       const box = document.getElementById('bilan-tests-fit-box');
       const cols = document.getElementById('bilan-cols-container');
-      if (!box || !cols || box.clientHeight === 0) return;
+      if (!previewEl || !box || !cols) return;
 
-      const maxH = Math.max(80, box.clientHeight - 2);
-      const applyStyle = (colCount, itemPx, catPx, lh, pad, gap, mb) => {
-        cols.style.columnCount = String(colCount);
-        cols.style.columnGap = gap + 'px';
-        cols.style.columnFill = 'auto';
-        cols.style.height = maxH + 'px';
-        cols.querySelectorAll('.bilan-cat-card').forEach(c => {
-          c.style.padding = pad;
-          c.style.marginBottom = mb + 'px';
-        });
-        cols.querySelectorAll('.bilan-cat-title').forEach(t => {
-          t.style.fontSize = catPx + 'px';
-          t.style.lineHeight = '1.15';
-        });
-        cols.querySelectorAll('.bilan-test-item').forEach(it => {
-          it.style.fontSize = itemPx + 'px';
-          it.style.lineHeight = String(lh);
-        });
-      };
-
-      const fits = () => (cols.scrollWidth <= cols.clientWidth + 2) && (cols.scrollHeight <= maxH + 2);
-
-      // 1) Try 1 column at 12px
-      applyStyle(1, 12, 11.0, 1.35, '6px 9px', 10, 7);
-      if (fits()) {
-        cols.style.height = 'auto';
-        return;
+      // Temporarily show #bilan-preview-body off-screen at exact A5 width so measurements are real (never 0)
+      const wasHidden = previewEl.classList.contains('hidden') || getComputedStyle(previewEl).display === 'none';
+      const prevStyle = previewEl.getAttribute('style') || '';
+      if (wasHidden) {
+        previewEl.classList.remove('hidden');
+        previewEl.style.cssText = prevStyle + ';display:block !important;position:fixed !important;left:-9999px !important;top:0 !important;width:148mm !important;visibility:hidden !important;pointer-events:none !important;z-index:-1 !important;';
       }
 
-      // 2) Try 2 equal-width columns at 12px (fills col 1 completely before opening col 2)
-      applyStyle(2, 12, 10.5, 1.30, '5px 8px', 10, 6);
-      if (fits()) {
-        return;
-      }
+      try {
+        const maxH = Math.max(80, Math.floor(box.clientHeight) - 4);
+        const applyStyle = (colCount, itemPx, catPx, lh, pad, gap, mb, forceHeight) => {
+          cols.style.columnCount = String(colCount);
+          cols.style.columnGap = gap + 'px';
+          cols.style.columnFill = 'auto';
+          cols.style.height = forceHeight ? (maxH + 'px') : 'auto';
+          cols.querySelectorAll('.bilan-cat-card').forEach(c => {
+            c.style.padding = pad;
+            c.style.marginBottom = mb + 'px';
+          });
+          cols.querySelectorAll('.bilan-cat-title').forEach(t => {
+            t.style.fontSize = catPx + 'px';
+            t.style.lineHeight = '1.15';
+          });
+          cols.querySelectorAll('.bilan-test-item').forEach(it => {
+            it.style.fontSize = itemPx + 'px';
+            it.style.lineHeight = String(lh);
+          });
+        };
 
-      // 3) Col 2 full -> switch to 3 equal-width columns and step font down until it fits cleanly on 1 page
-      const steps3 = [
-        [10.5, 9.5, 1.24, '4px 6px', 7, 5],
-        [9.8,  9.0, 1.20, '4px 5px', 6, 4],
-        [9.0,  8.4, 1.16, '3px 5px', 6, 4],
-        [8.3,  7.8, 1.14, '3px 4px', 5, 3],
-        [7.6,  7.2, 1.12, '2.5px 4px', 5, 3],
-        [7.0,  6.7, 1.10, '2px 4px', 4, 2.5],
-        [6.5,  6.2, 1.08, '2px 3px', 4, 2],
-        [6.0,  5.8, 1.06, '1.5px 3px', 3, 2]
-      ];
-      for (const [ipx, cpx, lh, pad, gap, mb] of steps3) {
-        applyStyle(3, ipx, cpx, lh, pad, gap, mb);
-        if (fits()) return;
+        const fitsColumns = () => {
+          if (cols.scrollWidth > cols.clientWidth + 2) return false;
+          if (cols.scrollHeight > maxH + 2) return false;
+          const colsRect = cols.getBoundingClientRect();
+          const items = cols.querySelectorAll('.bilan-cat-card, #bilan-note-block, #bilan-doctor-sig');
+          for (const el of items) {
+            const r = el.getBoundingClientRect();
+            if (r.right > colsRect.right + 1.5) return false;
+            if (r.bottom > colsRect.bottom + 1.5) return false;
+          }
+          return true;
+        };
+
+        // 1) Try 1 column at 12px (natural height check)
+        applyStyle(1, 12, 11.0, 1.35, '6px 9px', 10, 7, false);
+        if (cols.scrollHeight <= maxH + 2) {
+          return;
+        }
+
+        // 2) Try 2 equal-width columns at 12px (fills col 1 completely before opening col 2)
+        applyStyle(2, 12, 10.5, 1.30, '5px 8px', 10, 6, true);
+        if (fitsColumns()) {
+          return;
+        }
+
+        // 3) Col 2 full -> switch to 3 equal-width columns and step font down until it fits cleanly on 1 A5 page
+        const steps3 = [
+          [10.5, 9.5, 1.24, '4px 6px', 7, 5],
+          [9.8,  9.0, 1.20, '4px 5px', 6, 4],
+          [9.0,  8.4, 1.16, '3px 5px', 6, 4],
+          [8.3,  7.8, 1.14, '3px 4px', 5, 3],
+          [7.6,  7.2, 1.12, '2.5px 4px', 5, 3],
+          [7.0,  6.7, 1.10, '2px 4px', 4, 2.5],
+          [6.5,  6.2, 1.08, '2px 3px', 4, 2],
+          [6.0,  5.8, 1.06, '1.5px 3px', 3, 2],
+          [5.5,  5.3, 1.04, '1.5px 2.5px', 3, 1.5]
+        ];
+        for (const [ipx, cpx, lh, pad, gap, mb] of steps3) {
+          applyStyle(3, ipx, cpx, lh, pad, gap, mb, true);
+          if (fitsColumns()) return;
+        }
+      } finally {
+        if (wasHidden) {
+          previewEl.classList.add('hidden');
+          if (prevStyle) {
+            previewEl.setAttribute('style', prevStyle);
+          } else {
+            previewEl.removeAttribute('style');
+          }
+        }
       }
     }
 
