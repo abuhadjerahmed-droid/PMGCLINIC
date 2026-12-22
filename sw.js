@@ -1,5 +1,5 @@
-// v2026-12-22-bilan-balanced-cols
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v8';
+// v2026-12-22-loud-bell-chime
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v10';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
