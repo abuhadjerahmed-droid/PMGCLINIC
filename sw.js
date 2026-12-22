@@ -1,5 +1,5 @@
-// v2026-12-22-rx-print-once
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v15';
+// v2026-12-22-naftal-rx-print-once
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v16';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -1424,7 +1424,7 @@
           <h3 class="font-bold text-base text-slate-900">Prise en charge NAFTAL — BONS</h3>
           <p id="naftal-bons-patient-label" class="text-xs text-sky-700 font-semibold mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeModal('modal-naftal-bons')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" onclick="closeNaftalBonsModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="saveNaftalBonsModal(event)" class="space-y-3">
         <input type="hidden" id="naftal-bons-vid" />
@@ -1440,7 +1440,7 @@
           <input id="naftal-bons-count" type="number" min="0" step="1" required value="1" class="w-full px-3 py-2 text-base font-extrabold text-center border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-naftal-bons')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+          <button type="button" onclick="closeNaftalBonsModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
           <button type="submit" class="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">Enregistrer BONS</button>
         </div>
       </form>
@@ -4694,6 +4694,7 @@
       closeModal('modal-consult');
       renderAll();
       if (pObj && pObj.insurance === 'NAFTAL') {
+        pendingNaftalRxPrintVisitId = shouldAutoShowRxPrint ? v.id : null;
         openNaftalBonsModal(v.id);
       } else if (shouldAutoShowRxPrint) {
         previewPrescription(v.id);
@@ -6428,6 +6429,14 @@
       document.getElementById('naftal-bons-assure-input').value = getPatientFullName(getPatient(v.patientId));
     }
 
+    let pendingNaftalRxPrintVisitId = null;
+    function closeNaftalBonsModal() {
+      const vid = pendingNaftalRxPrintVisitId;
+      pendingNaftalRxPrintVisitId = null;
+      closeModal('modal-naftal-bons');
+      if (vid) previewPrescription(vid);
+    }
+
     function saveNaftalBonsModal(e) {
       e.preventDefault();
       const vid = document.getElementById('naftal-bons-vid').value;
@@ -6444,6 +6453,10 @@
       closeModal('modal-naftal-bons');
       renderAll();
       showToast(`${bons} BON(S) NAFTAL enregistré(s)`);
+      if (pendingNaftalRxPrintVisitId === vid) {
+        pendingNaftalRxPrintVisitId = null;
+        previewPrescription(vid);
+      }
     }
 
     function getNaftalReportData(monthFilter, searchQ = '') {
