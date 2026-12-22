@@ -5634,97 +5634,31 @@
       });
 
       const entries = Object.entries(selectedByCat);
-      const totalTests = entries.reduce((sum, [, list]) => sum + list.length, 0);
-      const catCount = entries.length;
+      const hasAny = entries.length > 0;
 
-      // Proportional font scaling: large & readable when few tests, compact when many tests (always 1 A5 page)
-      let colCount = 1;
-      let catFontPx = 12.5;
-      let itemFontPx = 14.0;
-      let lineHeight = 1.45;
-      let cardPad = '10px 14px';
-      let colGap = '10px';
-      let cardMargin = '10px';
-      let topPad = '14px 16px';
-      let spaceGap = '9px';
+      const catsInnerHtml = entries.map(([cat, list]) => `
+        <div class="bilan-cat-card" style="break-inside:avoid;page-break-inside:avoid;margin-bottom:8px;padding:7px 10px;border:1px solid #a7f3d0;background:rgba(236,253,245,0.35);border-radius:8px;">
+          <p class="bilan-cat-title" style="font-size:12.5px;line-height:1.2;font-weight:800;color:#1b5e20;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid rgba(167,243,208,0.8);padding-bottom:2px;margin:0 0 3px 0;">${cat}</p>
+          <div>
+            ${list.map(item => `<p class="bilan-test-item" style="font-size:14px;line-height:1.38;font-weight:600;color:#1e293b;margin:0;padding:1px 0;">• ${item}</p>`).join('')}
+          </div>
+        </div>
+      `).join('');
 
-      if (totalTests > 65) {
-        colCount = 4;
-        catFontPx = 6.6;
-        itemFontPx = 6.7;
-        lineHeight = 1.08;
-        cardPad = '2.5px 4px';
-        colGap = '3px';
-        cardMargin = '3px';
-        topPad = '8px 10px';
-        spaceGap = '4px';
-      } else if (totalTests > 44 || catCount > 9) {
-        colCount = 3;
-        catFontPx = 7.2;
-        itemFontPx = 7.4;
-        lineHeight = 1.12;
-        cardPad = '3px 5px';
-        colGap = '4px';
-        cardMargin = '4px';
-        topPad = '8px 12px';
-        spaceGap = '4px';
-      } else if (totalTests > 28 || catCount > 6) {
-        colCount = 3;
-        catFontPx = 8.0;
-        itemFontPx = 8.4;
-        lineHeight = 1.16;
-        cardPad = '4px 6px';
-        colGap = '5px';
-        cardMargin = '5px';
-        topPad = '9px 12px';
-        spaceGap = '5px';
-      } else if (totalTests > 18 || catCount > 4) {
-        colCount = 2;
-        catFontPx = 9.2;
-        itemFontPx = 9.8;
-        lineHeight = 1.22;
-        cardPad = '5px 7px';
-        colGap = '6px';
-        cardMargin = '6px';
-        topPad = '10px 14px';
-        spaceGap = '6px';
-      } else if (totalTests > 10) {
-        colCount = 2;
-        catFontPx = 10.0;
-        itemFontPx = 11.0;
-        lineHeight = 1.3;
-        cardPad = '7px 9px';
-        colGap = '8px';
-        cardMargin = '7px';
-        topPad = '12px 15px';
-        spaceGap = '7px';
-      } else if (totalTests > 5) {
-        colCount = catCount >= 3 ? 2 : 1;
-        catFontPx = 11.5;
-        itemFontPx = 12.5;
-        lineHeight = 1.38;
-        cardPad = '9px 12px';
-        colGap = '9px';
-        cardMargin = '9px';
-        topPad = '12px 16px';
-        spaceGap = '8px';
-      }
+      const sigBlockHtml = `
+        <div id="bilan-doctor-sig" style="text-align:right;margin-top:10px;break-inside:avoid;page-break-inside:avoid;">
+          <p class="font-extrabold leading-tight" style="font-size:11.5px;margin:0;">${docName}</p>
+          <p class="text-slate-600 leading-tight" style="font-size:9.5px;margin:0;">Médecin généraliste</p>
+        </div>
+      `;
 
-      const catsHtml = catCount ? `
-        <div style="column-count:${colCount};column-gap:${colGap};width:100%;">
-          ${entries.map(([cat, list]) => `
-            <div style="break-inside:avoid;page-break-inside:avoid;margin-bottom:${cardMargin};padding:${cardPad};border:1px solid #a7f3d0;background:rgba(236,253,245,0.35);border-radius:8px;">
-              <p style="font-size:${catFontPx}px;line-height:1.15;font-weight:800;color:#1b5e20;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid rgba(167,243,208,0.8);padding-bottom:2px;margin-bottom:2px;">${cat}</p>
-              <div>
-                ${list.map(item => `<p style="font-size:${itemFontPx}px;line-height:${lineHeight};font-weight:600;color:#1e293b;margin:0;padding:0.5px 0;">• ${item}</p>`).join('')}
-              </div>
-            </div>
-          `).join('')}
-        </div>` : '';
+      const noteBlockHtml = customNote
+        ? `<p id="bilan-note-block" class="bilan-test-item" style="font-size:14px;line-height:1.3;font-weight:700;color:#1e293b;margin-top:6px;padding-top:4px;border-top:1px solid #cbd5e1;break-inside:avoid;page-break-inside:avoid;">Autres : ${customNote}</p>`
+        : '';
 
       document.getElementById('bilan-preview-body').innerHTML = `
         <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto text-slate-900" style="height:196mm;max-height:196mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;page-break-after:avoid;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
-          <div style="padding:${topPad};display:flex;flex-direction:column;gap:${spaceGap};flex:1 1 auto;min-height:0;overflow:hidden;">
+          <div style="padding:12px 14px 8px 14px;display:flex;flex-direction:column;gap:7px;flex:1 1 auto;min-height:0;overflow:hidden;">
             <div class="flex items-start justify-between gap-2" style="flex-shrink:0;">
               <div class="flex items-center"><img src="${PMG_LOGO_URL}" alt="PMG Clinic — Palestine Medical Group" class="h-11 w-auto object-contain" /></div>
               <span class="text-[10px] font-semibold text-slate-700">GUELMA &nbsp; ${formattedDate}</span>
@@ -5746,13 +5680,10 @@
               <span class="bg-[#52b355] text-white text-[9.5px] font-extrabold px-5 py-0.5 rounded-full tracking-wider uppercase">DEMANDE DE BILAN BIOLOGIQUE</span>
             </div>
 
-            <div id="bilan-tests-fit-box" style="flex:1 1 auto;min-height:0;overflow:hidden;">
-              ${catsHtml || '<p class="text-xs text-slate-400 text-center py-8">Sélectionnez les analyses à gauche...</p>'}
-              ${customNote ? `<p style="font-size:${Math.max(7.2, itemFontPx)}px;line-height:1.2;font-weight:700;color:#1e293b;margin-top:4px;padding-top:4px;border-top:1px solid #cbd5e1;">Autres : ${customNote}</p>` : ''}
-              <div class="text-right text-[11px]" style="margin-top:10px;break-inside:avoid;page-break-inside:avoid;">
-                <p class="font-extrabold leading-tight">${docName}</p>
-                <p class="text-[9.5px] text-slate-600 leading-tight">Médecin généraliste</p>
-              </div>
+            <div id="bilan-tests-fit-box" style="flex:1 1 auto;min-height:0;overflow:hidden;position:relative;">
+              ${hasAny
+                ? `<div id="bilan-cols-container" style="column-count:1;column-gap:10px;column-fill:auto;width:100%;">${catsInnerHtml}${noteBlockHtml}${sigBlockHtml}</div>`
+                : `<p class="text-xs text-slate-400 text-center py-8">Sélectionnez les analyses à gauche...</p>${noteBlockHtml}${sigBlockHtml}`}
             </div>
           </div>
 
@@ -5767,20 +5698,58 @@
 
     function fitBilanToOnePage() {
       const box = document.getElementById('bilan-tests-fit-box');
-      if (!box || box.clientHeight === 0) return;
-      const items = box.querySelectorAll('p');
-      if (!items.length) return;
-      let tries = 0;
-      while (box.scrollHeight > box.clientHeight + 2 && tries < 18) {
-        items.forEach(el => {
-          const cur = parseFloat(window.getComputedStyle(el).fontSize) || 10;
-          if (cur > 6.2) el.style.fontSize = (cur * 0.94).toFixed(2) + 'px';
+      const cols = document.getElementById('bilan-cols-container');
+      if (!box || !cols || box.clientHeight === 0) return;
+
+      const maxH = Math.max(80, box.clientHeight - 2);
+      const applyStyle = (colCount, itemPx, catPx, lh, pad, gap, mb) => {
+        cols.style.columnCount = String(colCount);
+        cols.style.columnGap = gap + 'px';
+        cols.style.columnFill = 'auto';
+        cols.style.height = maxH + 'px';
+        cols.querySelectorAll('.bilan-cat-card').forEach(c => {
+          c.style.padding = pad;
+          c.style.marginBottom = mb + 'px';
         });
-        box.querySelectorAll('[style*="padding:"]').forEach(card => {
-          card.style.padding = '3px 5px';
-          card.style.marginBottom = '3px';
+        cols.querySelectorAll('.bilan-cat-title').forEach(t => {
+          t.style.fontSize = catPx + 'px';
+          t.style.lineHeight = '1.15';
         });
-        tries++;
+        cols.querySelectorAll('.bilan-test-item').forEach(it => {
+          it.style.fontSize = itemPx + 'px';
+          it.style.lineHeight = String(lh);
+        });
+      };
+
+      const fits = () => (cols.scrollWidth <= cols.clientWidth + 2) && (cols.scrollHeight <= maxH + 2);
+
+      // 1) Try 1 column at 14px
+      applyStyle(1, 14, 12.5, 1.38, '7px 10px', 10, 8);
+      if (fits()) {
+        cols.style.height = 'auto';
+        return;
+      }
+
+      // 2) Try 2 equal-width columns at 14px (fills col 1 completely before opening col 2)
+      applyStyle(2, 14, 12.0, 1.32, '6px 8px', 10, 7);
+      if (fits()) {
+        return;
+      }
+
+      // 3) Col 2 full -> switch to 3 equal-width columns and step font down until it fits cleanly on 1 page
+      const steps3 = [
+        [10.5, 9.5, 1.24, '4px 6px', 7, 5],
+        [9.8,  9.0, 1.20, '4px 5px', 6, 4],
+        [9.0,  8.4, 1.16, '3px 5px', 6, 4],
+        [8.3,  7.8, 1.14, '3px 4px', 5, 3],
+        [7.6,  7.2, 1.12, '2.5px 4px', 5, 3],
+        [7.0,  6.7, 1.10, '2px 4px', 4, 2.5],
+        [6.5,  6.2, 1.08, '2px 3px', 4, 2],
+        [6.0,  5.8, 1.06, '1.5px 3px', 3, 2]
+      ];
+      for (const [ipx, cpx, lh, pad, gap, mb] of steps3) {
+        applyStyle(3, ipx, cpx, lh, pad, gap, mb);
+        if (fits()) return;
       }
     }
 
