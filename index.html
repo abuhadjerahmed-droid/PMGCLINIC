@@ -1848,6 +1848,8 @@
         const seenPat = new Map();
         for (const p of targetState.patients) {
           if (!p || !p.id) continue;
+          if (typeof p.nom === 'string') p.nom = p.nom.toUpperCase();
+          if (typeof p.prenom === 'string') p.prenom = p.prenom.toUpperCase();
           seenPat.set(p.id, p);
         }
         targetState.patients = Array.from(seenPat.values());
@@ -2831,7 +2833,7 @@
       return getVisitTotalFee(v);
     }
     function getPatientFullName(p) {
-      return `${p.nom || ''} ${p.prenom || ''}`.trim();
+      return `${p.nom || ''} ${p.prenom || ''}`.trim().toUpperCase();
     }
     function matchesPatientPrefix(p, q) {
       const query = (q || '').trim().toLowerCase();
@@ -3236,7 +3238,7 @@
     }
 
     function recordQuickService(serviceName) {
-      const pName = document.getElementById('quick-act-patient').value.trim();
+      const pName = document.getElementById('quick-act-patient').value.trim().toUpperCase();
       const msg = pName
         ? `Confirmer l'encaissement de 100 DA (${serviceName}) pour ${pName} ?`
         : `Confirmer l'encaissement de 100 DA pour ${serviceName} ?`;
@@ -3382,6 +3384,9 @@
       const amt = Math.min(rem, Math.max(0, Number(document.getElementById('debt-collect-amount').value || 0)));
       if (amt <= 0) { showToast('Veuillez saisir un montant valide'); return; }
       const method = document.getElementById('debt-collect-method').value;
+      const payDate = getClinicWorkingDate();
+      if (!Array.isArray(inv.payments)) inv.payments = [];
+      inv.payments.push({ date: payDate, amount: amt, method, time: nowTime() });
       inv.paidAmount = getInvoicePaid(inv) + amt;
       inv.method = method;
       const newRem = getInvoiceRemaining(inv);
@@ -4085,31 +4090,60 @@
         const inv = invs[i];
         if (!inv || !inv.date) continue;
         const isQuick = (inv.visitNumber === 'RAPIDE');
-        const pAmt = isQuick ? Number(inv.paidAmount ?? inv.amount ?? 0) : getInvoicePaid(inv);
-        const remAmt = isQuick ? Math.max(0, Number(inv.amount || 0) - pAmt) : getInvoiceRemaining(inv);
-        if (inv.date === todayStr) todayPaid += pAmt;
+        const totalPaid = isQuick ? Number(inv.paidAmount ?? inv.amount ?? 0) : getInvoicePaid(inv);
+        const remAmt = isQuick ? Math.max(0, Number(inv.amount || 0) - totalPaid) : getInvoiceRemaining(inv);
+
+        // Split out any debt payments recorded on a LATER date than inv.date
+        const laterPayments = [];
+        let laterPaidSum = 0;
+        if (Array.isArray(inv.payments)) {
+          for (const pay of inv.payments) {
+            if (!pay || !pay.date || !Number(pay.amount)) continue;
+            if (pay.date !== inv.date) {
+              laterPayments.push(pay);
+              laterPaidSum += Number(pay.amount);
+            }
+          }
+        }
+        const basePaidOnVisitDate = Math.max(0, totalPaid - laterPaidSum);
+
+        // Original consultation-date entry
+        if (inv.date === todayStr) todayPaid += basePaidOnVisitDate;
         if (inv.date >= fromDate && inv.date <= toDate) {
-          rangePaid += pAmt;
+          rangePaid += basePaidOnVisitDate;
           rangeDebt += remAmt;
           if (isQuick) {
-            quickPaid += pAmt;
+            quickPaid += basePaidOnVisitDate;
             quickCount += 1;
           }
-          rangeInvs.push({ inv, pAmt, remAmt, isQuick });
+          rangeInvs.push({ inv, displayDate: inv.date, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
+        }
+
+        // Subsequent old-debt collection entries attributed to the ACTUAL payment date
+        for (const pay of laterPayments) {
+          const payAmt = Number(pay.amount || 0);
+          if (payAmt <= 0) continue;
+          if (pay.date === todayStr) todayPaid += payAmt;
+          if (pay.date >= fromDate && pay.date <= toDate) {
+            rangePaid += payAmt;
+            rangeInvs.push({ inv, displayDate: pay.date, pAmt: payAmt, remAmt: 0, isQuick: false, isDebtPayment: true, origDate: inv.date });
+          }
         }
       }
 
       const cap = 1500;
       const shown = rangeInvs.slice(0, cap);
-      const rowsHtml = shown.length ? shown.map(({ inv, pAmt, remAmt, isQuick }, idx) => {
+      const rowsHtml = shown.length ? shown.map(({ inv, displayDate, pAmt, remAmt, isQuick, isDebtPayment, origDate }, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
-        const badge = isQuick ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>' : '';
+        const badge = isQuick
+          ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>'
+          : (isDebtPayment ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 border border-sky-200 text-sky-800">Règlement dette (visite du ${esc(formatDateDMY(origDate))})</span>` : '');
         const debtBadge = remAmt > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 border border-rose-200 text-rose-700">Reste : ${formatDA(remAmt)}</span>` : '';
         return `
           <tr class="border-b border-slate-200 text-xs">
-            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(inv.date))}</td>
+            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}</td>
             <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${badge}</td>
             <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
             <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
@@ -4829,6 +4863,11 @@
       const inv = state.invoices.find(i => i.id === invId);
       if (inv) {
         const rem = getInvoiceRemaining(inv);
+        if (rem > 0) {
+          const payDate = getClinicWorkingDate();
+          if (!Array.isArray(inv.payments)) inv.payments = [];
+          inv.payments.push({ date: payDate, amount: rem, method: inv.method || 'Espèces', time: nowTime() });
+        }
         inv.paidAmount = Number(inv.amount || 0);
         inv.status = 'Payée';
         const v = (inv.visitId ? state.visits.find(x => x.id === inv.visitId) : null)
@@ -6980,6 +7019,50 @@
         console.warn('Doctor message Firebase push error:', err);
       }
     }
+
+    // ==================== FORCE ALL NAMES UPPERCASE (MAJUSCULE) ====================
+    (function initUppercaseNameInputs() {
+      const UPPER_IDS = new Set([
+        'rec-patient-name',
+        'quick-act-patient',
+        'checkin-new-nom',
+        'checkin-new-prenom',
+        'patient-nom',
+        'patient-prenom',
+        'rx-print-name',
+        'doc-add-name',
+        'staff-name',
+        'doc-patient-search'
+      ]);
+      const applyUpperCSS = () => {
+        UPPER_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.textTransform = 'uppercase';
+        });
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyUpperCSS);
+      } else {
+        applyUpperCSS();
+      }
+      if (!window._pmgUpperBound) {
+        window._pmgUpperBound = true;
+        document.addEventListener('input', (ev) => {
+          const el = ev.target;
+          if (!el || !el.id || !UPPER_IDS.has(el.id)) return;
+          const val = el.value;
+          const up = val.toUpperCase();
+          if (val !== up) {
+            const s = el.selectionStart;
+            const e = el.selectionEnd;
+            el.value = up;
+            try {
+              if (typeof s === 'number' && typeof e === 'number') el.setSelectionRange(s, e);
+            } catch (err) {}
+          }
+        }, true);
+      }
+    })();
 
     if (!window._pmgPopStateBound) {
       window._pmgPopStateBound = true;
