@@ -1,5 +1,5 @@
-// v2026-12-22-bilan-sequential-equal-cols-14px
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v3';
+// v2026-12-22-reception-to-doctor-msg
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v6';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

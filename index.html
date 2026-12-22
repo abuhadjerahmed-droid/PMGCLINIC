@@ -294,6 +294,10 @@
           <span class="flex items-center gap-2"><i data-lucide="wallet" class="w-4 h-4"></i> <span>Dettes & Recouvrement</span></span>
           <span id="rec-debts-badge" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">0 • 0 DA</span>
         </button>
+        <button type="button" onclick="openCallDoctorModal()" class="w-full flex items-center justify-between gap-2 px-4 py-3 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-2xl text-sm font-bold shadow-sm transition" title="Envoyer un message avec note et alerte sonore au médecin">
+          <span class="flex items-center gap-2"><i data-lucide="message-square-text" class="w-4 h-4"></i> <span>Message au Médecin</span></span>
+          <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[11px] font-bold">إرسال للطبيب</span>
+        </button>
         </div>
 
         <!-- RIGHT: Quick 100 DA Bar + Reception Patients Table -->
@@ -349,10 +353,16 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
-            <i data-lucide="wallet" class="w-4 h-4"></i>
-            <span>Rapport Financier</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openCallReceptionModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0" title="Envoyer un appel avec note et alerte sonore à la réception">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              <span>Appeler Réception</span>
+            </button>
+            <button type="button" onclick="openSimpleFinReportModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>Rapport Financier</span>
+            </button>
+          </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
@@ -1567,6 +1577,144 @@
     </div>
   </div>
 
+  <!-- Modal: Appeler la Réception (Médecin -> Réception) -->
+  <div id="modal-call-reception" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base leading-tight">Appeler la Réception</h3>
+            <p class="text-[11px] text-amber-50">إرسال استدعاء فوري مع صوت وملاحظة للاستقبال</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-call-reception')" class="p-1.5 rounded-lg hover:bg-white/20 text-white text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="sendReceptionCall(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Messages rapides (اختر أو اكتب ملاحظة)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setCallReceptionPreset('Patient suivant svp / المريض التالي')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">Patient suivant</button>
+            <button type="button" onclick="setCallReceptionPreset('Besoin d\'aide à la consultation / أحتاج مساعدة')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition">Besoin d'aide</button>
+            <button type="button" onclick="setCallReceptionPreset('Vérifier dossier / paiement / التحقق من الملف')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg transition">Vérifier dossier</button>
+            <button type="button" onclick="setCallReceptionPreset('Pause courte — arrêter la file / استراحة قصيرة')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-lg transition">Pause courte</button>
+          </div>
+        </div>
+        <div>
+          <label for="call-reception-note" class="block text-xs font-bold text-slate-700 mb-1.5">Note pour la réception <span class="text-slate-400 font-normal">(اختياري)</span></label>
+          <textarea id="call-reception-note" rows="3" placeholder="Ex : Envoyez le prochain patient, apportez le dossier de..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-call-reception')" class="px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Annuler</button>
+          <button type="submit" class="flex items-center gap-1.5 px-5 py-2 text-xs sm:text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-sm transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Envoyer l'appel</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Alerte Réception (Appel entrant du médecin) -->
+  <div id="modal-reception-alert" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border-4 border-amber-400 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center animate-bounce shrink-0">
+          <i data-lucide="bell-ring" class="w-7 h-7"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-extrabold text-base sm:text-lg leading-tight">Appel du Médecin</h3>
+          <p class="text-xs text-amber-50 font-medium">استدعاء من الطبيب إلى الاستقبال</p>
+        </div>
+        <span id="reception-alert-time" class="text-xs font-bold bg-white/25 px-2.5 py-1 rounded-lg shrink-0">--:--</span>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
+          <i data-lucide="stethoscope" class="w-4 h-4 text-brand-600"></i>
+          <span>De : <span id="reception-alert-from" class="text-slate-900">Médecin</span></span>
+        </div>
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-4">
+          <p id="reception-alert-note" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed whitespace-pre-wrap break-words"></p>
+        </div>
+        <button type="button" onclick="dismissReceptionAlert()" class="w-full flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-extrabold rounded-xl shadow-md transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Reçu / تم الاستلام</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Message au Médecin (Réception -> Médecin) -->
+  <div id="modal-call-doctor" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+            <i data-lucide="message-square-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base leading-tight">Message au Médecin</h3>
+            <p class="text-[11px] text-sky-50">إرسال رسالة فورية مع صوت إلى الطبيب</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-call-doctor')" class="p-1.5 rounded-lg hover:bg-white/20 text-white text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="sendDoctorMessage(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Messages rapides (اختر أو اكتب رسالة)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setCallDoctorPreset('Patient urgent en salle d\'attente / حالة مستعجلة في قاعة الانتظار')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-lg transition">Patient urgent</button>
+            <button type="button" onclick="setCallDoctorPreset('Un patient demande à vous parler / مريض يطلب التحدث معك')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition">Demande à parler</button>
+            <button type="button" onclick="setCallDoctorPreset('Appel téléphonique pour vous / مكالمة هاتفية للطبيب')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">Appel téléphonique</button>
+            <button type="button" onclick="setCallDoctorPreset('Dossier / paiement réglé / تم تسوية الملف والدفع')" class="px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg transition">Dossier réglé</button>
+          </div>
+        </div>
+        <div>
+          <label for="call-doctor-note" class="block text-xs font-bold text-slate-700 mb-1.5">Message pour le médecin <span class="text-slate-400 font-normal">(اكتب رسالتك)</span></label>
+          <textarea id="call-doctor-note" rows="3" placeholder="Ex : Le patient M. ... est arrivé, cas urgent..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-call-doctor')" class="px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Annuler</button>
+          <button type="submit" class="flex items-center gap-1.5 px-5 py-2 text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-sm transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Envoyer au médecin</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Alerte Médecin (Message entrant de la réception) -->
+  <div id="modal-doctor-alert" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border-4 border-sky-400 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center animate-bounce shrink-0">
+          <i data-lucide="message-square-text" class="w-7 h-7"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-extrabold text-base sm:text-lg leading-tight">Message de la Réception</h3>
+          <p class="text-xs text-sky-50 font-medium">رسالة من الاستقبال إلى الطبيب</p>
+        </div>
+        <span id="doctor-alert-time" class="text-xs font-bold bg-white/25 px-2.5 py-1 rounded-lg shrink-0">--:--</span>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
+          <i data-lucide="user-check" class="w-4 h-4 text-sky-600"></i>
+          <span>De : <span id="doctor-alert-from" class="text-slate-900">Réception</span></span>
+        </div>
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-xl p-4">
+          <p id="doctor-alert-note" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed whitespace-pre-wrap break-words"></p>
+        </div>
+        <button type="button" onclick="dismissDoctorAlert()" class="w-full flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-extrabold rounded-xl shadow-md transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Reçu / تم الاستلام</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl shadow-lg no-print">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1877,7 +2025,9 @@
           recentPatients,
           deletedVisitIds: fbDeletedVisitIds.slice(-50),
           deletedPatientIds: fbDeletedPatientIds.slice(-50),
-          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
+          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50),
+          receptionCall: currentReceptionCall || null,
+          doctorMessage: currentDoctorMessage || null
         });
       } catch (e) {
         console.warn('Live sync push error:', e);
@@ -1899,7 +2049,9 @@
           visits: todayVisits, invoices: todayInvoices, recentPatients,
           deletedVisitIds: fbDeletedVisitIds.slice(-50),
           deletedPatientIds: fbDeletedPatientIds.slice(-50),
-          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50)
+          deletedInvoiceIds: fbDeletedInvoiceIds.slice(-50),
+          receptionCall: currentReceptionCall || null,
+          doctorMessage: currentDoctorMessage || null
         });
       } catch (e) {}
     }
@@ -1994,6 +2146,14 @@
         isApplyingCloudUpdate = false;
       }
       renderAll();
+      if (d.receptionCall && d.receptionCall.id) {
+        currentReceptionCall = d.receptionCall;
+        handleIncomingReceptionCall(d.receptionCall);
+      }
+      if (d.doctorMessage && d.doctorMessage.id) {
+        currentDoctorMessage = d.doctorMessage;
+        handleIncomingDoctorMessage(d.doctorMessage);
+      }
     }
     let isPullingFirebase = false;
     let pendingFirebasePull = false;
@@ -2001,6 +2161,16 @@
 
     if (syncChannel) {
       syncChannel.onmessage = async (ev) => {
+        if (ev && ev.data && ev.data.type === 'reception_call' && ev.data.call) {
+          currentReceptionCall = ev.data.call;
+          handleIncomingReceptionCall(ev.data.call);
+          return;
+        }
+        if (ev && ev.data && ev.data.type === 'doctor_message' && ev.data.msg) {
+          currentDoctorMessage = ev.data.msg;
+          handleIncomingDoctorMessage(ev.data.msg);
+          return;
+        }
         if (ev && ev.data === 'state_updated') {
           isApplyingCloudUpdate = true;
           const hydrated = await hydrateStateFromIDB();
@@ -2012,6 +2182,26 @@
     }
 
     window.addEventListener('storage', (ev) => {
+      if (ev.key === 'pmg_reception_call' && ev.newValue) {
+        try {
+          const callObj = JSON.parse(ev.newValue);
+          if (callObj && callObj.id) {
+            currentReceptionCall = callObj;
+            handleIncomingReceptionCall(callObj);
+          }
+        } catch (e) {}
+        return;
+      }
+      if (ev.key === 'pmg_doctor_message' && ev.newValue) {
+        try {
+          const msgObj = JSON.parse(ev.newValue);
+          if (msgObj && msgObj.id) {
+            currentDoctorMessage = msgObj;
+            handleIncomingDoctorMessage(msgObj);
+          }
+        } catch (e) {}
+        return;
+      }
       if (ev.key === STORAGE_KEY && ev.newValue) {
         isApplyingCloudUpdate = true;
         state = loadState();
@@ -5638,9 +5828,9 @@
 
       const catsInnerHtml = entries.map(([cat, list]) => `
         <div class="bilan-cat-card" style="break-inside:avoid;page-break-inside:avoid;margin-bottom:8px;padding:7px 10px;border:1px solid #a7f3d0;background:rgba(236,253,245,0.35);border-radius:8px;">
-          <p class="bilan-cat-title" style="font-size:12.5px;line-height:1.2;font-weight:800;color:#1b5e20;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid rgba(167,243,208,0.8);padding-bottom:2px;margin:0 0 3px 0;">${cat}</p>
+          <p class="bilan-cat-title" style="font-size:11px;line-height:1.2;font-weight:800;color:#1b5e20;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid rgba(167,243,208,0.8);padding-bottom:2px;margin:0 0 3px 0;">${cat}</p>
           <div>
-            ${list.map(item => `<p class="bilan-test-item" style="font-size:14px;line-height:1.38;font-weight:600;color:#1e293b;margin:0;padding:1px 0;">• ${item}</p>`).join('')}
+            ${list.map(item => `<p class="bilan-test-item" style="font-size:12px;line-height:1.35;font-weight:600;color:#1e293b;margin:0;padding:1px 0;">• ${item}</p>`).join('')}
           </div>
         </div>
       `).join('');
@@ -5653,7 +5843,7 @@
       `;
 
       const noteBlockHtml = customNote
-        ? `<p id="bilan-note-block" class="bilan-test-item" style="font-size:14px;line-height:1.3;font-weight:700;color:#1e293b;margin-top:6px;padding-top:4px;border-top:1px solid #cbd5e1;break-inside:avoid;page-break-inside:avoid;">Autres : ${customNote}</p>`
+        ? `<p id="bilan-note-block" class="bilan-test-item" style="font-size:12px;line-height:1.3;font-weight:700;color:#1e293b;margin-top:6px;padding-top:4px;border-top:1px solid #cbd5e1;break-inside:avoid;page-break-inside:avoid;">Autres : ${customNote}</p>`
         : '';
 
       document.getElementById('bilan-preview-body').innerHTML = `
@@ -5723,15 +5913,15 @@
 
       const fits = () => (cols.scrollWidth <= cols.clientWidth + 2) && (cols.scrollHeight <= maxH + 2);
 
-      // 1) Try 1 column at 14px
-      applyStyle(1, 14, 12.5, 1.38, '7px 10px', 10, 8);
+      // 1) Try 1 column at 12px
+      applyStyle(1, 12, 11.0, 1.35, '6px 9px', 10, 7);
       if (fits()) {
         cols.style.height = 'auto';
         return;
       }
 
-      // 2) Try 2 equal-width columns at 14px (fills col 1 completely before opening col 2)
-      applyStyle(2, 14, 12.0, 1.32, '6px 8px', 10, 7);
+      // 2) Try 2 equal-width columns at 12px (fills col 1 completely before opening col 2)
+      applyStyle(2, 12, 10.5, 1.30, '5px 8px', 10, 6);
       if (fits()) {
         return;
       }
@@ -6361,6 +6551,340 @@
         }
       } catch (e) {}
     });
+
+    // ==================== DOCTOR -> RECEPTION CALL (WITH SOUND) ====================
+    let currentReceptionCall = null;
+    let lastSeenReceptionCallId = '';
+    let receptionAlertRepeatTimer = null;
+    try { lastSeenReceptionCallId = localStorage.getItem('pmg_last_seen_call_id') || ''; } catch (e) {}
+
+    function getActiveDoctorDisplayName() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u && u.name) return u.name;
+        }
+      } catch (e) {}
+      if (state && Array.isArray(state.doctors) && state.doctors.length > 0 && state.doctors[0].name) {
+        return state.doctors[0].name;
+      }
+      return 'Médecin';
+    }
+
+    function openCallReceptionModal() {
+      const input = document.getElementById('call-reception-note');
+      if (input) input.value = '';
+      openModal('modal-call-reception');
+      setTimeout(() => {
+        if (window.lucide) lucide.createIcons();
+        if (input) input.focus();
+      }, 60);
+    }
+
+    function setCallReceptionPreset(text) {
+      const input = document.getElementById('call-reception-note');
+      if (!input) return;
+      input.value = text;
+      input.focus();
+    }
+
+    function playReceptionCallSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const notes = [
+          { freq: 880, start: 0.0, dur: 0.18 },
+          { freq: 1174.66, start: 0.22, dur: 0.18 },
+          { freq: 1318.51, start: 0.44, dur: 0.32 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + n.start);
+          osc.stop(ctx.currentTime + n.start + n.dur + 0.05);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1200);
+      } catch (e) {
+        console.warn('Audio notification error:', e);
+      }
+    }
+
+    function stopReceptionAlertSoundLoop() {
+      if (receptionAlertRepeatTimer) {
+        clearInterval(receptionAlertRepeatTimer);
+        receptionAlertRepeatTimer = null;
+      }
+    }
+
+    function handleIncomingReceptionCall(callObj) {
+      if (!callObj || !callObj.id) return;
+      if (callObj.id === lastSeenReceptionCallId) return;
+
+      const ts = Number(callObj.ts) || 0;
+      const isFresh = ts > 0 && (Date.now() - ts) < 120000; // within 2 minutes
+
+      // Only alert on the Reception side
+      const isReceptionSide = (currentRole === 'reception' || currentView === 'reception');
+      if (!isReceptionSide) {
+        return;
+      }
+
+      // If old call on initial page load, mark as seen without ringing
+      if (!isFresh) {
+        lastSeenReceptionCallId = callObj.id;
+        try { localStorage.setItem('pmg_last_seen_call_id', callObj.id); } catch (e) {}
+        return;
+      }
+
+      // Mark seen so it won't double-trigger on simultaneous sync events
+      lastSeenReceptionCallId = callObj.id;
+      try { localStorage.setItem('pmg_last_seen_call_id', callObj.id); } catch (e) {}
+
+      const fromEl = document.getElementById('reception-alert-from');
+      const timeEl = document.getElementById('reception-alert-time');
+      const noteEl = document.getElementById('reception-alert-note');
+      if (fromEl) fromEl.textContent = callObj.from || 'Médecin';
+      if (timeEl) timeEl.textContent = callObj.time || nowTime();
+      if (noteEl) noteEl.textContent = callObj.note || 'Appel simple (sans note)';
+
+      openModal('modal-reception-alert');
+      if (window.lucide) lucide.createIcons();
+
+      // Play sound immediately and repeat gently every 4.5s until dismissed
+      stopReceptionAlertSoundLoop();
+      playReceptionCallSound();
+      receptionAlertRepeatTimer = setInterval(() => {
+        const modal = document.getElementById('modal-reception-alert');
+        if (!modal || modal.classList.contains('hidden')) {
+          stopReceptionAlertSoundLoop();
+          return;
+        }
+        playReceptionCallSound();
+      }, 4500);
+    }
+
+    function dismissReceptionAlert() {
+      stopReceptionAlertSoundLoop();
+      closeModal('modal-reception-alert');
+    }
+
+    async function sendReceptionCall(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('call-reception-note');
+      const rawNote = input ? input.value.trim() : '';
+      const callObj = {
+        id: 'call-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        from: getActiveDoctorDisplayName(),
+        note: rawNote || 'Appel simple — الرجاء التواصل مع الطبيب',
+        time: nowTime(),
+        ts: Date.now()
+      };
+
+      currentReceptionCall = callObj;
+      lastSeenReceptionCallId = callObj.id;
+      try {
+        localStorage.setItem('pmg_last_seen_call_id', callObj.id);
+        localStorage.setItem('pmg_reception_call', JSON.stringify(callObj));
+      } catch (err) {}
+
+      if (syncChannel) {
+        try { syncChannel.postMessage({ type: 'reception_call', call: callObj }); } catch (err) {}
+      }
+
+      closeModal('modal-call-reception');
+      showToast('Appel envoyé à la réception !');
+
+      // Real-time push to Firebase
+      try {
+        if (fbDb) {
+          await fbDb.collection('clinic_data').doc('live_today').set({
+            rev: callObj.ts,
+            writerId: fbClientId,
+            receptionCall: callObj
+          }, { merge: true });
+          fbLiveRev = callObj.ts;
+        } else if (typeof getFirebaseConfig === 'function') {
+          const cfg = getFirebaseConfig();
+          if (cfg) await pushLiveTodayToFirebaseRest(cfg);
+        }
+      } catch (err) {
+        console.warn('Reception call Firebase push error:', err);
+      }
+    }
+
+    // ==================== RECEPTION -> DOCTOR MESSAGE (WITH SOUND) ====================
+    let currentDoctorMessage = null;
+    let lastSeenDoctorMsgId = '';
+    let doctorAlertRepeatTimer = null;
+    try { lastSeenDoctorMsgId = localStorage.getItem('pmg_last_seen_doc_msg_id') || ''; } catch (e) {}
+
+    function getActiveReceptionDisplayName() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u && u.name) return u.name;
+        }
+      } catch (e) {}
+      return 'Réception';
+    }
+
+    function openCallDoctorModal() {
+      const input = document.getElementById('call-doctor-note');
+      if (input) input.value = '';
+      openModal('modal-call-doctor');
+      setTimeout(() => {
+        if (window.lucide) lucide.createIcons();
+        if (input) input.focus();
+      }, 60);
+    }
+
+    function setCallDoctorPreset(text) {
+      const input = document.getElementById('call-doctor-note');
+      if (!input) return;
+      input.value = text;
+      input.focus();
+    }
+
+    function playDoctorCallSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const notes = [
+          { freq: 587.33, start: 0.0, dur: 0.18 },
+          { freq: 880.00, start: 0.20, dur: 0.28 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + n.start);
+          osc.stop(ctx.currentTime + n.start + n.dur + 0.05);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 900);
+      } catch (e) {
+        console.warn('Doctor audio notification error:', e);
+      }
+    }
+
+    function stopDoctorAlertSoundLoop() {
+      if (doctorAlertRepeatTimer) {
+        clearInterval(doctorAlertRepeatTimer);
+        doctorAlertRepeatTimer = null;
+      }
+    }
+
+    function handleIncomingDoctorMessage(msgObj) {
+      if (!msgObj || !msgObj.id) return;
+      if (msgObj.id === lastSeenDoctorMsgId) return;
+
+      const ts = Number(msgObj.ts) || 0;
+      const isFresh = ts > 0 && (Date.now() - ts) < 120000;
+
+      // Only alert on the Doctor side
+      const isDoctorSide = (currentRole === 'doctor' || currentView === 'consultation');
+      if (!isDoctorSide) return;
+
+      if (!isFresh) {
+        lastSeenDoctorMsgId = msgObj.id;
+        try { localStorage.setItem('pmg_last_seen_doc_msg_id', msgObj.id); } catch (e) {}
+        return;
+      }
+
+      lastSeenDoctorMsgId = msgObj.id;
+      try { localStorage.setItem('pmg_last_seen_doc_msg_id', msgObj.id); } catch (e) {}
+
+      const fromEl = document.getElementById('doctor-alert-from');
+      const timeEl = document.getElementById('doctor-alert-time');
+      const noteEl = document.getElementById('doctor-alert-note');
+      if (fromEl) fromEl.textContent = msgObj.from || 'Réception';
+      if (timeEl) timeEl.textContent = msgObj.time || nowTime();
+      if (noteEl) noteEl.textContent = msgObj.note || 'Message de la réception';
+
+      openModal('modal-doctor-alert');
+      if (window.lucide) lucide.createIcons();
+
+      stopDoctorAlertSoundLoop();
+      playDoctorCallSound();
+      doctorAlertRepeatTimer = setInterval(() => {
+        const modal = document.getElementById('modal-doctor-alert');
+        if (!modal || modal.classList.contains('hidden')) {
+          stopDoctorAlertSoundLoop();
+          return;
+        }
+        playDoctorCallSound();
+      }, 4500);
+    }
+
+    function dismissDoctorAlert() {
+      stopDoctorAlertSoundLoop();
+      closeModal('modal-doctor-alert');
+    }
+
+    async function sendDoctorMessage(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('call-doctor-note');
+      const rawNote = input ? input.value.trim() : '';
+      const msgObj = {
+        id: 'dmsg-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        from: getActiveReceptionDisplayName(),
+        note: rawNote || 'Appel simple — الرجاء التواصل مع الاستقبال',
+        time: nowTime(),
+        ts: Date.now()
+      };
+
+      currentDoctorMessage = msgObj;
+      lastSeenDoctorMsgId = msgObj.id;
+      try {
+        localStorage.setItem('pmg_last_seen_doc_msg_id', msgObj.id);
+        localStorage.setItem('pmg_doctor_message', JSON.stringify(msgObj));
+      } catch (err) {}
+
+      if (syncChannel) {
+        try { syncChannel.postMessage({ type: 'doctor_message', msg: msgObj }); } catch (err) {}
+      }
+
+      closeModal('modal-call-doctor');
+      showToast('Message envoyé au médecin !');
+
+      try {
+        if (fbDb) {
+          await fbDb.collection('clinic_data').doc('live_today').set({
+            rev: msgObj.ts,
+            writerId: fbClientId,
+            doctorMessage: msgObj
+          }, { merge: true });
+          fbLiveRev = msgObj.ts;
+        } else if (typeof getFirebaseConfig === 'function') {
+          const cfg = getFirebaseConfig();
+          if (cfg) await pushLiveTodayToFirebaseRest(cfg);
+        }
+      } catch (err) {
+        console.warn('Doctor message Firebase push error:', err);
+      }
+    }
 
     if (!window._pmgPopStateBound) {
       window._pmgPopStateBound = true;
