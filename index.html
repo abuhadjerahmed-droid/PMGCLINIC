@@ -5872,7 +5872,7 @@
 
             <div id="bilan-tests-fit-box" style="flex:1 1 auto;min-height:0;overflow:hidden;position:relative;">
               ${hasAny
-                ? `<div id="bilan-cols-container" style="column-count:1;column-gap:10px;column-fill:auto;width:100%;">${catsInnerHtml}${noteBlockHtml}${sigBlockHtml}</div>`
+                ? `<div id="bilan-cols-container" style="column-count:1;column-gap:10px;column-fill:balance;width:100%;">${catsInnerHtml}${noteBlockHtml}${sigBlockHtml}</div>`
                 : `<p class="text-xs text-slate-400 text-center py-8">Sélectionnez les analyses à gauche...</p>${noteBlockHtml}${sigBlockHtml}`}
             </div>
           </div>
@@ -5905,7 +5905,7 @@
         const applyStyle = (colCount, itemPx, catPx, lh, pad, gap, mb, forceHeight) => {
           cols.style.columnCount = String(colCount);
           cols.style.columnGap = gap + 'px';
-          cols.style.columnFill = 'auto';
+          cols.style.columnFill = 'balance';
           cols.style.height = forceHeight ? (maxH + 'px') : 'auto';
           cols.querySelectorAll('.bilan-cat-card').forEach(c => {
             c.style.padding = pad;
@@ -5940,8 +5940,8 @@
           return;
         }
 
-        // 2) Try 2 equal-width columns at 12px (fills col 1 completely before opening col 2)
-        applyStyle(2, 12, 10.5, 1.30, '5px 8px', 10, 6, true);
+        // 2) Try 2 equal-width columns at 12px (balanced evenly across both columns)
+        applyStyle(2, 12, 10.5, 1.30, '5px 8px', 10, 6, false);
         if (fitsColumns()) {
           return;
         }
@@ -5959,7 +5959,7 @@
           [5.5,  5.3, 1.04, '1.5px 2.5px', 3, 1.5]
         ];
         for (const [ipx, cpx, lh, pad, gap, mb] of steps3) {
-          applyStyle(3, ipx, cpx, lh, pad, gap, mb, true);
+          applyStyle(3, ipx, cpx, lh, pad, gap, mb, false);
           if (fitsColumns()) return;
         }
       } finally {

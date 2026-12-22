@@ -1,5 +1,5 @@
-// v2026-12-22-bilan-print-fit-fix
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v7';
+// v2026-12-22-bilan-balanced-cols
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v8';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
