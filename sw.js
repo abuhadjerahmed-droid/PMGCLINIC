@@ -1,5 +1,5 @@
-// v2026-12-20-bilan-single-page
-const CACHE_NAME = 'pmg-clinic-2026-12-20-v1';
+// v2026-12-22-bilan-proportional-font
+const CACHE_NAME = 'pmg-clinic-2026-12-22-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
