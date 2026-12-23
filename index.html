@@ -2956,7 +2956,7 @@
       };
       document.getElementById('page-title').textContent = titles[viewName] || 'Réception';
       // Hide sidebar on Doctor (consultation) and Direction/Admin views
-      const hideSidebar = (viewName === 'consultation' || viewName === 'admin');
+      const hideSidebar = (viewName === 'consultation' || viewName === 'admin' || viewName === 'reception' || viewName === 'nursing');
       const sbEl = document.getElementById('sidebar');
       const menuBtnEl = document.getElementById('mobile-menu-btn');
       if (sbEl) {

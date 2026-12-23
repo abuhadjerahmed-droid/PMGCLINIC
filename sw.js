@@ -1,5 +1,5 @@
-// v2026-12-22-naftal-rx-print-once
-const CACHE_NAME = 'pmg-clinic-2026-12-22-v16';
+// v2026-12-23-hide-sidebar-rec-nurse
+const CACHE_NAME = 'pmg-clinic-2026-12-23-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
