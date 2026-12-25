@@ -1719,6 +1719,38 @@
     </div>
   </div>
 
+  <!-- Modal: Modifier un Médicament (Base de données) -->
+  <div id="modal-edit-med" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pencil" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="font-bold text-sm sm:text-base">Modifier le médicament</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-edit-med')" class="p-1 text-slate-300 hover:text-white rounded-lg text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveEditMedication(event)" class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <input id="edit-med-id" type="hidden" />
+        <div>
+          <label for="edit-med-name" class="block text-xs font-bold text-slate-700 mb-1">Nom du médicament</label>
+          <input id="edit-med-name" type="text" required placeholder="Nom du médicament" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label for="edit-med-qty" class="block text-xs font-bold text-slate-700 mb-1">Quantité par défaut</label>
+          <input id="edit-med-qty" type="text" required placeholder="ex: 1 boîte" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label for="edit-med-dose" class="block text-xs font-bold text-slate-700 mb-1">Posologie / Dose par défaut</label>
+          <input id="edit-med-dose" type="text" required placeholder="ex: 1 cp x 3/j" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-edit-med')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Annuler</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl shadow-lg no-print">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -4571,7 +4603,10 @@
             <p class="font-bold text-slate-900">${m.name}</p>
             <p class="text-slate-500">${m.defaultQty} • ${m.defaultDose}</p>
           </div>
-          <button type="button" onclick="deleteMedFromDb('${m.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openEditMedModal('${m.id}')" class="p-1 text-sky-600 hover:bg-sky-50 rounded" title="Modifier"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="deleteMedFromDb('${m.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded" title="Supprimer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
         </div>
       `).join('');
       lucide.createIcons();
@@ -4595,6 +4630,46 @@
       state.medications = (state.medications || []).filter(m => m.id !== id);
       saveState();
       renderMedsDbList();
+    }
+
+    function openEditMedModal(id) {
+      const m = (state.medications || []).find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('edit-med-id').value = m.id;
+      document.getElementById('edit-med-name').value = m.name || '';
+      document.getElementById('edit-med-qty').value = m.defaultQty || '';
+      document.getElementById('edit-med-dose').value = m.defaultDose || '';
+      openModal('modal-edit-med');
+      setTimeout(() => {
+        if (window.lucide) lucide.createIcons();
+        const el = document.getElementById('edit-med-name');
+        if (el) el.focus();
+      }, 50);
+    }
+
+    function saveEditMedication(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-med-id').value;
+      const m = (state.medications || []).find(x => x.id === id);
+      if (!m) return;
+      const newName = document.getElementById('edit-med-name').value.trim();
+      const newQty = document.getElementById('edit-med-qty').value.trim();
+      const newDose = document.getElementById('edit-med-dose').value.trim();
+      if (!newName) return;
+      m.name = newName;
+      m.defaultQty = newQty;
+      m.defaultDose = newDose;
+      addAudit('Médicaments', `Médicament modifié : ${newName} (${newQty} • ${newDose})`);
+      saveState();
+      closeModal('modal-edit-med');
+      if (typeof renderMedsDbList === 'function' && document.getElementById('meds-db-list')) {
+        renderMedsDbList();
+      }
+      if (typeof renderAdmin === 'function' && document.getElementById('admin-meds-list')) {
+        renderAdmin();
+      }
+      if (window.lucide) lucide.createIcons();
+      showToast('Médicament mis à jour');
     }
 
     function addRxRow(name = '', dose = '', duration = '') {
@@ -5475,7 +5550,10 @@
             <p class="font-bold text-slate-900">${m.name}</p>
             <p class="text-slate-500">${m.defaultQty} • ${m.defaultDose}</p>
           </div>
-          <button type="button" onclick="deleteAdminMed('${m.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openEditMedModal('${m.id}')" class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg" title="Modifier"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button type="button" onclick="deleteAdminMed('${m.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
         </div>
       `).join('');
 
