@@ -1920,6 +1920,41 @@
             if (!v.timeline.checkout || v.timeline.checkout === '--') v.timeline.checkout = nowTime();
           }
         }
+
+        // Auto-recover any consultation visit missing from visits[] while its non-RAPIDE invoice still exists
+        const existingVisIds = new Set(targetState.visits.filter(v => v && v.id).map(v => v.id));
+        const existingVisKeys = new Set(targetState.visits.filter(v => v && v.visitNumber && v.patientId && v.date).map(v => `${v.date}|${v.patientId}|${v.visitNumber}`));
+        const delVisCheck = new Set(typeof fbDeletedVisitIds !== 'undefined' && Array.isArray(fbDeletedVisitIds) ? fbDeletedVisitIds : []);
+        const defaultDocId = (Array.isArray(targetState.doctors) && targetState.doctors[0] && targetState.doctors[0].id) ? targetState.doctors[0].id : 'd1';
+        for (const inv of targetState.invoices) {
+          if (!inv || inv.visitNumber === 'RAPIDE' || !inv.patientId || !inv.date) continue;
+          const vId = inv.visitId || `v_rec_${inv.id}`;
+          const vKey = (inv.visitNumber && inv.patientId && inv.date) ? `${inv.date}|${inv.patientId}|${inv.visitNumber}` : '';
+          if (delVisCheck.has(vId) || existingVisIds.has(vId) || (vKey && existingVisKeys.has(vKey))) continue;
+          const rem = Math.max(0, Number(inv.amount || 0) - Number(inv.paidAmount ?? inv.amount ?? 0));
+          targetState.visits.unshift({
+            id: vId,
+            visitNumber: inv.visitNumber || '',
+            patientId: inv.patientId,
+            doctorId: defaultDocId,
+            date: inv.date,
+            time: inv.time || '',
+            stage: (inv.status === 'Payée' && rem <= 0) ? 'completed' : 'checkout',
+            consultFee: Number(inv.amount || 0),
+            nursingFee: 0,
+            otherFee: 0,
+            discount: 0,
+            paidAmount: Number(inv.paidAmount ?? inv.amount ?? 0),
+            diagnosis: inv.service || '',
+            prescription: [],
+            nursingOrders: [],
+            completedOrders: [],
+            timeline: { checkin: inv.time || '--', checkout: inv.time || '--' },
+            recoveredFromInvoice: true
+          });
+          existingVisIds.add(vId);
+          if (vKey) existingVisKeys.add(vKey);
+        }
       }
     }
 
@@ -2433,14 +2468,39 @@
         }
 
         const stageRank = { waiting_doctor: 1, at_doctor: 2, at_nursing: 3, checkout: 4, completed: 5 };
+        const delVisSet = new Set([...(fbDeletedVisitIds || []), ...(Array.isArray(meta.deletedVisitIds) ? meta.deletedVisitIds : [])]);
+        const delPatSet = new Set([...(fbDeletedPatientIds || []), ...(Array.isArray(meta.deletedPatientIds) ? meta.deletedPatientIds : [])]);
+        const delInvSet = new Set([...(fbDeletedInvoiceIds || []), ...(Array.isArray(meta.deletedInvoiceIds) ? meta.deletedInvoiceIds : [])]);
+
         const prevVisitsById = new Map((state.visits || []).map(v => [v.id, v]));
+        const remoteVisitIds = new Set();
         for (const rv of visits) {
-          if (!rv || !rv.id || !prevVisitsById.has(rv.id)) continue;
+          if (!rv || !rv.id) continue;
+          remoteVisitIds.add(rv.id);
+          if (!prevVisitsById.has(rv.id)) continue;
           const cur = prevVisitsById.get(rv.id);
           const isExplicitOrderReset = rv.ordersResetAt && (!cur.ordersResetAt || rv.ordersResetAt > cur.ordersResetAt);
           if (!isExplicitOrderReset && (stageRank[cur.stage] || 0) > (stageRank[rv.stage] || 0)) {
             rv.stage = cur.stage;
             if (cur.timeline) rv.timeline = { ...(rv.timeline || {}), ...cur.timeline };
+          }
+        }
+        // Keep local visits not present in stale remote chunk (unless explicitly deleted)
+        for (const lv of (state.visits || [])) {
+          if (lv && lv.id && !remoteVisitIds.has(lv.id) && !delVisSet.has(lv.id)) {
+            visits.unshift(lv);
+          }
+        }
+        const remotePatIds = new Set(patients.filter(p => p && p.id).map(p => p.id));
+        for (const lp of (state.patients || [])) {
+          if (lp && lp.id && !remotePatIds.has(lp.id) && !delPatSet.has(lp.id)) {
+            patients.unshift(lp);
+          }
+        }
+        const remoteInvIds = new Set(invoices.filter(i => i && i.id).map(i => i.id));
+        for (const li of (state.invoices || [])) {
+          if (li && li.id && !remoteInvIds.has(li.id) && !delInvSet.has(li.id)) {
+            invoices.unshift(li);
           }
         }
         isApplyingCloudUpdate = true;
@@ -2587,16 +2647,36 @@
         const visSnaps = await Promise.all(Array.from({ length: visCount }, (_, i) => fsRestGet(cfg, `visits_${i}`)));
         const invSnaps = await Promise.all(Array.from({ length: Math.max(1, invCount) }, (_, i) => fsRestGet(cfg, `invoices_${i}`)));
         const stageRank = { waiting_doctor: 1, at_doctor: 2, at_nursing: 3, checkout: 4, completed: 5 };
+        const delVisSet = new Set([...(fbDeletedVisitIds || []), ...(Array.isArray(meta.deletedVisitIds) ? meta.deletedVisitIds : [])]);
+        const delPatSet = new Set([...(fbDeletedPatientIds || []), ...(Array.isArray(meta.deletedPatientIds) ? meta.deletedPatientIds : [])]);
+        const delInvSet = new Set([...(fbDeletedInvoiceIds || []), ...(Array.isArray(meta.deletedInvoiceIds) ? meta.deletedInvoiceIds : [])]);
+
         const prevVisitsById = new Map((state.visits || []).map(v => [v.id, v]));
         const restVisits = visSnaps.flatMap(s => s ? (s.items || []) : []);
+        const restPatients = patSnaps.flatMap(s => s ? (s.items || []) : []);
+        const restInvoices = invSnaps.flatMap(s => s ? (s.items || []) : []);
+        const remoteVisIds = new Set();
         for (const rv of restVisits) {
-          if (!rv || !rv.id || !prevVisitsById.has(rv.id)) continue;
+          if (!rv || !rv.id) continue;
+          remoteVisIds.add(rv.id);
+          if (!prevVisitsById.has(rv.id)) continue;
           const cur = prevVisitsById.get(rv.id);
           const isExplicitOrderReset = rv.ordersResetAt && (!cur.ordersResetAt || rv.ordersResetAt > cur.ordersResetAt);
           if (!isExplicitOrderReset && (stageRank[cur.stage] || 0) > (stageRank[rv.stage] || 0)) {
             rv.stage = cur.stage;
             if (cur.timeline) rv.timeline = { ...(rv.timeline || {}), ...cur.timeline };
           }
+        }
+        for (const lv of (state.visits || [])) {
+          if (lv && lv.id && !remoteVisIds.has(lv.id) && !delVisSet.has(lv.id)) restVisits.unshift(lv);
+        }
+        const remotePatIds = new Set(restPatients.filter(p => p && p.id).map(p => p.id));
+        for (const lp of (state.patients || [])) {
+          if (lp && lp.id && !remotePatIds.has(lp.id) && !delPatSet.has(lp.id)) restPatients.unshift(lp);
+        }
+        const remoteInvIds = new Set(restInvoices.filter(i => i && i.id).map(i => i.id));
+        for (const li of (state.invoices || [])) {
+          if (li && li.id && !remoteInvIds.has(li.id) && !delInvSet.has(li.id)) restInvoices.unshift(li);
         }
         isApplyingCloudUpdate = true;
         state = {
@@ -2611,9 +2691,9 @@
           expenses: meta.expenses || state.expenses,
           auditLog: meta.auditLog || state.auditLog,
           medications: medsDoc ? (medsDoc.items || []) : [],
-          patients: patSnaps.flatMap(s => s ? (s.items || []) : []),
+          patients: restPatients,
           visits: restVisits,
-          invoices: invSnaps.flatMap(s => s ? (s.items || []) : [])
+          invoices: restInvoices
         };
         deduplicateStateArrays(state);
         invalidatePatientCache();
