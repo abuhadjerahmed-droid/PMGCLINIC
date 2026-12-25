@@ -4225,7 +4225,10 @@
             quickPaid += basePaidOnVisitDate;
             quickCount += 1;
           }
-          rangeInvs.push({ inv, displayDate: inv.date, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
+          const linkedV = (!isQuick && typeof findVisitForInvoice === 'function') ? findVisitForInvoice(inv) : (!isQuick ? (inv.visitId ? (state.visits || []).find(v => v.id === inv.visitId) : (state.visits || []).find(v => v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && v.date === inv.date)) : null);
+          const rawVTime = (linkedV && (linkedV.time || (linkedV.timeline && (linkedV.timeline.checkin || linkedV.timeline.checkout)))) || inv.time || '';
+          const vTime = (rawVTime && rawVTime !== '--') ? String(rawVTime).trim() : '';
+          rangeInvs.push({ inv, displayDate: inv.date, displayTime: vTime, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
         }
 
         // Subsequent old-debt collection entries attributed to the ACTUAL payment date
@@ -4235,14 +4238,14 @@
           if (pay.date === todayStr) todayPaid += payAmt;
           if (pay.date >= fromDate && pay.date <= toDate) {
             rangePaid += payAmt;
-            rangeInvs.push({ inv, displayDate: pay.date, pAmt: payAmt, remAmt: 0, isQuick: false, isDebtPayment: true, origDate: inv.date });
+            rangeInvs.push({ inv, displayDate: pay.date, displayTime: (pay.time && pay.time !== '--') ? String(pay.time).trim() : '', pAmt: payAmt, remAmt: 0, isQuick: false, isDebtPayment: true, origDate: inv.date });
           }
         }
       }
 
       const cap = 1500;
       const shown = rangeInvs.slice(0, cap);
-      const rowsHtml = shown.length ? shown.map(({ inv, displayDate, pAmt, remAmt, isQuick, isDebtPayment, origDate }, idx) => {
+      const rowsHtml = shown.length ? shown.map(({ inv, displayDate, displayTime, pAmt, remAmt, isQuick, isDebtPayment, origDate }, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
@@ -4252,7 +4255,7 @@
         const debtBadge = remAmt > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 border border-rose-200 text-rose-700">Reste : ${formatDA(remAmt)}</span>` : '';
         return `
           <tr class="border-b border-slate-200 text-xs">
-            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}</td>
+            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}${displayTime ? ` <span class="text-slate-700 font-bold">${esc(displayTime)}</span>` : ''}</td>
             <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${badge}</td>
             <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
             <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
