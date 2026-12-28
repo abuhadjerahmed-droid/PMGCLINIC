@@ -1,5 +1,5 @@
-// v2026-12-28-gemini-3-5-flash-lite
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v3';
+// v2026-12-28-gemini-print-fix-doctors
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
