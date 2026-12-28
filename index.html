@@ -795,6 +795,35 @@
             <div id="consult-patient-meta" class="text-slate-600 space-y-0.5"></div>
           </div>
 
+          <div id="consult-ai-card" class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-indigo-950 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Assistant Diagnostic IA</span>
+                </h4>
+                <p class="text-[10px] text-indigo-700 font-semibold">مناقشة الحالة للوصول إلى التشخيص</p>
+              </div>
+              <button type="button" onclick="resetConsultAiChat()" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[10px] font-bold transition" title="Nouvelle discussion">
+                Nouvelle
+              </button>
+            </div>
+            <div id="consult-ai-messages" class="h-64 overflow-y-auto space-y-2 p-2.5 bg-white border border-indigo-100 rounded-xl text-[11px]"></div>
+            <div id="consult-ai-error" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold"></div>
+            <div id="consult-ai-status" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"></div>
+            <textarea id="consult-ai-input" rows="2" placeholder="Décrivez les symptômes ou discutez le cas (Entrée = envoyer)..." class="w-full px-2.5 py-2 bg-white border border-indigo-200 rounded-xl text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none" onkeydown="handleConsultAiKeydown(event)"></textarea>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-consult-ai-send" onclick="sendConsultAiMessage()" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                <i data-lucide="send" class="w-3 h-3"></i>
+                <span>Envoyer</span>
+              </button>
+              <button type="button" id="btn-consult-ai-apply" onclick="applyConsultAiToFields()" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition" title="Remplir automatiquement le diagnostic, antécédents, allergies, note et ordonnance">
+                <i data-lucide="wand-2" class="w-3 h-3"></i>
+                <span>Appliquer à la consultation</span>
+              </button>
+            </div>
+          </div>
+
           <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200 space-y-2">
             <h4 class="font-bold text-amber-900">Maladies chroniques, Médicaments & Allergies</h4>
             <div>
@@ -1854,7 +1883,7 @@
               <div class="grid grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[10px] font-bold text-amber-800 mb-0.5">Type</label>
-                  <select id="gem-arret-kind" onchange="updateGeminiPrintPreview()" class="w-full px-2 py-1.5 bg-white border border-amber-200 rounded-lg text-[11px]">
+                  <select id="gem-arret-kind" onchange="this.dataset.manualOverride='1'; updateGeminiPrintPreview()" class="w-full px-2 py-1.5 bg-white border border-amber-200 rounded-lg text-[11px]">
                     <option value="travail">Travail</option>
                     <option value="scolaire">Scolaire</option>
                   </select>
@@ -1877,7 +1906,7 @@
               </p>
               <input id="gemini-patient-name" type="text" placeholder="Nom et prénom (optionnel)" oninput="this.value=this.value.toUpperCase(); updateGeminiPrintPreview()" style="text-transform:uppercase" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <div class="grid grid-cols-2 gap-2">
-                <input id="gemini-patient-age" type="text" placeholder="Âge (ex: 45 ans)" oninput="updateGeminiPrintPreview()" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="gemini-patient-age" type="text" placeholder="Âge (ex: 45 ans)" oninput="autoSelectGeminiArretKind(); updateGeminiPrintPreview()" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 <select id="gemini-patient-sex" onchange="updateGeminiPrintPreview()" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                   <option value="">Sexe (optionnel)</option>
                   <option value="Masculin">Masculin</option>
@@ -4205,6 +4234,7 @@
       if (v.prescription && v.prescription.length) {
         v.prescription.forEach(item => addRxRow(item.name, item.dose, item.duration));
       }
+      resetConsultAiChat();
       openModal('modal-consult');
     }
 
@@ -6440,7 +6470,7 @@
       const jourWord = days === 1 ? 'jour' : 'jours';
       const agedWord = isFemale ? 'âgée' : 'âgé';
 
-      const isAdult = ageNum > 17;
+      const isAdult = ageNum > 18;
       const title = isAdult ? "CERTIFICAT MÉDICAL D’ARRÊT DE TRAVAIL" : "CERTIFICAT MÉDICAL D’ARRÊT SCOLAIRE";
       const arretType = isAdult ? "un arrêt de travail" : "un arrêt scolaire";
       const prefix = "";
@@ -7543,6 +7573,8 @@
           if (ageEl) ageEl.value = calcAge(p.dob);
           if (sexEl) sexEl.value = formatSex(p.sex);
         }
+        const _kEl = document.getElementById('gem-arret-kind'); if (_kEl) delete _kEl.dataset.manualOverride;
+        autoSelectGeminiArretKind();
         const diagVal = (document.getElementById('consult-diagnosis')?.value || '').trim();
         if (notesEl) notesEl.value = diagVal ? `Diagnostic / Motif : ${diagVal}` : '';
         if (outEl) outEl.value = '';
@@ -7557,6 +7589,33 @@
       }, 60);
     }
 
+    function parseGeminiPatientAgeNumber(ageStr) {
+      const s = String(ageStr || '').toLowerCase().trim();
+      if (!s) return null;
+      if (s.includes('mois') || s.includes('month') || s.includes('شهر')) return 0;
+      const m = s.match(/\d+/);
+      return m ? parseInt(m[0], 10) : null;
+    }
+
+    function autoSelectGeminiArretKind() {
+      const kindEl = document.getElementById('gem-arret-kind');
+      if (!kindEl) return;
+      const ageNum = parseGeminiPatientAgeNumber(document.getElementById('gemini-patient-age')?.value);
+      if (ageNum !== null) {
+        kindEl.value = (ageNum <= 18) ? 'scolaire' : 'travail';
+      }
+    }
+
+    function isGeminiDoctorFemale(docName) {
+      const up = String(docName || '').toUpperCase();
+      return up.includes('BOUKHENAF') || up.includes('NOUHED');
+    }
+
+    function isGeminiPatientFemale(sexStr) {
+      const s = String(sexStr || '').toLowerCase().trim();
+      return s.startsWith('f') || s.includes('fem') || s.includes('أنث') || s.includes('انث');
+    }
+
     function escapeHtmlSimple(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -7568,8 +7627,9 @@
       if (arretBox) {
         arretBox.classList.toggle('hidden', docType !== 'ARRET_TRAVAIL');
       }
-      if (docType === 'ARRET_TRAVAIL' && startEl && !startEl.value) {
-        startEl.value = getClinicWorkingDate();
+      if (docType === 'ARRET_TRAVAIL') {
+        if (startEl && !startEl.value) startEl.value = getClinicWorkingDate();
+        autoSelectGeminiArretKind();
       }
       updateGeminiPrintPreview();
     }
@@ -7652,18 +7712,45 @@
           ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم السيد(ة) <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، ولاحظت أنه(ها) يعاني من حالة مرضية تستلزم متابعة طبية.${customText ? '<br/><br/>' + customText : ''}<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
           : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et constate que son état de santé nécessite des soins et un suivi médical.${customText ? '<br/><br/>' + customText : ''}<br/><br/>Certificat délivré pour servir et valoir ce que de droit.`;
       } else if (docType === 'ARRET_TRAVAIL') {
-        const kind = document.getElementById('gem-arret-kind')?.value || 'travail';
+        const ageNumParsed = parseGeminiPatientAgeNumber(pAge);
+        const kindEl = document.getElementById('gem-arret-kind');
+        const kind = (ageNumParsed !== null && !kindEl?.dataset.manualOverride)
+          ? (ageNumParsed <= 18 ? 'scolaire' : 'travail')
+          : (kindEl?.value || 'travail');
         const days = Math.max(1, parseInt(document.getElementById('gem-arret-days')?.value || '3', 10));
         const startRaw = document.getElementById('gem-arret-start')?.value || getClinicWorkingDate();
-        const startFmt = formatDateDMY(startRaw);
+        const startDt = new Date(startRaw + 'T12:00:00');
+        const endDt = new Date(startDt);
+        endDt.setDate(endDt.getDate() + (days - 1));
+        const fmtDt = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+        const startFmt = fmtDt(startDt);
+        const endFmt = fmtDt(endDt);
+        const daysPad = String(days).padStart(2, '0');
+        const daysWords = numberToFrenchWords(days);
+        const jourWord = days === 1 ? 'jour' : 'jours';
+        const isDocFem = isGeminiDoctorFemale(docName);
+        const isPatFem = isGeminiPatientFemale(pSex);
+        const soussigneFr = isDocFem ? 'Je soussignée' : 'Je soussigné';
+        const agedWordFr = isPatFem ? 'âgée' : 'âgé';
         const displayAge = pAge || '___ ans';
         const displayName = pName || '___________________';
-        autoTitleOverride = (kind === 'scolaire')
-          ? (isAr ? 'شهادة توقف عن الدراسة' : "CERTIFICAT D'ARRÊT SCOLAIRE")
-          : (isAr ? 'شهادة توقف عن العمل' : "CERTIFICAT D'ARRÊT DE TRAVAIL");
-        autoBodyOverride = isAr
-          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، وأن حالته(ها) الصحية تستدعي ${kind === 'scolaire' ? 'توقفاً عن الدراسة' : 'توقفاً عن العمل'} لمدة <strong>${days} يوم(أيام)</strong>، ابتداءً من تاريخ <strong>${escapeHtmlSimple(startFmt)}</strong> (إلا إذا استجدّ ما يقتضي غير ذلك).<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
-          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et déclare que son état de santé nécessite un arrêt ${kind === 'scolaire' ? 'scolaire' : 'de travail'} d'une durée de <strong>${days} jour(s)</strong>, à compter du <strong>${escapeHtmlSimple(startFmt)}</strong>, sauf complication.<br/><br/>Certificat délivré à l'intéressé(e) pour servir et valoir ce que de droit.`;
+        const isScolaire = (kind === 'scolaire');
+        const arretTypeFr = isScolaire ? 'un arrêt scolaire' : 'un arrêt de travail';
+
+        autoTitleOverride = isScolaire
+          ? (isAr ? 'شهادة طبية للتوقف عن الدراسة' : "CERTIFICAT MÉDICAL D’ARRÊT SCOLAIRE")
+          : (isAr ? 'شهادة طبية للتوقف عن العمل' : "CERTIFICAT MÉDICAL D’ARRÊT DE TRAVAIL");
+
+        if (isAr) {
+          const docIntroAr = isDocFem ? 'أنا الطبيبة الممضية أسفله' : 'أنا الطبيب الممضي أسفله';
+          const docTitleAr = isDocFem ? 'طبيبة عامة' : 'طبيب عام';
+          const patWordAr = isPatFem ? 'البالغة' : 'البالغ';
+          const examWordAr = isPatFem ? 'أن حالتها الصحية' : 'أن حالته الصحية';
+          const arretTypeAr = isScolaire ? 'توقفاً عن الدراسة' : 'توقفاً عن العمل';
+          autoBodyOverride = `${docIntroAr}، <strong>${escapeHtmlSimple(docName)}</strong>، ${docTitleAr}، أشهد بأنني فحصت:<br/><br/><strong>${escapeHtmlSimple(displayName)}</strong>، ${patWordAr} من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>.<br/><br/>و${examWordAr} تستدعي ${arretTypeAr} لمدة <strong>${daysPad} (${days}) ${days === 1 ? 'يوم' : 'أيام'}</strong>، ابتداءً من <strong>${escapeHtmlSimple(startFmt)}</strong>.<br/><br/><strong>فترة التوقف: من ${escapeHtmlSimple(startFmt)} إلى ${escapeHtmlSimple(endFmt)} شاملة.</strong>`;
+        } else {
+          autoBodyOverride = `${soussigneFr}, ${escapeHtmlSimple(docName)}, Médecin généraliste, certifie avoir examiné :<br/><br/><strong>${escapeHtmlSimple(displayName)}</strong>, ${agedWordFr} de ${escapeHtmlSimple(displayAge)}.<br/><br/>Son état de santé nécessite ${arretTypeFr} de <strong>${daysWords} (${daysPad}) ${jourWord}</strong>, à compter du <strong>${escapeHtmlSimple(startFmt)}</strong>.<br/><br/><strong>Période d’arrêt : du ${escapeHtmlSimple(startFmt)} au ${escapeHtmlSimple(endFmt)} inclus.</strong>`;
+        }
       }
 
       const docTitleMapAr = {
@@ -7872,7 +7959,482 @@
     }
 
     // ==================== GEMINI INTERACTIVE CLINICAL DISCUSSION ====================
+    let consultAiHistory = [];
+    let consultAiApplied = false;
+    let consultAiStepSeq = 0;
+
+    function resetConsultAiChat() {
+      consultAiHistory = [];
+      consultAiApplied = false;
+      consultAiStepSeq = 0;
+      const box = document.getElementById('consult-ai-messages');
+      const inp = document.getElementById('consult-ai-input');
+      const err = document.getElementById('consult-ai-error');
+      const st = document.getElementById('consult-ai-status');
+      if (inp) inp.value = '';
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
+      if (st) { st.textContent = ''; st.classList.add('hidden'); }
+      if (box) {
+        box.innerHTML = '';
+        appendConsultAiBubble('model', 'اكتب سبب الزيارة أو العرض الرئيسي، وسأطرح عليك أسئلة خطوة بخطوة مع خيارات Checkbox لتحديدها بسرعة والوصول للتشخيص.\nلا يتم إرسال اسم المريض أو هاتفه.');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function appendConsultAiBubble(role, text) {
+      const box = document.getElementById('consult-ai-messages');
+      if (!box) return;
+      const isAr = /[\u0600-\u06FF]/.test(text);
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      const bubble = document.createElement('div');
+      bubble.dir = isAr ? 'rtl' : 'ltr';
+      bubble.className = role === 'user'
+        ? 'max-w-[88%] px-2.5 py-1.5 rounded-2xl rounded-tr-sm bg-indigo-600 text-white leading-relaxed whitespace-pre-wrap break-words'
+        : 'max-w-[94%] px-2.5 py-1.5 rounded-2xl rounded-tl-sm bg-slate-50 border border-slate-200 text-slate-800 leading-relaxed whitespace-pre-wrap break-words';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendConsultAiStructuredBubble(payload) {
+      const box = document.getElementById('consult-ai-messages');
+      if (!box) return;
+
+      const sampleText = [
+        payload.message || '',
+        ...(Array.isArray(payload.questions) ? payload.questions.map(q => q.text || '') : []),
+        ...(Array.isArray(payload.hypotheses) ? payload.hypotheses : []),
+        payload.plan || ''
+      ].join(' ');
+      const isAr = /[\u0600-\u06FF]/.test(sampleText);
+
+      // Disable any previous active checkbox card
+      box.querySelectorAll('.consult-ai-qcard:not([data-submitted="1"])').forEach(old => {
+        old.dataset.submitted = '1';
+        old.querySelectorAll('input, button, textarea').forEach(el => { el.disabled = true; });
+        old.classList.add('opacity-70');
+      });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-start';
+
+      const card = document.createElement('div');
+      card.dir = isAr ? 'rtl' : 'ltr';
+      card.className = 'w-full max-w-[98%] p-2.5 rounded-2xl rounded-tl-sm bg-slate-50 border border-indigo-200 text-slate-800 space-y-2 shadow-sm';
+
+      if (payload.message && String(payload.message).trim()) {
+        const msgEl = document.createElement('p');
+        msgEl.className = 'text-[11px] leading-relaxed whitespace-pre-wrap break-words text-slate-800 font-medium';
+        msgEl.textContent = String(payload.message).trim();
+        card.appendChild(msgEl);
+      }
+
+      if (Array.isArray(payload.hypotheses) && payload.hypotheses.length) {
+        const hypBox = document.createElement('div');
+        hypBox.className = 'p-2 rounded-xl bg-amber-50 border border-amber-200 space-y-1';
+        const hypTitle = document.createElement('div');
+        hypTitle.className = 'text-[10px] font-bold text-amber-900';
+        hypTitle.textContent = isAr ? 'فرضيات التشخيص المحتملة:' : 'Hypothèses diagnostiques :';
+        hypBox.appendChild(hypTitle);
+        const ul = document.createElement('ul');
+        ul.className = 'space-y-0.5 text-[11px] text-amber-950 list-disc ' + (isAr ? 'pr-4' : 'pl-4');
+        payload.hypotheses.forEach(h => {
+          if (!h || !String(h).trim()) return;
+          const li = document.createElement('li');
+          li.textContent = String(h).trim();
+          ul.appendChild(li);
+        });
+        hypBox.appendChild(ul);
+        card.appendChild(hypBox);
+      }
+
+      if (payload.plan && String(payload.plan).trim()) {
+        const planBox = document.createElement('div');
+        planBox.className = 'p-2 rounded-xl bg-emerald-50 border border-emerald-200 space-y-0.5';
+        const planTitle = document.createElement('div');
+        planTitle.className = 'text-[10px] font-bold text-emerald-900';
+        planTitle.textContent = isAr ? 'خطة التكفل المقترحة:' : 'Conduite à tenir proposée :';
+        const planText = document.createElement('p');
+        planText.className = 'text-[11px] text-emerald-950 leading-relaxed whitespace-pre-wrap';
+        planText.textContent = String(payload.plan).trim();
+        planBox.appendChild(planTitle);
+        planBox.appendChild(planText);
+        card.appendChild(planBox);
+      }
+
+      if (Array.isArray(payload.questions) && payload.questions.length) {
+        consultAiStepSeq++;
+        const qCard = document.createElement('div');
+        qCard.className = 'consult-ai-qcard space-y-2 pt-1';
+        qCard.dataset.step = String(consultAiStepSeq);
+
+        payload.questions.forEach((q, qIdx) => {
+          const qText = (q?.text || '').trim();
+          const opts = Array.isArray(q?.options) ? q.options.map(o => String(o || '').trim()).filter(Boolean) : [];
+          if (!qText || !opts.length) return;
+
+          const qBlock = document.createElement('div');
+          qBlock.className = 'p-2 rounded-xl bg-white border border-indigo-100 space-y-1.5';
+          qBlock.dataset.question = qText;
+
+          const qTitle = document.createElement('div');
+          qTitle.className = 'text-[11px] font-bold text-indigo-950';
+          qTitle.textContent = `${qIdx + 1}. ${qText}`;
+          qBlock.appendChild(qTitle);
+
+          const optWrap = document.createElement('div');
+          optWrap.className = 'grid grid-cols-1 gap-1';
+
+          opts.forEach((optText, oIdx) => {
+            const lbl = document.createElement('label');
+            lbl.className = 'flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 cursor-pointer transition text-[11px] text-slate-800 select-none';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = optText;
+            cb.className = 'consult-ai-cb rounded border-indigo-300 text-indigo-600 focus:ring-indigo-400 shrink-0';
+            cb.id = `cai-cb-${consultAiStepSeq}-${qIdx}-${oIdx}`;
+            const span = document.createElement('span');
+            span.textContent = optText;
+            lbl.appendChild(cb);
+            lbl.appendChild(span);
+            optWrap.appendChild(lbl);
+          });
+
+          qBlock.appendChild(optWrap);
+          qCard.appendChild(qBlock);
+        });
+
+        const noteInp = document.createElement('input');
+        noteInp.type = 'text';
+        noteInp.className = 'consult-ai-note w-full px-2 py-1.5 bg-white border border-indigo-200 rounded-lg text-[10px] focus:outline-none focus:ring-2 focus:ring-indigo-400';
+        noteInp.placeholder = isAr ? 'إضافة أو رقم اختياري (مثل الحرارة أو الضغط)...' : 'Précision / valeur optionnelle (ex: T°, TA)...';
+        qCard.appendChild(noteInp);
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'button';
+        submitBtn.className = 'w-full px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition';
+        submitBtn.textContent = isAr ? 'إرسال الإجابات المحددة' : 'Envoyer les réponses sélectionnées';
+        submitBtn.onclick = () => sendConsultAiSelectedAnswers(qCard, isAr);
+        qCard.appendChild(submitBtn);
+
+        card.appendChild(qCard);
+      }
+
+      wrap.appendChild(card);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getConsultAiPatientContext() {
+      const p = activeConsultPatientId ? getPatient(activeConsultPatientId) : null;
+      const age = p ? calcAge(p.dob) : '';
+      const sex = p ? formatSex(p.sex) : '';
+      const chronic = (document.getElementById('consult-p-chronic')?.value || '').trim();
+      const allergies = (document.getElementById('consult-p-allergies')?.value || '').trim();
+      const diag = (document.getElementById('consult-diagnosis')?.value || '').trim();
+      const habMeds = Array.isArray(workingHabitualMeds) && workingHabitualMeds.length
+        ? workingHabitualMeds.map(m => `${m.name}${m.dose ? ' (' + m.dose + ')' : ''}`).join(', ')
+        : '';
+      return [
+        age ? `Âge : ${age}` : '',
+        sex ? `Sexe : ${sex}` : '',
+        chronic ? `Maladies chroniques : ${chronic}` : '',
+        habMeds ? `Traitements habituels : ${habMeds}` : '',
+        allergies ? `Allergies : ${allergies}` : '',
+        diag ? `Diagnostic actuel saisi : ${diag}` : ''
+      ].filter(Boolean).join('\n') || 'Aucun antécédent renseigné.';
+    }
+
+    function getConsultAiSystemInstruction() {
+      const ctx = getConsultAiPatientContext();
+      return `Tu es un confrère médecin expérimenté qui aide le médecin à diagnostiquer un cas clinique difficile étape par étape pendant la consultation.
+Contexte anonymisé du patient (aucun nom ni téléphone) :
+${ctx}
+
+Règles strictes :
+- Réponds dans la même langue que le médecin (arabe ou français).
+- Fonctionne ÉTAPE PAR ÉTAPE avec des questions courtes accompagnées de choix à cocher (CHECKBOX) clairs et concis.
+- À chaque étape, propose 1 à 3 questions ciblées maximum, chacune avec 3 à 5 options concrètes à cocher (symptômes associés, durée, signes d'alerte, examen clinique, résultats de bilan, etc.).
+- Dès que tu as assez d'éléments (ou dès que le médecin le demande), ajoute les hypothèses diagnostiques classées ("hypotheses") et une conduite à tenir concise ("plan"). Tu peux aussi laisser "questions": [] lorsque l'évaluation est suffisante.
+- Ne mentionne ni n'invente jamais de nom ou de numéro de téléphone de patient.
+- Retourne UNIQUEMENT un objet JSON valide avec exactement cette structure :
+{
+  "message": "Commentaire clinique très bref (1 à 2 phrases)",
+  "questions": [
+    {
+      "text": "Question clinique courte",
+      "options": ["Option 1", "Option 2", "Option 3", "Option 4"]
+    }
+  ],
+  "hypotheses": ["Hypothèse 1", "Hypothèse 2"],
+  "plan": "Conduite à tenir / bilan / traitement suggéré si pertinent (sinon chaîne vide)"
+}`;
+    }
+
+    async function callConsultAiStructured(apiKey, model) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: getConsultAiSystemInstruction() }] },
+          contents: consultAiHistory,
+          generationConfig: { temperature: 0.3, maxOutputTokens: 1400, responseMimeType: 'application/json' }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `Erreur HTTP ${res.status}`);
+      let raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+      if (!raw) throw new Error('Réponse vide reçue de Gemini.');
+      raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const parsed = JSON.parse(raw);
+        return { raw, parsed };
+      } catch (e) {
+        return { raw, parsed: { message: raw, questions: [], hypotheses: [], plan: '' } };
+      }
+    }
+
+    function formatConsultAiSummaryForHistory(parsed) {
+      const parts = [];
+      if (parsed.message) parts.push(parsed.message);
+      if (Array.isArray(parsed.questions) && parsed.questions.length) {
+        parts.push(parsed.questions.map((q, i) => `Q${i + 1}: ${q.text} [${(q.options || []).join(' | ')}]`).join('\n'));
+      }
+      if (Array.isArray(parsed.hypotheses) && parsed.hypotheses.length) {
+        parts.push('Hypothèses: ' + parsed.hypotheses.join(' ; '));
+      }
+      if (parsed.plan) parts.push('Plan: ' + parsed.plan);
+      return parts.join('\n').trim();
+    }
+
+    function handleConsultAiKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendConsultAiMessage();
+      }
+    }
+
+    async function sendConsultAiTextPayload(text) {
+      const errEl = document.getElementById('consult-ai-error');
+      const stEl = document.getElementById('consult-ai-status');
+      const btn = document.getElementById('btn-consult-ai-send');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      if (stEl) { stEl.classList.add('hidden'); stEl.textContent = ''; }
+
+      const { apiKey, model } = getGeminiApiConfig();
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'Clé API Gemini non configurée. Allez dans Administration → Assistant IA Gemini.';
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      }
+
+      appendConsultAiBubble('user', text);
+      consultAiHistory.push({ role: 'user', parts: [{ text }] });
+      consultAiApplied = false;
+
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      try {
+        const { parsed } = await callConsultAiStructured(apiKey, model);
+        const histText = formatConsultAiSummaryForHistory(parsed) || JSON.stringify(parsed);
+        consultAiHistory.push({ role: 'model', parts: [{ text: histText }] });
+        appendConsultAiStructuredBubble(parsed);
+        return true;
+      } catch (err) {
+        consultAiHistory.pop();
+        if (errEl) {
+          errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      }
+    }
+
+    async function sendConsultAiMessage() {
+      const inp = document.getElementById('consult-ai-input');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      if (inp) inp.value = '';
+      await sendConsultAiTextPayload(text);
+    }
+
+    async function sendConsultAiSelectedAnswers(qCard, isAr) {
+      const errEl = document.getElementById('consult-ai-error');
+      const lines = [];
+      qCard.querySelectorAll('[data-question]').forEach(qBlock => {
+        const qText = qBlock.dataset.question || '';
+        const checked = Array.from(qBlock.querySelectorAll('.consult-ai-cb:checked')).map(cb => cb.value.trim()).filter(Boolean);
+        if (checked.length) {
+          lines.push(`• ${qText}: ${checked.join('، ')}`);
+        }
+      });
+      const note = (qCard.querySelector('.consult-ai-note')?.value || '').trim();
+      if (note) {
+        lines.push(isAr ? `• ملاحظة إضافية: ${note}` : `• Note: ${note}`);
+      }
+      if (!lines.length) {
+        if (errEl) {
+          errEl.textContent = isAr ? 'حدد خياراً واحداً على الأقل أو اكتب ملاحظة قبل الإرسال.' : 'Cochez au moins une réponse ou saisissez une précision.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const prevDisabled = Array.from(qCard.querySelectorAll('input, button, textarea')).map(el => el.disabled);
+      qCard.dataset.submitted = '1';
+      qCard.querySelectorAll('input, button, textarea').forEach(el => { el.disabled = true; });
+      qCard.classList.add('opacity-70');
+
+      const ok = await sendConsultAiTextPayload(lines.join('\n'));
+      if (!ok) {
+        qCard.dataset.submitted = '0';
+        qCard.classList.remove('opacity-70');
+        Array.from(qCard.querySelectorAll('input, button, textarea')).forEach((el, idx) => { el.disabled = prevDisabled[idx]; });
+      }
+    }
+
+    function mergeCommaList(existingStr, incomingStr) {
+      const parse = s => (s || '').split(/[,;،]+/).map(x => x.trim()).filter(Boolean);
+      const out = parse(existingStr);
+      const seen = new Set(out.map(x => x.toLowerCase()));
+      parse(incomingStr).forEach(item => {
+        if (!seen.has(item.toLowerCase())) {
+          seen.add(item.toLowerCase());
+          out.push(item);
+        }
+      });
+      return out.join(', ');
+    }
+
+    async function applyConsultAiToFields() {
+      const errEl = document.getElementById('consult-ai-error');
+      const stEl = document.getElementById('consult-ai-status');
+      const btn = document.getElementById('btn-consult-ai-apply');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      if (stEl) { stEl.classList.add('hidden'); stEl.textContent = ''; }
+
+      const { apiKey, model } = getGeminiApiConfig();
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'Clé API Gemini non configurée. Allez dans Administration → Assistant IA Gemini.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      if (!consultAiHistory.length) {
+        if (errEl) {
+          errEl.textContent = "Commencez d'abord la discussion du cas avant d'appliquer.";
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      try {
+        const ctx = getConsultAiPatientContext();
+        const transcript = consultAiHistory.map(m => `${m.role === 'user' ? 'Médecin' : 'Assistant IA'}: ${m.parts[0].text}`).join('\n\n');
+        const prompt = `Extrais les informations médicales retenues à partir de cette discussion clinique (sans inventer de faits non discutés).
+Contexte anonymisé actuel :
+${ctx}
+
+Discussion :
+${transcript}
+
+Retourne UNIQUEMENT un objet JSON valide avec exactement ces clés :
+{
+  "diagnosis": "Diagnostic retenu et/ou synthèse brève des symptômes clés (chaîne vide si non précisé)",
+  "chronicDiseases": "Nouvelles maladies chroniques confirmées séparées par des virgules (chaîne vide si aucune)",
+  "allergies": "Allergies confirmées séparées par des virgules (chaîne vide si aucune)",
+  "nursingNote": "Consignes ou soins infirmiers suggérés (chaîne vide si aucun)",
+  "prescription": [
+    { "name": "Nom du médicament", "dose": "Posologie", "duration": "Qté/Durée" }
+  ]
+}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 1200, responseMimeType: 'application/json' }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Erreur HTTP ${res.status}`);
+        let raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+        raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        const parsed = JSON.parse(raw);
+
+        const updated = [];
+        const diagEl = document.getElementById('consult-diagnosis');
+        if (diagEl && parsed.diagnosis && parsed.diagnosis.trim()) {
+          const dVal = parsed.diagnosis.trim();
+          if (!diagEl.value.trim()) diagEl.value = dVal;
+          else if (!diagEl.value.toLowerCase().includes(dVal.toLowerCase())) diagEl.value = diagEl.value.trim() + '\n' + dVal;
+          updated.push('Diagnostic');
+        }
+
+        const chrEl = document.getElementById('consult-p-chronic');
+        if (chrEl && parsed.chronicDiseases && parsed.chronicDiseases.trim()) {
+          const merged = mergeCommaList(chrEl.value, parsed.chronicDiseases);
+          if (merged !== chrEl.value.trim()) {
+            chrEl.value = merged;
+            updated.push('Maladies chroniques');
+          }
+        }
+
+        const allEl = document.getElementById('consult-p-allergies');
+        if (allEl && parsed.allergies && parsed.allergies.trim()) {
+          const merged = mergeCommaList(allEl.value, parsed.allergies);
+          if (merged !== allEl.value.trim()) {
+            allEl.value = merged;
+            updated.push('Allergies');
+          }
+        }
+
+        const nurseEl = document.getElementById('consult-nurse-note');
+        if (nurseEl && parsed.nursingNote && parsed.nursingNote.trim()) {
+          const nVal = parsed.nursingNote.trim();
+          if (!nurseEl.value.trim()) nurseEl.value = nVal;
+          else if (!nurseEl.value.toLowerCase().includes(nVal.toLowerCase())) nurseEl.value = nurseEl.value.trim() + ' — ' + nVal;
+          updated.push('Note infirmier');
+        }
+
+        if (Array.isArray(parsed.prescription) && parsed.prescription.length) {
+          const existingMeds = new Set(Array.from(document.querySelectorAll('.rx-row .rx-name')).map(i => (i.value || '').trim().toLowerCase()).filter(Boolean));
+          let addedCount = 0;
+          parsed.prescription.forEach(item => {
+            const name = (item?.name || '').trim();
+            if (!name || existingMeds.has(name.toLowerCase())) return;
+            existingMeds.add(name.toLowerCase());
+            addRxRow(name, (item?.dose || '').trim(), (item?.duration || '').trim());
+            addedCount++;
+          });
+          if (addedCount > 0) updated.push(`Ordonnance (+${addedCount})`);
+        }
+
+        consultAiApplied = true;
+        const msg = updated.length
+          ? '✓ Rempli automatiquement : ' + updated.join(', ')
+          : 'Aucune nouvelle information à ajouter.';
+        if (stEl) { stEl.textContent = msg; stEl.classList.remove('hidden'); }
+        showToast(msg);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Erreur extraction IA : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      }
+    }
+
     let geminiChatHistory = [];
+    let geminiChatStepSeq = 0;
 
     function getGeminiApiConfig() {
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
@@ -7886,6 +8448,7 @@
 
     function resetGeminiDiscussion() {
       geminiChatHistory = [];
+      geminiChatStepSeq = 0;
       const card = document.getElementById('gemini-chat-card');
       const box = document.getElementById('gemini-chat-messages');
       const inp = document.getElementById('gemini-chat-input');
@@ -7912,6 +8475,135 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    function appendGeminiChatStructuredBubble(payload) {
+      const box = document.getElementById('gemini-chat-messages');
+      if (!box) return;
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const sampleText = [
+        payload.message || '',
+        ...(Array.isArray(payload.questions) ? payload.questions.map(q => q.text || '') : []),
+        ...(Array.isArray(payload.hypotheses) ? payload.hypotheses : []),
+        payload.plan || ''
+      ].join(' ');
+      const isAr = (lang === 'ar') || /[\u0600-\u06FF]/.test(sampleText);
+
+      // Disable any previous active checkbox card
+      box.querySelectorAll('.gemini-qcard:not([data-submitted="1"])').forEach(old => {
+        old.dataset.submitted = '1';
+        old.querySelectorAll('input, button, textarea').forEach(el => { el.disabled = true; });
+        old.classList.add('opacity-70');
+      });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-start';
+
+      const card = document.createElement('div');
+      card.dir = isAr ? 'rtl' : 'ltr';
+      card.className = 'w-full max-w-[96%] p-3 rounded-2xl rounded-tl-sm bg-white border border-indigo-200 text-slate-800 space-y-2 shadow-sm';
+
+      if (payload.message && String(payload.message).trim()) {
+        const msgEl = document.createElement('p');
+        msgEl.className = 'text-xs leading-relaxed whitespace-pre-wrap break-words text-slate-800 font-medium';
+        msgEl.textContent = String(payload.message).trim();
+        card.appendChild(msgEl);
+      }
+
+      if (Array.isArray(payload.hypotheses) && payload.hypotheses.length) {
+        const hypBox = document.createElement('div');
+        hypBox.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1';
+        const hypTitle = document.createElement('div');
+        hypTitle.className = 'text-[11px] font-bold text-amber-900';
+        hypTitle.textContent = isAr ? 'فرضيات التشخيص المحتملة:' : 'Hypothèses diagnostiques :';
+        hypBox.appendChild(hypTitle);
+        const ul = document.createElement('ul');
+        ul.className = 'space-y-0.5 text-xs text-amber-950 list-disc ' + (isAr ? 'pr-4' : 'pl-4');
+        payload.hypotheses.forEach(h => {
+          if (!h || !String(h).trim()) return;
+          const li = document.createElement('li');
+          li.textContent = String(h).trim();
+          ul.appendChild(li);
+        });
+        hypBox.appendChild(ul);
+        card.appendChild(hypBox);
+      }
+
+      if (payload.plan && String(payload.plan).trim()) {
+        const planBox = document.createElement('div');
+        planBox.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-0.5';
+        const planTitle = document.createElement('div');
+        planTitle.className = 'text-[11px] font-bold text-emerald-900';
+        planTitle.textContent = isAr ? 'خطة التكفل المقترحة:' : 'Conduite à tenir / Prise en charge :';
+        const planText = document.createElement('p');
+        planText.className = 'text-xs text-emerald-950 leading-relaxed whitespace-pre-wrap';
+        planText.textContent = String(payload.plan).trim();
+        planBox.appendChild(planTitle);
+        planBox.appendChild(planText);
+        card.appendChild(planBox);
+      }
+
+      if (Array.isArray(payload.questions) && payload.questions.length) {
+        geminiChatStepSeq++;
+        const qCard = document.createElement('div');
+        qCard.className = 'gemini-qcard space-y-2 pt-1';
+        qCard.dataset.step = String(geminiChatStepSeq);
+
+        payload.questions.forEach((q, qIdx) => {
+          const qText = (q?.text || '').trim();
+          const opts = Array.isArray(q?.options) ? q.options.map(o => String(o || '').trim()).filter(Boolean) : [];
+          if (!qText || !opts.length) return;
+
+          const qBlock = document.createElement('div');
+          qBlock.className = 'p-2.5 rounded-xl bg-slate-50 border border-indigo-100 space-y-1.5';
+          qBlock.dataset.question = qText;
+
+          const qTitle = document.createElement('div');
+          qTitle.className = 'text-xs font-bold text-indigo-950';
+          qTitle.textContent = `${qIdx + 1}. ${qText}`;
+          qBlock.appendChild(qTitle);
+
+          const optWrap = document.createElement('div');
+          optWrap.className = 'grid grid-cols-1 sm:grid-cols-2 gap-1.5';
+
+          opts.forEach((optText, oIdx) => {
+            const lbl = document.createElement('label');
+            lbl.className = 'flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 cursor-pointer transition text-xs text-slate-800 select-none';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = optText;
+            cb.className = 'gemini-qcb rounded border-indigo-300 text-indigo-600 focus:ring-indigo-400 shrink-0';
+            cb.id = `gem-cb-${geminiChatStepSeq}-${qIdx}-${oIdx}`;
+            const span = document.createElement('span');
+            span.textContent = optText;
+            lbl.appendChild(cb);
+            lbl.appendChild(span);
+            optWrap.appendChild(lbl);
+          });
+
+          qBlock.appendChild(optWrap);
+          qCard.appendChild(qBlock);
+        });
+
+        const noteInp = document.createElement('input');
+        noteInp.type = 'text';
+        noteInp.className = 'gemini-qnote w-full px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400';
+        noteInp.placeholder = isAr ? 'ملاحظة أو قيمة إضافية اختيارية (الحرارة، الضغط، نتيجة تحليل)...' : 'Précision / valeur optionnelle (T°, TA, bilan)...';
+        qCard.appendChild(noteInp);
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'button';
+        submitBtn.className = 'w-full px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition';
+        submitBtn.textContent = isAr ? 'إرسال الإجابات المحددة' : 'Envoyer les réponses sélectionnées';
+        submitBtn.onclick = () => sendGeminiSelectedAnswers(qCard, isAr);
+        qCard.appendChild(submitBtn);
+
+        card.appendChild(qCard);
+      }
+
+      wrap.appendChild(card);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
     function getGeminiDiscussionSystemInstruction() {
       const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
       const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
@@ -7931,18 +8623,42 @@
         return `أنت زميل طبي خبير تساعد الطبيب خطوة بخطوة قبل كتابة الوثيقة الرسمية (${meta}).
 القواعد الصارمة:
 - لا تكتب الوثيقة النهائية الآن إطلاقاً.
-- ناقش الحالة مع الطبيب باحترافية وباختصار منظم.
-- في البداية اطرح 2 إلى 4 أسئلة سريرية مركّزة لاستكمال الصورة (العلامات الحيوية، مدة الأعراض، علامات الخطر، السوابق، نتائج الفحص/التحاليل).
-- بعد أن يجيب الطبيب، اقترح: (1) أهم فرضيات التشخيص التفريقي، و(2) خطة التكفل والفحوصات المقترحة، واسأله إن كان يريد التعديل أو الانتقال لصياغة الوثيقة النهائية.
-- أجب بالعربية الواضحة دون اختراع أسماء مرضى.`;
+- اعمل خطوة بخطوة عبر أسئلة سريرية قصيرة مع خيارات Checkbox واضحة ومختصرة.
+- في كل خطوة اطرح 1 إلى 3 أسئلة مركّزة فقط، تحت كل سؤال 3 إلى 5 خيارات عملية للتحديد (الأعراض، العلامات الحيوية، مدة الأعراض، علامات الخطر، السوابق، نتائج الفحص/التحاليل).
+- عندما تتوفر معلومات كافية، أضف فرضيات التشخيص التفريقي في "hypotheses" وخطة التكفل المقترحة في "plan"، ويمكنك ترك "questions": [] عند الجاهزية لصياغة الوثيقة النهائية.
+- أجب بالعربية الواضحة دون اختراع أسماء مرضى.
+- أرجع فقط كائن JSON صالح بهذا الشكل الدقيق:
+{
+  "message": "تعليق طبي قصير جداً (جملة إلى جملتين)",
+  "questions": [
+    {
+      "text": "سؤال سريري قصير",
+      "options": ["خيار 1", "خيار 2", "خيار 3", "خيار 4"]
+    }
+  ],
+  "hypotheses": ["فرضية 1", "فرضية 2"],
+  "plan": "خطة التكفل أو الفحوصات المقترحة (أو نص فارغ)"
+}`;
       }
       return `Tu es un confrère médecin expérimenté qui discute le cas étape par étape avec le médecin avant de rédiger le document final (${meta}).
 Règles strictes :
 - NE rédige PAS encore la lettre/rapport final.
-- Mène une discussion clinique brève, claire et structurée.
-- Commence par poser 2 à 4 questions cliniques ciblées (constantes vitales, durée/évolution, signes d'alerte, antécédents, examen physique, examens complémentaires).
-- Dès que le médecin répond, propose : (1) des hypothèses diagnostiques / diagnostics différentiels, et (2) une proposition de prise en charge / bilan, puis demande s'il souhaite ajuster quelque chose avant de rédiger le document final.
-- Réponds en français médical concis, sans inventer de nom de patient.`;
+- Fonctionne ÉTAPE PAR ÉTAPE avec des questions courtes accompagnées de choix à cocher (CHECKBOX) clairs et concis.
+- À chaque étape, pose 1 à 3 questions ciblées maximum, chacune avec 3 à 5 options concrètes à cocher (constantes vitales, durée/évolution, signes d'alerte, antécédents, examen physique, examens complémentaires).
+- Dès que tu as assez d'éléments, remplis "hypotheses" (diagnostics différentiels classés) et "plan" (prise en charge / bilan), et tu peux laisser "questions": [] lorsque tout est prêt pour la rédaction finale.
+- Réponds en français médical concis, sans inventer de nom de patient.
+- Retourne UNIQUEMENT un objet JSON valide avec exactement cette structure :
+{
+  "message": "Commentaire clinique très bref (1 à 2 phrases)",
+  "questions": [
+    {
+      "text": "Question clinique courte",
+      "options": ["Option 1", "Option 2", "Option 3", "Option 4"]
+    }
+  ],
+  "hypotheses": ["Hypothèse 1", "Hypothèse 2"],
+  "plan": "Conduite à tenir / bilan suggéré (sinon chaîne vide)"
+}`;
     }
 
     async function callGeminiChatEndpoint(apiKey, model, systemText, contents) {
@@ -7962,6 +8678,29 @@ Règles strictes :
       return txt;
     }
 
+    async function callGeminiDiscussionStructured(apiKey, model) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: getGeminiDiscussionSystemInstruction() }] },
+          contents: geminiChatHistory,
+          generationConfig: { temperature: 0.3, maxOutputTokens: 1400, responseMimeType: 'application/json' }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `Erreur HTTP ${res.status}`);
+      let raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+      if (!raw) throw new Error('Réponse vide reçue de Gemini.');
+      raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const parsed = JSON.parse(raw);
+        return { raw, parsed };
+      } catch (e) {
+        return { raw, parsed: { message: raw, questions: [], hypotheses: [], plan: '' } };
+      }
+    }
+
     async function startGeminiDiscussion() {
       const errEl = document.getElementById('gemini-gen-error');
       const btn = document.getElementById('btn-gemini-discuss');
@@ -7977,13 +8716,14 @@ Règles strictes :
       const notes = (document.getElementById('gemini-notes-input')?.value || '').trim();
       if (!notes) {
         if (errEl) {
-          errEl.textContent = 'Saisissez d\'abord le motif ou quelques notes rapides sur le cas.';
+          errEl.textContent = "Saisissez d'abord le motif ou quelques notes rapides sur le cas.";
           errEl.classList.remove('hidden');
         }
         return;
       }
 
       geminiChatHistory = [];
+      geminiChatStepSeq = 0;
       const box = document.getElementById('gemini-chat-messages');
       if (box) box.innerHTML = '';
       const card = document.getElementById('gemini-chat-card');
@@ -7996,11 +8736,11 @@ Règles strictes :
       const sendBtn = document.getElementById('btn-gemini-chat-send');
       if (sendBtn) sendBtn.disabled = true;
       try {
-        const reply = await callGeminiChatEndpoint(apiKey, model, getGeminiDiscussionSystemInstruction(), geminiChatHistory);
-        geminiChatHistory.push({ role: 'model', parts: [{ text: reply }] });
-        appendGeminiChatBubble('model', reply);
+        const { parsed } = await callGeminiDiscussionStructured(apiKey, model);
+        const histText = formatConsultAiSummaryForHistory(parsed) || JSON.stringify(parsed);
+        geminiChatHistory.push({ role: 'model', parts: [{ text: histText }] });
+        appendGeminiChatStructuredBubble(parsed);
         if (window.lucide) lucide.createIcons();
-        setTimeout(() => document.getElementById('gemini-chat-input')?.focus(), 60);
       } catch (err) {
         if (errEl) {
           errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
@@ -8012,33 +8752,74 @@ Règles strictes :
       }
     }
 
-    async function sendGeminiChatMessage() {
-      const inp = document.getElementById('gemini-chat-input');
+    async function sendGeminiChatTextPayload(text) {
       const errEl = document.getElementById('gemini-gen-error');
       const sendBtn = document.getElementById('btn-gemini-chat-send');
-      const text = (inp?.value || '').trim();
-      if (!text) return;
       const { apiKey, model } = getGeminiApiConfig();
-      if (!apiKey) return;
+      if (!apiKey) return false;
       if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
 
-      inp.value = '';
       geminiChatHistory.push({ role: 'user', parts: [{ text }] });
       appendGeminiChatBubble('user', text);
 
       if (sendBtn) sendBtn.disabled = true;
       try {
-        const reply = await callGeminiChatEndpoint(apiKey, model, getGeminiDiscussionSystemInstruction(), geminiChatHistory);
-        geminiChatHistory.push({ role: 'model', parts: [{ text: reply }] });
-        appendGeminiChatBubble('model', reply);
+        const { parsed } = await callGeminiDiscussionStructured(apiKey, model);
+        const histText = formatConsultAiSummaryForHistory(parsed) || JSON.stringify(parsed);
+        geminiChatHistory.push({ role: 'model', parts: [{ text: histText }] });
+        appendGeminiChatStructuredBubble(parsed);
+        return true;
       } catch (err) {
+        geminiChatHistory.pop();
         if (errEl) {
           errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
           errEl.classList.remove('hidden');
         }
+        return false;
       } finally {
         if (sendBtn) sendBtn.disabled = false;
-        inp.focus();
+      }
+    }
+
+    async function sendGeminiChatMessage() {
+      const inp = document.getElementById('gemini-chat-input');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      inp.value = '';
+      await sendGeminiChatTextPayload(text);
+    }
+
+    async function sendGeminiSelectedAnswers(qCard, isAr) {
+      const errEl = document.getElementById('gemini-gen-error');
+      const lines = [];
+      qCard.querySelectorAll('[data-question]').forEach(qBlock => {
+        const qText = qBlock.dataset.question || '';
+        const checked = Array.from(qBlock.querySelectorAll('.gemini-qcb:checked')).map(cb => cb.value.trim()).filter(Boolean);
+        if (checked.length) {
+          lines.push(`• ${qText}: ${checked.join('، ')}`);
+        }
+      });
+      const note = (qCard.querySelector('.gemini-qnote')?.value || '').trim();
+      if (note) {
+        lines.push(isAr ? `• ملاحظة إضافية: ${note}` : `• Note: ${note}`);
+      }
+      if (!lines.length) {
+        if (errEl) {
+          errEl.textContent = isAr ? 'حدد خياراً واحداً على الأقل أو اكتب ملاحظة قبل الإرسال.' : 'Cochez au moins une réponse ou saisissez une précision.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const prevDisabled = Array.from(qCard.querySelectorAll('input, button, textarea')).map(el => el.disabled);
+      qCard.dataset.submitted = '1';
+      qCard.querySelectorAll('input, button, textarea').forEach(el => { el.disabled = true; });
+      qCard.classList.add('opacity-70');
+
+      const ok = await sendGeminiChatTextPayload(lines.join('\n'));
+      if (!ok) {
+        qCard.dataset.submitted = '0';
+        qCard.classList.remove('opacity-70');
+        Array.from(qCard.querySelectorAll('input, button, textarea')).forEach((el, idx) => { el.disabled = prevDisabled[idx]; });
       }
     }
 

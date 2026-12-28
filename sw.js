@@ -1,5 +1,5 @@
-// v2026-12-28-gemini-one-page-a5
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v7';
+// v2026-12-28-arret-gender-age18
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v11';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
