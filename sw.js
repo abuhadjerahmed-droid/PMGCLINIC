@@ -1,5 +1,5 @@
-// v2026-12-28-fullscreen-dossier-rx
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v21';
+// v2026-12-28-rx-date-options
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v22';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

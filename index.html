@@ -964,7 +964,11 @@
         </div>
         <div>
           <label class="block font-semibold text-slate-600 mb-1">Date</label>
-          <input id="rx-print-date" type="date" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="updatePrescriptionHeaderPreview()" />
+          <input id="rx-print-date" type="date" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg disabled:bg-slate-100 disabled:text-slate-400" oninput="updatePrescriptionHeaderPreview()" />
+          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer select-none">
+            <input id="rx-print-no-date" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" onchange="updatePrescriptionHeaderPreview()" />
+            <span>Imprimer sans date</span>
+          </label>
         </div>
       </div>
       <div id="prescription-preview-body" class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm"></div>
@@ -4088,7 +4092,11 @@
       document.getElementById('rx-print-name').value = getPatientFullName(p);
       document.getElementById('rx-print-age').value = calcAge(p.dob);
       document.getElementById('rx-print-sex').value = formatSex(p.sex);
-      document.getElementById('rx-print-date').value = new Date().toISOString().split('T')[0];
+      const habNoDate = document.getElementById('rx-print-no-date');
+      if (habNoDate) habNoDate.checked = false;
+      const habDateEl = document.getElementById('rx-print-date');
+      habDateEl.disabled = false;
+      habDateEl.value = new Date().toISOString().split('T')[0];
       updatePrescriptionHeaderPreview();
       openModal('modal-prescription');
     }
@@ -5616,9 +5624,7 @@
                     <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-xs">${paidAmt}</span>
                     ${getStageBadge(v.stage)}
                   </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    ${canEditRx ? `<button type="button" onclick="closeModal('modal-patient-record'); openConsultModal('${v.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold hover:bg-slate-200 transition">Modifier consultation</button>` : ''}
-                  </div>
+
                 </div>
 
                 ${(v.reason || v.diagnosis) ? `
@@ -5638,7 +5644,7 @@
                       ${canEditRx ? `
                         <button type="button" onclick="toggleDossierRxEdit('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                          <span>Modifier</span>
+                          <span>Modifier ordonnance</span>
                         </button>
                       ` : ''}
                       <button type="button" onclick="previewPrescription('${v.id}')" ${rxList.length ? '' : 'disabled'} class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${rxList.length ? 'bg-sky-600 hover:bg-sky-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} text-xs font-bold transition">
@@ -5891,7 +5897,11 @@
       document.getElementById('rx-print-name').value = getPatientFullName(p);
       document.getElementById('rx-print-age').value = calcAge(p.dob);
       document.getElementById('rx-print-sex').value = formatSex(p.sex);
-      document.getElementById('rx-print-date').value = new Date().toISOString().split('T')[0];
+      const rxNoDate = document.getElementById('rx-print-no-date');
+      if (rxNoDate) rxNoDate.checked = false;
+      const rxDateEl = document.getElementById('rx-print-date');
+      rxDateEl.disabled = false;
+      rxDateEl.value = getVisitWorkingDate(v) || new Date().toISOString().split('T')[0];
       updatePrescriptionHeaderPreview();
       openModal('modal-prescription');
     }
@@ -5903,8 +5913,12 @@
       const customName = (document.getElementById('rx-print-name').value.trim() || '-').toUpperCase();
       const customAge = document.getElementById('rx-print-age').value.trim() || '-';
       const customSex = document.getElementById('rx-print-sex').value.trim() || '-';
-      const rawDate = document.getElementById('rx-print-date').value;
-      const formattedDate = rawDate ? rawDate.split('-').reverse().join('/') : '-';
+      const noDateEl = document.getElementById('rx-print-no-date');
+      const noDate = !!(noDateEl && noDateEl.checked);
+      const dateInputEl = document.getElementById('rx-print-date');
+      if (dateInputEl) dateInputEl.disabled = noDate;
+      const rawDate = dateInputEl ? dateInputEl.value : '';
+      const formattedDate = noDate ? '' : (rawDate ? rawDate.split('-').reverse().join('/') : '-');
       const rxCode = activeCustomRxList ? activeCustomRxCode : `RX202600${(v && v.visitNumber) || '0001'}`;
 
       const pages = [];
@@ -5957,7 +5971,7 @@
                 <p><strong class="font-extrabold">Âge:</strong> ${customAge} &nbsp;&nbsp; <strong class="font-extrabold">Sexe:</strong> ${customSex}</p>
               </div>
               <div class="font-semibold text-slate-800">
-                GUELMA &nbsp; ${formattedDate}
+                ${noDate ? 'GUELMA <span class="inline-block min-w-[85px]">&nbsp;</span>' : `GUELMA &nbsp; ${formattedDate}`}
               </div>
             </div>
 
