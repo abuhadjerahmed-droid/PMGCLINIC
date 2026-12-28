@@ -353,7 +353,11 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openGeminiWriterModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0" title="Rédiger un rapport médical ou une correspondance avec Gemini IA">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Rapport IA</span>
+            </button>
             <button type="button" onclick="openCallReceptionModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0" title="Envoyer un appel avec note et alerte sonore à la réception">
               <i data-lucide="bell-ring" class="w-4 h-4"></i>
               <span>Appeler Réception</span>
@@ -660,6 +664,37 @@
           <div id="admin-patients-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto text-xs"></div>
         </div>
 
+        <!-- Gemini AI Settings (Local Only — Never synced to cloud) -->
+        <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-indigo-100 bg-indigo-50/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-indigo-950 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                <span>Assistant IA Gemini — Rapports & Correspondances</span>
+              </h3>
+              <p class="text-xs text-indigo-700">Clé API enregistrée <strong>localement sur cet appareil uniquement</strong> (jamais partagée sur GitHub ou Firebase).</p>
+            </div>
+            <span id="gemini-key-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Non configurée</span>
+          </div>
+          <form onsubmit="saveGeminiSettings(event)" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs sm:text-sm items-end">
+            <div class="md:col-span-6">
+              <label for="admin-gemini-key" class="block text-xs font-bold text-slate-700 mb-1">Clé API Google Gemini (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-indigo-600 underline">Obtenir gratuitement</a>)</label>
+              <input id="admin-gemini-key" type="password" autocomplete="off" data-lpignore="true" placeholder="AIza..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-xs" />
+            </div>
+            <div class="md:col-span-3">
+              <label for="admin-gemini-model" class="block text-xs font-bold text-slate-700 mb-1">Modèle Gemini</label>
+              <select id="admin-gemini-model" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Rapide / Gratuit)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (Avancé)</option>
+              </select>
+            </div>
+            <div class="md:col-span-3 flex items-center gap-2">
+              <button type="submit" class="flex-1 py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Enregistrer</button>
+              <button type="button" onclick="clearGeminiApiKey()" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition" title="Supprimer la clé">Effacer</button>
+            </div>
+          </form>
+        </div>
+
         </div>
       </section>
 
@@ -855,6 +890,10 @@
             <button type="button" onclick="openArretModal()" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl transition">
               <i data-lucide="file-badge" class="w-4 h-4"></i>
               <span>Arrêt de travail / scolaire</span>
+            </button>
+            <button type="button" onclick="openGeminiWriterModal(true)" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl transition" title="Rédiger un rapport ou une correspondance avec les infos de ce patient">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Rapport IA</span>
             </button>
           </div>
           <div class="flex items-center gap-2">
@@ -1748,6 +1787,101 @@
           <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition">Enregistrer</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Assistant IA Gemini (Rapports médicaux & Correspondances) -->
+  <div id="modal-gemini-writer" class="fixed inset-0 z-[72] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-2 sm:p-4 no-print">
+    <div class="bg-white w-full max-w-6xl max-h-[94vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden fade-in">
+      <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-bold text-sm sm:text-base leading-tight truncate">Assistant IA Gemini — Rapports & Correspondances</h3>
+            <p class="text-[11px] text-indigo-100 truncate">كتابة التقارير الطبية والبرقيات والمراسلات الرسمية وطباعتها بشعار العيادة</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="copyGeminiOutput()" class="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold rounded-xl transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Copier</span>
+          </button>
+          <button type="button" onclick="printDocument('gemini-print-body', 'Rapport Medical PMG')" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-indigo-700 hover:bg-indigo-50 text-xs sm:text-sm font-bold rounded-xl shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Imprimer</span>
+          </button>
+          <button type="button" onclick="closeModal('modal-gemini-writer')" class="p-1.5 hover:bg-white/20 text-white rounded-lg text-lg leading-none">&times;</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-5 bg-slate-50">
+        <!-- LEFT: Inputs -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Type de document</label>
+                <select id="gemini-doc-type" onchange="updateGeminiPrintPreview()" class="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="LETTRE D'ORIENTATION">Lettre d'orientation (توجيه)</option>
+                  <option value="RAPPORT MÉDICAL">Rapport médical (تقرير طبي)</option>
+                  <option value="CERTIFICAT MÉDICAL">Certificat médical (شهادة طبية)</option>
+                  <option value="CORRESPONDANCE OFFICIELLE">Note / Correspondance (برقية / مراسلة)</option>
+                  <option value="RÉSUMÉ DE CONSULTATION">Résumé de consultation (ملخص)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Langue</label>
+                <select id="gemini-doc-lang" onchange="updateGeminiPrintPreview()" class="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="fr">Français</option>
+                  <option value="ar">العربية</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-2.5 space-y-2">
+              <p class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span>Données locales (le nom n'est PAS envoyé à l'IA)</span>
+              </p>
+              <input id="gemini-patient-name" type="text" placeholder="Nom et prénom (optionnel)" oninput="this.value=this.value.toUpperCase(); updateGeminiPrintPreview()" style="text-transform:uppercase" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="gemini-patient-age" type="text" placeholder="Âge (ex: 45 ans)" oninput="updateGeminiPrintPreview()" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="gemini-patient-sex" onchange="updateGeminiPrintPreview()" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="">Sexe (optionnel)</option>
+                  <option value="Masculin">Masculin</option>
+                  <option value="Féminin">Féminin</option>
+                </select>
+              </div>
+              <input id="gemini-recipient" type="text" placeholder="Destinataire (ex: Dr. Cardiologue / Direction...)" oninput="updateGeminiPrintPreview()" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="gemini-notes-input" class="block text-[11px] font-bold text-slate-700 mb-1">Notes rapides / Points clés (أدخل النقاط الأساسية فقط)</label>
+              <textarea id="gemini-notes-input" rows="4" placeholder="Ex : douleur thoracique depuis 2h, TA 16/9, ECG normal, demande avis cardiologique..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+            </div>
+
+            <button type="button" id="btn-gemini-generate" onclick="generateWithGemini()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Générer avec Gemini</span>
+            </button>
+            <p id="gemini-gen-error" class="hidden text-[11px] text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
+            <label for="gemini-output-text" class="block text-[11px] font-bold text-slate-700">Texte généré (قابل للتعديل قبل الطباعة)</label>
+            <textarea id="gemini-output-text" rows="8" oninput="updateGeminiPrintPreview()" placeholder="Le texte généré par Gemini apparaîtra ici..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <!-- RIGHT: Live Print Preview -->
+        <div class="lg:col-span-7 flex flex-col">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex-1 overflow-auto">
+            <div id="gemini-print-body" class="bg-white"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -7272,6 +7406,266 @@
         }, true);
       }
     })();
+
+    // ==================== GEMINI AI WRITER (LOCAL KEY, PRIVACY-SAFE) ====================
+    const GEMINI_KEY_STORAGE = 'pmg_gemini_api_key';
+    const GEMINI_MODEL_STORAGE = 'pmg_gemini_model';
+
+    function loadGeminiSettingsUI() {
+      const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      const model = localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-2.5-flash';
+      const keyEl = document.getElementById('admin-gemini-key');
+      const modelEl = document.getElementById('admin-gemini-model');
+      const badgeEl = document.getElementById('gemini-key-status');
+      if (keyEl) keyEl.value = key;
+      if (modelEl) modelEl.value = model;
+      if (badgeEl) {
+        if (key) {
+          badgeEl.textContent = 'Configurée ✓';
+          badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        } else {
+          badgeEl.textContent = 'Non configurée';
+          badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
+        }
+      }
+    }
+
+    function saveGeminiSettings(e) {
+      if (e) e.preventDefault();
+      const key = (document.getElementById('admin-gemini-key')?.value || '').trim();
+      const model = document.getElementById('admin-gemini-model')?.value || 'gemini-2.5-flash';
+      if (!key) {
+        showToast('Veuillez saisir une clé API Gemini valide');
+        return;
+      }
+      try {
+        localStorage.setItem(GEMINI_KEY_STORAGE, key);
+        localStorage.setItem(GEMINI_MODEL_STORAGE, model);
+      } catch (err) {}
+      loadGeminiSettingsUI();
+      showToast('Clé Gemini enregistrée localement !');
+    }
+
+    function clearGeminiApiKey() {
+      try {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (err) {}
+      const keyEl = document.getElementById('admin-gemini-key');
+      if (keyEl) keyEl.value = '';
+      loadGeminiSettingsUI();
+      showToast('Clé Gemini supprimée');
+    }
+
+    function openGeminiWriterModal(fromConsult = false) {
+      const errEl = document.getElementById('gemini-gen-error');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      const nameEl = document.getElementById('gemini-patient-name');
+      const ageEl = document.getElementById('gemini-patient-age');
+      const sexEl = document.getElementById('gemini-patient-sex');
+      const notesEl = document.getElementById('gemini-notes-input');
+      const outEl = document.getElementById('gemini-output-text');
+
+      if (fromConsult && typeof activeConsultPatientId !== 'undefined' && activeConsultPatientId) {
+        const p = getPatient(activeConsultPatientId);
+        if (p) {
+          if (nameEl) nameEl.value = getPatientFullName(p);
+          if (ageEl) ageEl.value = calcAge(p.dob);
+          if (sexEl) sexEl.value = formatSex(p.sex);
+        }
+        const diagVal = (document.getElementById('consult-diagnosis')?.value || '').trim();
+        if (notesEl) notesEl.value = diagVal ? `Diagnostic / Motif : ${diagVal}` : '';
+        if (outEl) outEl.value = '';
+      }
+      updateGeminiPrintPreview();
+      openModal('modal-gemini-writer');
+      setTimeout(() => {
+        if (window.lucide) lucide.createIcons();
+        const el = document.getElementById('gemini-notes-input');
+        if (el) el.focus();
+      }, 60);
+    }
+
+    function escapeHtmlSimple(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function updateGeminiPrintPreview() {
+      const container = document.getElementById('gemini-print-body');
+      if (!container) return;
+      const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const pName = (document.getElementById('gemini-patient-name')?.value || '').trim().toUpperCase();
+      const pAge = (document.getElementById('gemini-patient-age')?.value || '').trim();
+      const pSex = (document.getElementById('gemini-patient-sex')?.value || '').trim();
+      const recipient = (document.getElementById('gemini-recipient')?.value || '').trim();
+      const bodyText = (document.getElementById('gemini-output-text')?.value || '').trim();
+      const docName = (typeof getActiveDoctorDisplayName === 'function') ? getActiveDoctorDisplayName() : 'Médecin';
+      const todayFormatted = formatDateDMY(getClinicWorkingDate());
+      const isAr = (lang === 'ar');
+
+      const docTitleMapAr = {
+        "LETTRE D'ORIENTATION": 'رسالة توجيه طبية',
+        'RAPPORT MÉDICAL': 'تقرير طبي',
+        'CERTIFICAT MÉDICAL': 'شهادة طبية',
+        'CORRESPONDANCE OFFICIELLE': 'مراسلة / برقية رسمية',
+        'RÉSUMÉ DE CONSULTATION': 'ملخص استشارة طبية'
+      };
+      const displayTitle = isAr ? (docTitleMapAr[docType] || docType) : docType;
+
+      const patientMetaParts = [];
+      if (pName) patientMetaParts.push(`<strong>${isAr ? 'الاسم واللقب :' : 'Patient :'}</strong> ${escapeHtmlSimple(pName)}`);
+      if (pAge) patientMetaParts.push(`<strong>${isAr ? 'العمر :' : 'Âge :'}</strong> ${escapeHtmlSimple(pAge)}`);
+      if (pSex) patientMetaParts.push(`<strong>${isAr ? 'الجنس :' : 'Sexe :'}</strong> ${escapeHtmlSimple(pSex)}`);
+
+      const formattedBody = bodyText
+        ? escapeHtmlSimple(bodyText).replace(/\n/g, '<br/>')
+        : `<span class="text-slate-400 italic">${isAr ? 'سيظهر نص التقرير أو المراسلة هنا بعد التوليد...' : 'Le texte du rapport ou de la correspondance apparaîtra ici...'}</span>`;
+
+      container.innerHTML = `
+        <div class="bg-white flex flex-col justify-between w-full max-w-[210mm] mx-auto text-slate-900 border border-slate-100 rounded-xl overflow-hidden" style="min-height:220mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+          <div class="p-6 sm:p-8 space-y-5 flex-1">
+            <div class="flex items-start justify-between gap-3">
+              <img src="${PMG_LOGO_URL}" alt="PMG Clinic" class="h-12 w-auto object-contain" />
+              <div class="text-right text-xs font-semibold text-slate-700">
+                <p>GUELMA</p>
+                <p>${todayFormatted}</p>
+              </div>
+            </div>
+
+            <div class="bg-[#52b355] text-white text-[10px] font-semibold px-3 py-1.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+              <span>Médecine générale</span>
+              <span>Maladies infantiles</span>
+              <span>Suivi des maladies chroniques</span>
+              <span>Urgences médicales</span>
+            </div>
+
+            <div class="flex justify-center pt-1">
+              <span class="bg-[#52b355] text-white text-xs sm:text-sm font-extrabold px-6 py-1 rounded-full tracking-wide">${escapeHtmlSimple(displayTitle)}</span>
+            </div>
+
+            <div dir="${isAr ? 'rtl' : 'ltr'}" class="space-y-3 text-sm leading-relaxed">
+              ${recipient ? `<p class="font-bold text-slate-800 border-b border-slate-200 pb-2"><strong>${isAr ? 'إلى السيد(ة) / الجهة :' : "À l'attention de :"}</strong> ${escapeHtmlSimple(recipient)}</p>` : ''}
+              ${patientMetaParts.length ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap gap-x-5 gap-y-1">${patientMetaParts.join('')}</div>` : ''}
+              <div class="pt-2 text-slate-900 text-sm leading-7 whitespace-normal">${formattedBody}</div>
+            </div>
+
+            <div class="pt-8 flex justify-end">
+              <div class="text-center min-w-[180px]">
+                <p class="font-extrabold text-sm text-slate-900">${escapeHtmlSimple(docName)}</p>
+                <p class="text-xs text-slate-500">${isAr ? 'طبيب عام' : 'Médecin généraliste'}</p>
+                <div class="h-14"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[#52b355] text-white text-[10px] font-bold px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span>MOBILE: 0550280220 &nbsp; 0658703377</span>
+            <span>ADRESSE: CITE FELFLOUL TAHER N° 13</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyGeminiOutput() {
+      const txt = (document.getElementById('gemini-output-text')?.value || '').trim();
+      if (!txt) { showToast('Aucun texte à copier'); return; }
+      navigator.clipboard?.writeText(txt).then(() => {
+        showToast('Texte copié !');
+      }).catch(() => {
+        showToast('Sélectionnez le texte et appuyez sur Ctrl+C');
+      });
+    }
+
+    async function generateWithGemini() {
+      const errEl = document.getElementById('gemini-gen-error');
+      const btn = document.getElementById('btn-gemini-generate');
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      const model = localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-2.5-flash';
+
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'Clé API Gemini non configurée. Allez dans Administration → Assistant IA Gemini pour coller votre clé gratuite.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const pAge = (document.getElementById('gemini-patient-age')?.value || '').trim();
+      const pSex = (document.getElementById('gemini-patient-sex')?.value || '').trim();
+      const recipient = (document.getElementById('gemini-recipient')?.value || '').trim();
+      const notes = (document.getElementById('gemini-notes-input')?.value || '').trim();
+
+      if (!notes) {
+        if (errEl) {
+          errEl.textContent = 'Veuillez saisir quelques notes ou points clés avant de générer.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const langInstruction = (lang === 'ar')
+        ? 'اكتب النص باللغة العربية الفصحى الطبية/الرسمية الاحترافية الواضحة.'
+        : 'Rédige le texte en français médical/administratif professionnel et concis.';
+
+      const placeholder = (lang === 'ar') ? '[الاسم واللقب]' : '[Nom du patient]';
+      const prompt = [
+        `Type de document : ${docType}.`,
+        langInstruction,
+        `Consignes strictes : Rédige uniquement le corps du document prêt à imprimer, sans titre répété en haut, sans en-tête de clinique ni bloc de signature (ils sont ajoutés automatiquement). Si tu dois mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`,
+        recipient ? `Destinataire : ${recipient}` : '',
+        pAge ? `Âge : ${pAge}` : '',
+        pSex ? `Sexe : ${pSex}` : '',
+        `Notes fournies par le médecin :\n${notes}`
+      ].filter(Boolean).join('\n');
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Génération en cours...</span>'; }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Erreur HTTP ${res.status}`);
+        }
+        let generated = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+        if (!generated) throw new Error('Réponse vide reçue de Gemini.');
+
+        // Substitute local-only patient name AFTER receiving AI response
+        const localName = (document.getElementById('gemini-patient-name')?.value || '').trim().toUpperCase();
+        if (localName) {
+          generated = generated.replace(/\[الاسم واللقب\]|\[Nom du patient\]/g, localName);
+        }
+        document.getElementById('gemini-output-text').value = generated;
+        updateGeminiPrintPreview();
+        showToast('Document généré avec succès !');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4"></i><span>Générer avec Gemini</span>';
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    // Load Gemini settings UI on startup
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadGeminiSettingsUI);
+    } else {
+      loadGeminiSettingsUI();
+    }
 
     if (!window._pmgPopStateBound) {
       window._pmgPopStateBound = true;
