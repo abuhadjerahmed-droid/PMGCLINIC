@@ -7648,7 +7648,25 @@
       const todayFormatted = formatDateDMY(getClinicWorkingDate());
       const isAr = (lang === 'ar');
 
-      // Exact 2-in-1 Certificat Médical (Pneumo-Phtisiologie + Médecine Générale) matching XXX.pdf verbatim
+      // Gender agreement rules applied uniformly across ALL certificates and reports
+      const isDocFemAll = isGeminiDoctorFemale(docName);
+      const isPatFemAll = isGeminiPatientFemale(pSex);
+      const soussigneFrAll = isDocFemAll ? 'Je soussignée' : 'Je soussigné';
+      const nommeFrAll = isPatFemAll ? 'la nommée' : 'le nommé';
+      const ageFrAll = isPatFemAll ? 'âgée' : 'âgé';
+      const ilElleFrAll = isPatFemAll ? 'elle' : 'il';
+      const quIlElleFrAll = isPatFemAll ? "qu'elle" : "qu'il";
+      const interesseFrAll = isPatFemAll ? "l'intéressée" : "l'intéressé";
+
+      const docIntroArAll = isDocFemAll ? 'أنا الطبيبة الممضية أسفله' : 'أنا الطبيب الممضي أسفله';
+      const sayedArAll = isPatFemAll ? 'السيدة' : 'السيد';
+      const balighArAll = isPatFemAll ? 'البالغة' : 'البالغ';
+      const annahuArAll = isPatFemAll ? 'أنها' : 'أنه';
+      const youaniArAll = isPatFemAll ? 'تعاني' : 'يعاني';
+      const nachatArAll = isPatFemAll ? 'نشاطها' : 'نشاطه';
+      const maaniArAll = isPatFemAll ? 'المعنية' : 'المعني';
+
+      // Exact 2-in-1 Certificat Médical (Pneumo-Phtisiologie + Médecine Générale) matching XXX.pdf with automatic gender agreement
       if (docType === 'CERTIFICAT_PNEUMO_GENERAL') {
         const displayAge = pAge || '___ ans';
         const displayName = pName || '___________________';
@@ -7660,7 +7678,7 @@
                 <h3 style="font-size:12.5px;font-weight:800;margin:2px 0 0 0;">(PNEUMO-PHTISIOLOGIE)</h3>
               </div>
               <p style="font-size:12px;line-height:1.68;margin:0;color:#0f172a;">
-                Je soussigné <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour là, le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong> agé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare qu’il (elle) est indemne de toutes maladies tuberculeuses évolutives.
+                ${soussigneFrAll} <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour ${nommeFrAll} <strong>${escapeHtmlSimple(displayName)}</strong> ${ageFrAll} de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare ${quIlElleFrAll} est indemne de toutes maladies tuberculeuses évolutives.
               </p>
               <p style="font-size:11.5px;margin:0;color:#0f172a;">Certificat délivré pour servir et valoir ce que de droit</p>
               <div class="text-right" style="margin-top:6px;line-height:1.6;">
@@ -7677,7 +7695,7 @@
                 <h3 style="font-size:12.5px;font-weight:800;margin:2px 0 0 0;">(MÉDECINE GÉNÉRALE)</h3>
               </div>
               <p style="font-size:12px;line-height:1.68;margin:0;color:#0f172a;">
-                Je soussigné <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour là, le (la) nommé <strong>${escapeHtmlSimple(displayName)}</strong> agé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare qu’il (elle) est indemne de toutes maladies infectieuses contagieuses.
+                ${soussigneFrAll} <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour ${nommeFrAll} <strong>${escapeHtmlSimple(displayName)}</strong> ${ageFrAll} de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare ${quIlElleFrAll} est indemne de toutes maladies infectieuses contagieuses.
               </p>
               <p style="font-size:11.5px;margin:0;color:#0f172a;">Certificat délivré pour servir et valoir ce que de droit</p>
               <div class="text-right" style="margin-top:6px;line-height:1.6;">
@@ -7701,16 +7719,16 @@
         const displayAge = pAge || '___ ans';
         const displayName = pName || '___________________';
         autoBodyOverride = isAr
-          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم السيد(ة) <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، وأصرّح أنه(ها) في حالة صحية جيدة ولا يعاني(تعاني) من أي مرض ظاهر يمنع من ممارسة نشاطه(ها) المعتاد.<br/><br/>سُلّمت هذه الشهادة بطلب من المعني(ة) لتقديمها لمن يهمه الأمر.`
-          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et déclare qu'il (elle) est en bonne santé apparente et ne présente aucune pathologie clinique décelable ce jour.<br/><br/>Certificat délivré à l'intéressé(e) pour servir et valoir ce que de droit.`;
+          ? `أشهد ${docIntroArAll}، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم ${sayedArAll} <strong>${escapeHtmlSimple(displayName)}</strong> ${balighArAll} من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، وأصرّح ${annahuArAll} في حالة صحية جيدة ولا ${youaniArAll} من أي مرض ظاهر يمنع من ممارسة ${nachatArAll} المعتاد.<br/><br/>سُلّمت هذه الشهادة بطلب من ${maaniArAll} لتقديمها لمن يهمه الأمر.`
+          : `${soussigneFrAll} <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour ${nommeFrAll} <strong>${escapeHtmlSimple(displayName)}</strong>, ${ageFrAll} de <strong>${escapeHtmlSimple(displayAge)}</strong>, et déclare ${quIlElleFrAll} est en bonne santé apparente et ne présente aucune pathologie clinique décelable ce jour.<br/><br/>Certificat délivré à ${interesseFrAll} pour servir et valoir ce que de droit.`;
       } else if (docType === 'CERTIFICAT_MALADIE') {
         autoTitleOverride = isAr ? 'شهادة طبية مرضية' : 'CERTIFICAT MÉDICAL';
         const displayAge = pAge || '___ ans';
         const displayName = pName || '___________________';
         const customText = bodyText ? escapeHtmlSimple(bodyText).replace(/\n/g, '<br/>') : '';
         autoBodyOverride = isAr
-          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم السيد(ة) <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، ولاحظت أنه(ها) يعاني من حالة مرضية تستلزم متابعة طبية.${customText ? '<br/><br/>' + customText : ''}<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
-          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et constate que son état de santé nécessite des soins et un suivi médical.${customText ? '<br/><br/>' + customText : ''}<br/><br/>Certificat délivré pour servir et valoir ce que de droit.`;
+          ? `أشهد ${docIntroArAll}، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم ${sayedArAll} <strong>${escapeHtmlSimple(displayName)}</strong> ${balighArAll} من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، ولاحظت ${annahuArAll} ${youaniArAll} من حالة مرضية تستلزم متابعة طبية.${customText ? '<br/><br/>' + customText : ''}<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
+          : `${soussigneFrAll} <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour ${nommeFrAll} <strong>${escapeHtmlSimple(displayName)}</strong>, ${ageFrAll} de <strong>${escapeHtmlSimple(displayAge)}</strong>, et constate que son état de santé nécessite des soins et un suivi médical.${customText ? '<br/><br/>' + customText : ''}<br/><br/>Certificat délivré pour servir et valoir ce que de droit.`;
       } else if (docType === 'ARRET_TRAVAIL') {
         const ageNumParsed = parseGeminiPatientAgeNumber(pAge);
         const kindEl = document.getElementById('gem-arret-kind');
@@ -7908,10 +7926,17 @@
         ? 'اكتب النص باللغة العربية الفصحى الطبية/الرسمية الاحترافية الواضحة.'
         : 'Rédige le texte en français médical/administratif professionnel et concis.';
 
+      const docNameForGen = (document.getElementById('gemini-doctor-name')?.value || 'Dr. ABU HAJER AHMED').trim();
+      const isDocFemGen = isGeminiDoctorFemale(docNameForGen);
+      const isPatFemGen = isGeminiPatientFemale(pSex);
+      const genderRuleGen = (lang === 'ar')
+        ? `قاعدة التذكير والتأنيث الصارمة: الطبيب (${docNameForGen}) ${isDocFemGen ? 'مؤنث (استعمل: الممضية أسفله، طبيبة)' : 'مذكر (استعمل: الممضي أسفله، طبيب)'}. المريض ${isPatFemGen ? 'أنثى (استعمل: السيدة، البالغة، تعاني، حالتها، المعنية، بدون صيغ مزدوجة مثل (ة))' : 'ذكر (استعمل: السيد، البالغ، يعاني، حالته، المعني، بدون صيغ مزدوجة مثل (ة))'}.`
+        : `Accord de genre STRICT (interdit d'écrire (e) ou il/elle) : Médecin (${docNameForGen}) = ${isDocFemGen ? 'FÉMININ ("Je soussignée")' : 'MASCULIN ("Je soussigné")'}. Patient = ${isPatFemGen ? `FÉMININ ("la nommée", "âgée", "elle", "l'intéressée")` : `MASCULIN ("le nommé", "âgé", "il", "l'intéressé")`}.`;
       const placeholder = (lang === 'ar') ? '[الاسم واللقب]' : '[Nom du patient]';
       const prompt = [
         `Type de document : ${docType}.`,
         langInstruction,
+        genderRuleGen,
         `Consignes strictes : Rédige uniquement le corps du document prêt à imprimer, sans titre répété en haut, sans en-tête de clinique ni bloc de signature (ils sont ajoutés automatiquement). Si tu dois mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`,
         recipient ? `Destinataire : ${recipient}` : '',
         pAge ? `Âge : ${pAge}` : '',
@@ -8833,11 +8858,18 @@ Règles strictes :
       const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
       const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
       const isAr = (lang === 'ar');
+      const docNameForDraft = (document.getElementById('gemini-doctor-name')?.value || 'Dr. ABU HAJER AHMED').trim();
+      const pSexForDraft = (document.getElementById('gemini-patient-sex')?.value || '').trim();
+      const isDocFemDraft = isGeminiDoctorFemale(docNameForDraft);
+      const isPatFemDraft = isGeminiPatientFemale(pSexForDraft);
+      const genderRuleDraft = isAr
+        ? `قاعدة التذكير والتأنيث الصارمة: الطبيب (${docNameForDraft}) ${isDocFemDraft ? 'مؤنث (استعمل: الممضية أسفله، طبيبة)' : 'مذكر (استعمل: الممضي أسفله، طبيب)'}. المريض ${isPatFemDraft ? 'أنثى (استعمل: السيدة، البالغة، تعاني، حالتها، المعنية، بدون صيغ مزدوجة مثل (ة))' : 'ذكر (استعمل: السيد، البالغ، يعاني، حالته، المعني، بدون صيغ مزدوجة مثل (ة))'}.`
+        : `Accord de genre STRICT (interdit d'écrire (e) ou il/elle) : Médecin (${docNameForDraft}) = ${isDocFemDraft ? 'FÉMININ ("Je soussignée")' : 'MASCULIN ("Je soussigné")'}. Patient = ${isPatFemDraft ? `FÉMININ ("la nommée", "âgée", "elle", "l'intéressée")` : `MASCULIN ("le nommé", "âgé", "il", "l'intéressé")`}.`;
       const placeholder = isAr ? '[الاسم واللقب]' : '[Nom du patient]';
 
       const finalInstruction = isAr
-        ? `استناداً إلى كامل النقاش أعلاه، اكتب الآن نص الوثيقة النهائي الجاهز للطباعة (${docType}) باللغة العربية الفصحى الطبية/الرسمية، متضمناً الخلاصة وفرضيات التشخيص والتكفل المتفق عليها. اكتب متن الوثيقة فقط دون ترويسة العيادة أو التوقيع. عند ذكر المريض اكتب "${placeholder}" حرفياً دون اختراع اسم.`
-        : `En te basant sur toute la discussion ci-dessus, rédige maintenant le corps final du document prêt à imprimer (${docType}) en français médical/administratif professionnel, incluant les hypothèses diagnostiques et la prise en charge retenues. N'ajoute pas d'en-tête de clinique ni de bloc signature (déjà ajoutés). Pour mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`;
+        ? `استناداً إلى كامل النقاش أعلاه، اكتب الآن نص الوثيقة النهائي الجاهز للطباعة (${docType}) باللغة العربية الفصحى الطبية/الرسمية، متضمناً الخلاصة وفرضيات التشخيص والتكفل المتفق عليها. ${genderRuleDraft} اكتب متن الوثيقة فقط دون ترويسة العيادة أو التوقيع. عند ذكر المريض اكتب "${placeholder}" حرفياً دون اختراع اسم.`
+        : `En te basant sur toute la discussion ci-dessus, rédige maintenant le corps final du document prêt à imprimer (${docType}) en français médical/administratif professionnel, incluant les hypothèses diagnostiques et la prise en charge retenues. ${genderRuleDraft} N'ajoute pas d'en-tête de clinique ni de bloc signature (déjà ajoutés). Pour mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`;
 
       const draftContents = [
         ...geminiChatHistory,
