@@ -4331,6 +4331,10 @@
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
+        const rawIns = String((p && p.insurance) || inv.insurance || '').trim().toUpperCase();
+        const insBadge = (!isQuick && rawIns && rawIns !== 'AUCUNE' && rawIns !== 'NONE' && rawIns !== 'NON')
+          ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded ${rawIns.includes('NAFTAL') ? 'bg-blue-50 border border-blue-200 text-blue-700' : (rawIns.includes('CNAS') ? 'bg-indigo-50 border border-indigo-200 text-indigo-700' : 'bg-slate-100 border border-slate-200 text-slate-700')}">${esc(rawIns)}</span>`
+          : '';
         const badge = isQuick
           ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>'
           : (isDebtPayment ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 border border-sky-200 text-sky-800">Règlement dette (visite du ${esc(formatDateDMY(origDate))})</span>` : '');
@@ -4338,7 +4342,7 @@
         return `
           <tr class="border-b border-slate-200 text-xs">
             <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}${displayTime ? ` <span class="text-slate-700 font-bold">${esc(displayTime)}</span>` : ''}</td>
-            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${badge}</td>
+            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${insBadge}${badge}</td>
             <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
             <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
           </tr>

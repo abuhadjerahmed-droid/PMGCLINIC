@@ -1,5 +1,5 @@
-// v2026-12-28-quick-act-time
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v24';
+// v2026-12-28-fin-insurance-badge
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v25';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
