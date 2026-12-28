@@ -1,5 +1,5 @@
-// v2026-12-28-large-ai-dialogs
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v17';
+// v2026-12-25-edit-meds-db
+const CACHE_NAME = 'pmg-clinic-2026-12-25-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
