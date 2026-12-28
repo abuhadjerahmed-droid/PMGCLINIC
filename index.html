@@ -353,7 +353,7 @@
             <button type="button" onclick="clearDoctorSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold" title="Effacer">&times;</button>
             <div id="doc-search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-2 border-brand-200 rounded-2xl shadow-2xl z-40 max-h-[70vh] overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button type="button" onclick="openCallReceptionModal()" class="flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0" title="Envoyer un appel avec note et alerte sonore à la réception">
               <i data-lucide="bell-ring" class="w-4 h-4"></i>
               <span>Appeler Réception</span>
@@ -659,7 +659,6 @@
           </div>
           <div id="admin-patients-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto text-xs"></div>
         </div>
-
         </div>
       </section>
 
@@ -921,19 +920,27 @@
     </div>
   </div>
 
-  <!-- MODAL: Patient Full Record -->
-  <div id="modal-patient-record" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-lg text-slate-900">Dossier Médical Complet</h3>
-        <button type="button" onclick="closeModal('modal-patient-record')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- MODAL: Patient Full Record (Full Screen) -->
+  <div id="modal-patient-record" class="fixed inset-0 bg-slate-50 z-50 hidden flex-col w-screen h-screen overflow-hidden">
+    <div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-sm shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" onclick="closeModal('modal-patient-record')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition shrink-0">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Retour</span>
+        </button>
+        <h3 class="font-bold text-base sm:text-lg text-slate-900 truncate">Dossier Médical Complet</h3>
       </div>
-      <div id="patient-record-content" class="space-y-4"></div>
+      <button type="button" onclick="closeModal('modal-patient-record')" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition shrink-0" title="Fermer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto bg-slate-50">
+      <div id="patient-record-content" class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5"></div>
     </div>
   </div>
 
   <!-- MODAL: Ordonnance Print (Official PMG Clinic Template) -->
-  <div id="modal-prescription" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-2 sm:p-4">
+  <div id="modal-prescription" class="fixed inset-0 bg-slate-900/50 z-[60] hidden items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 no-print">
         <h3 class="font-bold text-lg text-slate-900">Ordonnance Médicale — PMG Clinic</h3>
@@ -5457,32 +5464,139 @@
       showToast(`Fusion terminée : ${movedVisits} visite(s) et ${movedInvoices} facture(s) transférées`);
     }
 
+    function addDossierRxRow(visitId, medObj = null) {
+      const container = document.getElementById(`dossier-rx-rows-${visitId}`);
+      if (!container) return;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const nameVal = medObj ? esc(medObj.name || '') : '';
+      const doseVal = medObj ? esc(medObj.dose || '') : '';
+      const durVal = medObj ? esc(medObj.duration || '') : '';
+      const row = document.createElement('div');
+      row.className = 'dossier-rx-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200';
+      row.innerHTML = `
+        <input type="text" list="dossier-meds-datalist" class="dossier-rx-name sm:col-span-5 w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Médicament (ex: AMOXICILLINE 1G)" value="${nameVal}" />
+        <input type="text" class="dossier-rx-dose sm:col-span-4 w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Posologie (ex: 1 cp x 2/j)" value="${doseVal}" />
+        <input type="text" class="dossier-rx-dur sm:col-span-2 w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="Durée" value="${durVal}" />
+        <button type="button" onclick="this.closest('.dossier-rx-row').remove()" class="sm:col-span-1 px-2 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm transition" title="Supprimer">×</button>
+      `;
+      container.appendChild(row);
+      const nameInput = row.querySelector('.dossier-rx-name');
+      if (nameInput) {
+        nameInput.addEventListener('change', () => {
+          const val = nameInput.value.trim().toLowerCase();
+          const match = (state.medications || []).find(med => (med.name || '').trim().toLowerCase() === val);
+          if (match) {
+            const doseInput = row.querySelector('.dossier-rx-dose');
+            if (doseInput && !doseInput.value.trim() && match.defaultDose) {
+              doseInput.value = match.defaultDose;
+            }
+          }
+        });
+        if (!medObj) nameInput.focus();
+      }
+    }
+
+    function toggleDossierRxEdit(visitId, patientId, forceState = null) {
+      const viewBox = document.getElementById(`dossier-rx-view-${visitId}`);
+      const editBox = document.getElementById(`dossier-rx-edit-${visitId}`);
+      if (!viewBox || !editBox) return;
+      const shouldShow = forceState !== null ? forceState : editBox.classList.contains('hidden');
+      if (shouldShow) {
+        const v = (state.visits || []).find(x => x.id === visitId);
+        const rowsContainer = document.getElementById(`dossier-rx-rows-${visitId}`);
+        if (rowsContainer) {
+          rowsContainer.innerHTML = '';
+          const rxList = v && Array.isArray(v.prescription) ? v.prescription : [];
+          if (rxList.length) {
+            rxList.forEach(item => addDossierRxRow(visitId, item));
+          } else {
+            addDossierRxRow(visitId, null);
+          }
+        }
+        viewBox.classList.add('hidden');
+        editBox.classList.remove('hidden');
+      } else {
+        editBox.classList.add('hidden');
+        viewBox.classList.remove('hidden');
+      }
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function saveDossierPrescription(visitId, patientId) {
+      const v = (state.visits || []).find(x => x.id === visitId);
+      if (!v) return;
+      const editBox = document.getElementById(`dossier-rx-edit-${visitId}`);
+      if (!editBox) return;
+      const rx = [];
+      if (!state.medications) state.medications = [];
+      editBox.querySelectorAll('.dossier-rx-row').forEach(r => {
+        const name = (r.querySelector('.dossier-rx-name')?.value || '').trim();
+        if (name) {
+          const dose = (r.querySelector('.dossier-rx-dose')?.value || '').trim() || 'Selon prescription';
+          const duration = (r.querySelector('.dossier-rx-dur')?.value || '').trim() || '-';
+          rx.push({ name, dose, duration });
+          const existsInDb = state.medications.some(m => (m.name || '').trim().toLowerCase() === name.toLowerCase());
+          if (!existsInDb) {
+            state.medications.push({ id: 'm' + Date.now() + Math.floor(Math.random() * 1000), name, defaultDose: dose });
+          }
+        }
+      });
+      v.prescription = rx;
+      v.updatedAt = new Date().toISOString();
+      const p = getPatient(patientId);
+      addAudit('Modification Ordonnance (Dossier)', `${getPatientFullName(p)} — ${rx.length} médicament(s)`);
+      saveState();
+      viewPatientRecord(patientId);
+      showToast('Ordonnance mise à jour !');
+    }
+
     function viewPatientRecord(patientId) {
       const p = getPatient(patientId);
-      const visits = state.visits.filter(v => v.patientId === patientId);
+      if (!p) return;
+      const visits = state.visits
+        .filter(v => v.patientId === patientId)
+        .sort((a, b) => {
+          const da = String(a.createdAt || a.date || getVisitWorkingDate(a) || '');
+          const db = String(b.createdAt || b.date || getVisitWorkingDate(b) || '');
+          return db.localeCompare(da);
+        });
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const canEditRx = (currentRole === 'doctor' || currentRole === 'admin');
+      const medsDatalistHtml = `<datalist id="dossier-meds-datalist">${(state.medications || []).map(m => `<option value="${esc(m.name)}"></option>`).join('')}</datalist>`;
+
       document.getElementById('patient-record-content').innerHTML = `
-        <div class="bg-brand-50 p-4 rounded-xl border border-brand-100 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h4 class="font-bold text-base text-slate-900">${esc(getPatientFullName(p))}</h4>
-            <p class="text-xs text-slate-600">Né(e) le : ${formatDateDMY(p.dob)} • Tél : ${esc(p.phone || '-')}</p>
-            <p class="text-xs text-slate-700 mt-1"><strong>Antécédents :</strong> ${esc(p.notes || p.chronicDiseases || 'Aucun')}</p>
+        ${medsDatalistHtml}
+        <div class="bg-white p-5 rounded-2xl border border-brand-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="font-extrabold text-xl text-slate-900">${esc(getPatientFullName(p))}</h4>
+              <span class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold">${visits.length} visite(s)</span>
+            </div>
+            <p class="text-sm text-slate-600">Né(e) le : <strong>${formatDateDMY(p.dob)}</strong> • Tél : <strong>${esc(p.phone || '-')}</strong></p>
+            <p class="text-sm text-slate-700"><strong>Antécédents :</strong> ${esc(p.notes || p.chronicDiseases || 'Aucun')}</p>
           </div>
-          <img src="${PMG_LOGO_URL}" alt="PMG Clinic" class="h-10 w-auto object-contain shrink-0" />
+          <img src="${PMG_LOGO_URL}" alt="PMG Clinic" class="h-12 w-auto object-contain shrink-0" />
         </div>
-        <div class="space-y-2">
-          <h5 class="font-bold text-sm text-slate-800">Historique des Visites (${visits.length})</h5>
+
+        <div class="space-y-4">
+          <h5 class="font-bold text-base text-slate-800">Historique des Visites &amp; Ordonnances (${visits.length})</h5>
           ${visits.length ? visits.map(v => {
             const vDateStr = formatDateDMY(getVisitWorkingDate(v));
+            const vTimeStr = (typeof getVisitTimeHHMM === 'function' ? getVisitTimeHHMM(v) : '') || (v.createdAt && String(v.createdAt).includes('T') ? String(v.createdAt).split('T')[1].slice(0, 5) : '');
             const paidAmt = formatDA(getVisitPaidAmount(v));
             const rxList = Array.isArray(v.prescription) ? v.prescription : [];
             const ordersList = Array.isArray(v.nursingOrders) ? v.nursingOrders : [];
             const orderNotes = v.nursingOrderNotes || {};
             const extraNoteKeys = Object.keys(orderNotes).filter(k => !ordersList.includes(k) && String(orderNotes[k] || '').trim());
 
-            const rxHtml = rxList.length
-              ? rxList.map(m => `<div class="leading-snug">• <span class="font-bold text-slate-900">${esc(m.name)}</span>${m.dose ? ` — ${esc(m.dose)}` : ''}${m.duration ? ` (${esc(m.duration)})` : ''}</div>`).join('')
-              : '<span class="text-slate-400">Aucun médicament</span>';
+            const rxViewHtml = rxList.length
+              ? rxList.map(m => `
+                  <div class="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-slate-100 last:border-b-0 text-sm">
+                    <span class="font-bold text-slate-900">• ${esc(m.name)}</span>
+                    <span class="text-slate-600">${esc(m.dose || 'Selon prescription')}${m.duration && m.duration !== '-' ? ` • <strong class="text-slate-800">${esc(m.duration)}</strong>` : ''}</span>
+                  </div>
+                `).join('')
+              : '<p class="text-sm text-slate-400 italic py-1">Aucun médicament prescrit</p>';
 
             const ordItems = [];
             ordersList.forEach(o => {
@@ -5493,42 +5607,82 @@
             if (v.nursingNote && String(v.nursingNote).trim()) {
               ordItems.push(`Note : ${String(v.nursingNote).trim()}`);
             }
-            const ordHtml = ordItems.length
-              ? ordItems.map(item => `<div class="leading-snug">• ${esc(item)}</div>`).join('')
-              : '<span class="text-slate-400">Aucun ordre médical</span>';
 
             return `
-              <div class="p-3 border border-slate-200 rounded-xl text-xs space-y-1.5">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-slate-900 font-mono">${esc(vDateStr)}</span>
-                    <span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold">${paidAmt}</span>
+              <div class="bg-white p-4 sm:p-5 border border-slate-200 rounded-2xl shadow-sm space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-slate-100">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-sm sm:text-base text-slate-900 font-mono">${esc(vDateStr)}${vTimeStr ? ` <span class="text-slate-500 font-normal text-xs">${esc(vTimeStr)}</span>` : ''}</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-xs">${paidAmt}</span>
+                    ${getStageBadge(v.stage)}
                   </div>
-                  ${getStageBadge(v.stage)}
-                </div>
-                ${v.reason ? `<p><strong>Motif :</strong> ${esc(v.reason)}</p>` : ''}
-                ${v.diagnosis ? `<p><strong>Diagnostic :</strong> ${esc(v.diagnosis)}</p>` : ''}
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <button type="button" id="rec-visit-toggle-${v.id}" onclick="toggleRecordVisitDetails('${v.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 font-semibold hover:bg-violet-100 border border-violet-200 transition">
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                    <span>Agrandir (Médicaments &amp; Ordres)</span>
-                  </button>
-                  ${rxList.length ? `<button type="button" onclick="previewPrescription('${v.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold hover:bg-sky-100">Imprimer Ordonnance</button>` : ''}
-                  ${(currentRole === 'doctor' || currentRole === 'admin') ? `<button type="button" onclick="closeModal('modal-patient-record'); openConsultModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Modifier consultation</button>` : ''}
-                </div>
-                <div id="rec-visit-details-${v.id}" class="hidden mt-2 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50/70 p-2.5 rounded-lg">
-                  <div>
-                    <div class="font-bold text-slate-700 mb-1">Médicaments (${rxList.length})</div>
-                    <div class="space-y-0.5 text-slate-700">${rxHtml}</div>
-                  </div>
-                  <div>
-                    <div class="font-bold text-slate-700 mb-1">Ordres médicaux &amp; Notes (${ordItems.length})</div>
-                    <div class="space-y-0.5 text-slate-700">${ordHtml}</div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${canEditRx ? `<button type="button" onclick="closeModal('modal-patient-record'); openConsultModal('${v.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold hover:bg-slate-200 transition">Modifier consultation</button>` : ''}
                   </div>
                 </div>
+
+                ${(v.reason || v.diagnosis) ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                    ${v.reason ? `<p class="text-slate-700"><strong class="text-slate-900">Motif :</strong> ${esc(v.reason)}</p>` : ''}
+                    ${v.diagnosis ? `<p class="text-slate-700"><strong class="text-slate-900">Diagnostic :</strong> ${esc(v.diagnosis)}</p>` : ''}
+                  </div>
+                ` : ''}
+
+                <div class="rounded-xl border border-sky-100 bg-sky-50/40 p-3 sm:p-4 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 font-bold text-sm text-sky-900">
+                      <i data-lucide="file-text" class="w-4 h-4 text-sky-600"></i>
+                      <span>Ordonnance (${rxList.length} médicament${rxList.length > 1 ? 's' : ''})</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${canEditRx ? `
+                        <button type="button" onclick="toggleDossierRxEdit('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          <span>Modifier</span>
+                        </button>
+                      ` : ''}
+                      <button type="button" onclick="previewPrescription('${v.id}')" ${rxList.length ? '' : 'disabled'} class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${rxList.length ? 'bg-sky-600 hover:bg-sky-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} text-xs font-bold transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Imprimer</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="dossier-rx-view-${v.id}" class="bg-white rounded-xl border border-slate-100 px-3 py-2">
+                    ${rxViewHtml}
+                  </div>
+
+                  ${canEditRx ? `
+                    <div id="dossier-rx-edit-${v.id}" class="hidden space-y-2.5 pt-1">
+                      <div id="dossier-rx-rows-${v.id}" class="space-y-2"></div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="addDossierRxRow('${v.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                          <span>Ajouter médicament</span>
+                        </button>
+                        <div class="flex items-center gap-2">
+                          <button type="button" onclick="toggleDossierRxEdit('${v.id}', '${patientId}', false)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Annuler</button>
+                          <button type="button" onclick="saveDossierPrescription('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span>Enregistrer l'ordonnance</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+
+                ${ordItems.length ? `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs sm:text-sm space-y-1">
+                    <div class="font-bold text-slate-700">Ordres médicaux &amp; Notes (${ordItems.length})</div>
+                    <div class="space-y-0.5 text-slate-700">
+                      ${ordItems.map(item => `<div>• ${esc(item)}</div>`).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
             `;
-          }).join('') : '<p class="text-xs text-slate-400">Aucune visite enregistrée</p>'}
+          }).join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Aucune visite enregistrée</div>'}
         </div>
       `;
       openModal('modal-patient-record');
@@ -6247,7 +6401,7 @@
       const jourWord = days === 1 ? 'jour' : 'jours';
       const agedWord = isFemale ? 'âgée' : 'âgé';
 
-      const isAdult = ageNum > 17;
+      const isAdult = ageNum > 18;
       const title = isAdult ? "CERTIFICAT MÉDICAL D’ARRÊT DE TRAVAIL" : "CERTIFICAT MÉDICAL D’ARRÊT SCOLAIRE";
       const arretType = isAdult ? "un arrêt de travail" : "un arrêt scolaire";
       const prefix = "";
