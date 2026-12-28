@@ -101,6 +101,39 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      @page sfin-landscape {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      #sfin-print-area.print-active-target {
+        page: sfin-landscape;
+        page-break-inside: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #sfin-print-area.print-active-target .overflow-x-auto {
+        overflow: visible !important;
+      }
+      #sfin-print-area.print-active-target table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      #sfin-print-area.print-active-target thead {
+        display: table-header-group !important;
+      }
+      #sfin-print-area.print-active-target tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      #sfin-print-area.print-active-target th,
+      #sfin-print-area.print-active-target td {
+        white-space: nowrap !important;
+        font-size: 9.5px !important;
+        line-height: 1.25 !important;
+        padding: 3px 5px !important;
+      }
       .no-print { display: none !important; }
     }
   </style>
@@ -4301,17 +4334,19 @@
             quickCount += 1;
           }
           const linkedV = (!isQuick && typeof findVisitForInvoice === 'function') ? findVisitForInvoice(inv) : (!isQuick ? (inv.visitId ? (state.visits || []).find(v => v.id === inv.visitId) : (state.visits || []).find(v => v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && v.date === inv.date)) : null);
+          const rawVisitTime = (linkedV && linkedV.timeline && linkedV.timeline.registered) || '';
+          const visitTime = (rawVisitTime && rawVisitTime !== '--') ? String(rawVisitTime).trim() : '';
           const sameDayPayWithTime = Array.isArray(inv.payments) ? inv.payments.find(pay => pay && pay.date === inv.date && pay.time && pay.time !== '--') : null;
-          let rawVTime = (sameDayPayWithTime && sameDayPayWithTime.time) || inv.time || (linkedV && linkedV.timeline && linkedV.timeline.checkout) || '';
-          if ((!rawVTime || rawVTime === '--') && isQuick) {
+          let rawPayTime = (sameDayPayWithTime && sameDayPayWithTime.time) || inv.time || (linkedV && linkedV.timeline && linkedV.timeline.checkout) || '';
+          if ((!rawPayTime || rawPayTime === '--') && isQuick) {
             const rm = String(inv.id || '').match(/^REC-(\d{12,})/);
             if (rm) {
               const rd = new Date(Number(rm[1]));
-              rawVTime = `${String(rd.getHours()).padStart(2, '0')}:${String(rd.getMinutes()).padStart(2, '0')}`;
+              rawPayTime = `${String(rd.getHours()).padStart(2, '0')}:${String(rd.getMinutes()).padStart(2, '0')}`;
             }
           }
-          const vTime = (rawVTime && rawVTime !== '--') ? String(rawVTime).trim() : '';
-          rangeInvs.push({ inv, displayDate: inv.date, displayTime: vTime, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
+          const payTime = (rawPayTime && rawPayTime !== '--') ? String(rawPayTime).trim() : '';
+          rangeInvs.push({ inv, displayDate: inv.date, visitTime, payTime, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
         }
 
         // Subsequent old-debt collection entries attributed to the ACTUAL payment date
@@ -4321,34 +4356,44 @@
           if (pay.date === todayStr) todayPaid += payAmt;
           if (pay.date >= fromDate && pay.date <= toDate) {
             rangePaid += payAmt;
-            rangeInvs.push({ inv, displayDate: pay.date, displayTime: (pay.time && pay.time !== '--') ? String(pay.time).trim() : '', pAmt: payAmt, remAmt: 0, isQuick: false, isDebtPayment: true, origDate: inv.date });
+            const linkedV = (typeof findVisitForInvoice === 'function') ? findVisitForInvoice(inv) : (inv.visitId ? (state.visits || []).find(v => v.id === inv.visitId) : null);
+            const rawVisitTime = (linkedV && linkedV.timeline && linkedV.timeline.registered) || '';
+            const visitTime = (rawVisitTime && rawVisitTime !== '--') ? String(rawVisitTime).trim() : '';
+            const payTime = (pay.time && pay.time !== '--') ? String(pay.time).trim() : '';
+            rangeInvs.push({ inv, displayDate: pay.date, visitTime, payTime, pAmt: payAmt, remAmt: 0, isQuick: false, isDebtPayment: true, origDate: inv.date });
           }
         }
       }
 
       const cap = 1500;
       const shown = rangeInvs.slice(0, cap);
-      const rowsHtml = shown.length ? shown.map(({ inv, displayDate, displayTime, pAmt, remAmt, isQuick, isDebtPayment, origDate }, idx) => {
+      const rowsHtml = shown.length ? shown.map(({ inv, displayDate, visitTime, payTime, pAmt, remAmt, isQuick, isDebtPayment, origDate }, idx) => {
         const p = inv.patientId ? getPatient(inv.patientId) : null;
         const pName = p ? getPatientFullName(p) : (inv.patientName || inv.service || 'Acte rapide');
         const ageStr = p ? calcAge(p.dob) : '-';
         const rawIns = String((p && p.insurance) || inv.insurance || '').trim().toUpperCase();
         const insBadge = (!isQuick && rawIns && rawIns !== 'AUCUNE' && rawIns !== 'NONE' && rawIns !== 'NON')
-          ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded ${rawIns.includes('NAFTAL') ? 'bg-blue-50 border border-blue-200 text-blue-700' : (rawIns.includes('CNAS') ? 'bg-indigo-50 border border-indigo-200 text-indigo-700' : 'bg-slate-100 border border-slate-200 text-slate-700')}">${esc(rawIns)}</span>`
+          ? `<span class="ml-1 px-1 py-0.5 text-[10px] font-bold rounded ${rawIns.includes('NAFTAL') ? 'bg-blue-50 border border-blue-200 text-blue-700' : (rawIns.includes('CNAS') ? 'bg-indigo-50 border border-indigo-200 text-indigo-700' : 'bg-slate-100 border border-slate-200 text-slate-700')}">${esc(rawIns)}</span>`
           : '';
         const badge = isQuick
-          ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>'
-          : (isDebtPayment ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 border border-sky-200 text-sky-800">Règlement dette (visite du ${esc(formatDateDMY(origDate))})</span>` : '');
-        const debtBadge = remAmt > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 border border-rose-200 text-rose-700">Reste : ${formatDA(remAmt)}</span>` : '';
+          ? '<span class="ml-1 px-1 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Acte rapide</span>'
+          : (isDebtPayment ? `<span class="ml-1 px-1 py-0.5 text-[10px] font-bold rounded bg-sky-100 border border-sky-200 text-sky-800">Dette du ${esc(formatDateDMY(origDate))}</span>` : '');
+        const resteCell = remAmt > 0
+          ? `<span class="font-extrabold text-rose-700">${formatDA(remAmt)}</span>`
+          : '<span class="text-slate-300">-</span>';
         return `
-          <tr class="border-b border-slate-200 text-[11px] sm:text-xs">
-            <td class="px-2 py-1.5 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}${displayTime ? ` <span class="text-slate-700 font-bold">${esc(displayTime)}</span>` : ''}</td>
+          <tr class="border-b border-slate-200 text-[11px]">
+            <td class="px-1.5 py-1.5 font-mono text-slate-500 text-center whitespace-nowrap">${idx + 1}</td>
+            <td class="px-1.5 py-1.5 font-mono text-slate-600 whitespace-nowrap">${esc(formatDateDMY(displayDate))}</td>
+            <td class="px-1.5 py-1.5 font-mono text-slate-700 text-center whitespace-nowrap">${visitTime ? esc(visitTime) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="px-1.5 py-1.5 font-mono font-bold text-slate-900 text-center whitespace-nowrap">${payTime ? esc(payTime) : '<span class="text-slate-300">-</span>'}</td>
             <td class="px-2 py-1.5 font-bold text-slate-900 whitespace-nowrap">${esc(pName)}${insBadge}${badge}</td>
-            <td class="px-2 py-1.5 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
-            <td class="px-2 py-1.5 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
+            <td class="px-1.5 py-1.5 text-slate-600 text-center whitespace-nowrap">${esc(ageStr)}</td>
+            <td class="px-2 py-1.5 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}</td>
+            <td class="px-2 py-1.5 text-right whitespace-nowrap">${resteCell}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun paiement enregistré sur cette période</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun paiement enregistré sur cette période</td></tr>`;
 
       const rangeLabel = (fromDate === toDate) ? formatDateDMY(fromDate) : `Du ${formatDateDMY(fromDate)} au ${formatDateDMY(toDate)}`;
       const area = document.getElementById('sfin-print-area');
@@ -4372,10 +4417,14 @@
           <table class="w-full text-left border-collapse border border-slate-200">
             <thead class="bg-slate-100 text-slate-700 text-[11px]">
               <tr>
-                <th class="px-2 py-1.5 font-bold whitespace-nowrap">Date paiement</th>
-                <th class="px-2.5 py-2 font-bold">Patient</th>
-                <th class="px-2.5 py-2 font-bold">Âge</th>
-                <th class="px-2.5 py-2 font-bold text-right">Montant payé</th>
+                <th class="px-1.5 py-1.5 font-bold text-center whitespace-nowrap">N°</th>
+                <th class="px-1.5 py-1.5 font-bold whitespace-nowrap">Date</th>
+                <th class="px-1.5 py-1.5 font-bold text-center whitespace-nowrap">H. visite</th>
+                <th class="px-1.5 py-1.5 font-bold text-center whitespace-nowrap">H. paiement</th>
+                <th class="px-2 py-1.5 font-bold whitespace-nowrap">Patient</th>
+                <th class="px-1.5 py-1.5 font-bold text-center whitespace-nowrap">Âge</th>
+                <th class="px-2 py-1.5 font-bold text-right whitespace-nowrap">Montant payé</th>
+                <th class="px-2 py-1.5 font-bold text-right whitespace-nowrap">Reste</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>

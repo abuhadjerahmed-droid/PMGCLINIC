@@ -1,5 +1,5 @@
-// v2026-12-28-fin-pay-time-single-line
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v26';
+// v2026-12-28-fin-print-single-line
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v28';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
