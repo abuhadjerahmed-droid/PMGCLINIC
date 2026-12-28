@@ -7616,6 +7616,92 @@
       return s.startsWith('f') || s.includes('fem') || s.includes('أنث') || s.includes('انث');
     }
 
+    function formatGeminiBodyHtml(rawText) {
+      let s = String(rawText || '').trim();
+      if (!s) return '';
+      // Remove stray markdown headings or bullet asterisks so printed letters stay spotless
+      s = s.replace(/^#{1,6}\s*/gm, '');
+      s = s.replace(/^\s*[\*\-•]\s+/gm, '— ');
+      // Escape HTML first, then convert intentional **bold** to <strong>
+      s = escapeHtmlSimple(s);
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // Remove any leftover orphan asterisks
+      s = s.replace(/\*/g, '');
+      return s.replace(/\n/g, '<br/>');
+    }
+
+    function buildGeminiProfessionalPromptRules(docType, lang, docName, pAge, pSex, recipient) {
+      const isAr = (lang === 'ar');
+      const isDocFem = isGeminiDoctorFemale(docName);
+      const isPatFem = isGeminiPatientFemale(pSex);
+      const placeholder = isAr ? '[الاسم واللقب]' : '[Nom du patient]';
+
+      const genderRule = isAr
+        ? `قاعدة التذكير والتأنيث الصارمة (ممنوع تماماً صيغ مزدوجة مثل (ة) أو السيد/ة): الطبيب (${docName}) ${isDocFem ? 'مؤنث (الممضية أسفله، طبيبة عامة)' : 'مذكر (الممضي أسفله، طبيب عام)'}. المريض ${isPatFem ? 'أنثى (السيدة، البالغة، تعاني، حالتها، المعنية، تتابع)' : 'ذكر (السيد، البالغ، يعاني، حالته، المعني، يتابع)'}.`
+        : `Accord de genre STRICT (INTERDIT d'écrire (e), le(la), il/elle) : Médecin (${docName}) = ${isDocFem ? 'FÉMININ ("Je soussignée")' : 'MASCULIN ("Je soussigné")'}. Patient = ${isPatFem ? `FÉMININ ("la nommée", "âgée", "elle", "suivie", "l'intéressée")` : `MASCULIN ("le nommé", "âgé", "il", "suivi", "l'intéressé")`}.`;
+
+      let structureRule = '';
+      if (isAr) {
+        if (docType === "LETTRE D'ORIENTATION") {
+          structureRule = `الهيكل الإلزامي لبرقية التوجيه (بأسلوب طبي جزائري/مغاربي رصين ومختصر):
+1. تحية مهنية قصيرة: "حضرة الزميل المحترم،"
+2. فقرة افتتاحية مباشرة: أوجه إليكم اليوم ${isPatFem ? 'السيدة' : 'السيد'} "${placeholder}"${pAge ? ` البالغ${isPatFem ? 'ة' : ''} من العمر ${pAge}` : ''}، من أجل رأي متخصص والتكفل بالحالة.
+3. فقرة سريرية مركزة ومنسقة (فقط المعطيات المذكورة دون اختراع): السبب والأعراض، أهم معطيات الفحص والعلامات الحيوية، الفحوصات/العلاج المبدئي إن وُجد، والتشخيص المرجّح وسبب التوجيه بدقة.
+4. خاتمة زمالة طبية موجزة: "أشكركم مسبقاً على حسن التكفل، وأبقى تحت تصرفكم لأي توضيح إضافي. تقبّلوا مني فائق الاحترام والتقدير."`;
+        } else if (docType === 'RAPPORT MÉDICAL') {
+          structureRule = `الهيكل الإلزامي للتقرير الطبي:
+1. افتتاحية رسمية: "أشهد أنا ${isDocFem ? 'الطبيبة الممضية أسفله' : 'الطبيب الممضي أسفله'}، ${docName}، بأنني فحصت اليوم ${isPatFem ? 'السيدة' : 'السيد'} "${placeholder}"${pAge ? ` البالغ${isPatFem ? 'ة' : ''} من العمر ${pAge}` : ''}."
+2. عرض سريري موجز ومنظم بفقرات واضحة (السوابق، القصة المرضية، الفحص السريري، الفحوصات المتممة إن وُجدت، الخلاصة/التوصية).
+3. خاتمة رسمية: "أُعدّ هذا التقرير بناءً على طلب ${isPatFem ? 'المعنية' : 'المعني'} لتقديمه لمن يهمه الأمر."`;
+        } else if (docType === 'CORRESPONDANCE OFFICIELLE') {
+          structureRule = `الهيكل الإلزامي للمراسلة الرسمية:
+1. سطر "الموضوع :" موجز وواضح.
+2. تحية رسمية، ثم فقرتان مركزتان بصياغة إدارية-طبية مهنية بدون حشو.
+3. خاتمة احترام رسمية قصيرة.`;
+        } else {
+          structureRule = `صياغة طبية رسمية رصينة ومباشرة في فقرات مترابطة ومختصرة تناسب صفحة A5 واحدة.`;
+        }
+        return `${genderRule}
+${structureRule}
+قواعد الجودة الصارمة:
+- لا تكتب أي علامات تنسيق Markdown مثل * أو ** أو #.
+- لا تكرر عنوان الوثيقة أو ترويسة العيادة أو التوقيع أو التاريخ (تُضاف تلقائياً).
+- لا تخترع أي تحاليل أو أرقام أو علامات حيوية لم يذكرها الطبيب.
+- عند ذكر اسم المريض اكتب "${placeholder}" حرفياً.
+- اجعل النص محترفاً، مقتضباً، واضحاً ومناسباً لصفحة A5 واحدة.`;
+      }
+
+      // French (exact high-standard medical correspondence style used in Algeria / France)
+      if (docType === "LETTRE D'ORIENTATION") {
+        structureRule = `Structure OBLIGATOIRE d'une vraie lettre d'orientation médicale (style confraternel sobre, net et précis, digne d'un médecin senior) :
+1. Formule d'appel : "Cher Confrère,"
+2. Introduction directe en 1 à 2 lignes : "Je vous adresse ce jour ${isPatFem ? 'la patiente' : 'le patient'} ${placeholder}${pAge ? `, ${isPatFem ? 'âgée' : 'âgé'} de ${pAge}` : ''}${recipient ? ` (${recipient})` : ''}, pour avis spécialisé et prise en charge."
+3. Corps clinique concis en paragraphes fluides (uniquement les faits fournis, SANS inventer de constantes ni de bilans) : motif et histoire de la maladie (avec antécédents pertinents si connus), examen clinique objectif, examens complémentaires / traitement déjà instauré si mentionné, puis hypothèse(s) diagnostique(s) et question précise posée au spécialiste.
+4. Formule de politesse confraternelle courte : "En vous remerciant par avance de votre aimable prise en charge et en restant à votre disposition pour tout complément d'information, je vous prie d'agréer, Cher Confrère, l'expression de mes salutations confraternelles."`;
+      } else if (docType === 'RAPPORT MÉDICAL') {
+        structureRule = `Structure OBLIGATOIRE d'un rapport médical professionnel :
+1. Ouverture factuelle : "${isDocFem ? 'Je soussignée' : 'Je soussigné'}, ${docName}, Médecin généraliste, certifie avoir examiné ce jour ${isPatFem ? 'la nommée' : 'le nommé'} ${placeholder}${pAge ? `, ${isPatFem ? 'âgée' : 'âgé'} de ${pAge}` : ''}."
+2. Exposé clinique factuel, hiérarchisé et sobre (Antécédents, Motif / Évolution, Examen clinique, Examens complémentaires si fournis, Conclusion / Conduite à tenir).
+3. Clôture : "Rapport établi à la demande de ${isPatFem ? "l'intéressée" : "l'intéressé"} pour servir et valoir ce que de droit."`;
+      } else if (docType === 'CORRESPONDANCE OFFICIELLE') {
+        structureRule = `Structure OBLIGATOIRE d'une correspondance médico-administrative officielle :
+1. Ligne "Objet : ..." concise.
+2. Formule d'appel sobre, 2 paragraphes factuels clairs au ton administratif irréprochable.
+3. Formule de politesse concise.`;
+      } else {
+        structureRule = `Rédige un résumé clinique structuré, sobre et précis (Motif, Examen, Diagnostic retenu, Traitement & suivi), sans bavardage.`;
+      }
+
+      return `${genderRule}
+${structureRule}
+Règles de qualité STRICTES :
+- N'utilise JAMAIS de Markdown (*, **, #, puces * ou -). Utilise des phrases médicales soignées et des paragraphes courts et propres (tu peux écrire un libellé de section sobre suivi de deux-points, ex. "Examen clinique :").
+- N'ajoute PAS de titre répété en haut, ni d'en-tête de clinique, ni de date, ni de bloc signature (déjà générés automatiquement).
+- N'invente JAMAIS de valeurs, d'examens ou de symptômes non fournis par le médecin.
+- Remplace toute mention du nom du patient exactement par "${placeholder}".
+- Style sobre, exact, calibré pour tenir élégamment sur une seule page A5.`;
+    }
+
     function escapeHtmlSimple(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -7786,7 +7872,7 @@
       if (pSex) patientMetaParts.push(`<strong>${isAr ? 'الجنس :' : 'Sexe :'}</strong> ${escapeHtmlSimple(pSex)}`);
 
       const formattedBody = autoBodyOverride ? autoBodyOverride : (bodyText
-        ? escapeHtmlSimple(bodyText).replace(/\n/g, '<br/>')
+        ? formatGeminiBodyHtml(bodyText)
         : `<span class="text-slate-400 italic">${isAr ? 'سيظهر نص التقرير أو المراسلة هنا بعد التوليد...' : 'Le texte du rapport ou de la correspondance apparaîtra ici...'}</span>`);
 
       const renderedHtml = `
@@ -7813,13 +7899,13 @@
 
             <div id="gemini-doc-fit-box" style="flex:1 1 auto;min-height:0;overflow:hidden;">
               <div class="gemini-doc-content" dir="${isAr ? 'rtl' : 'ltr'}" style="display:flex;flex-direction:column;gap:6px;">
-                ${recipient ? `<p class="font-bold text-slate-800 border-b border-slate-200 pb-1" style="font-size:10.5px;margin:0;"><strong>${isAr ? 'إلى السيد(ة) / الجهة :' : "À l'attention de :"}</strong> ${escapeHtmlSimple(recipient)}</p>` : ''}
+                ${recipient ? `<p class="font-bold text-slate-800 border-b border-slate-200 pb-1" style="font-size:10.5px;margin:0;"><strong>${isAr ? 'إلى :' : "À l'attention de :"}</strong> ${escapeHtmlSimple(recipient)}</p>` : ''}
                 ${patientMetaParts.length ? `<div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5" style="font-size:10.5px;">${patientMetaParts.join('')}</div>` : ''}
-                <div class="gemini-doc-body-text text-slate-900" style="font-size:12px;line-height:1.58;padding-top:2px;">${formattedBody}</div>
+                <div class="gemini-doc-body-text text-slate-900" style="font-size:11.5px;line-height:1.58;padding-top:4px;text-align:justify;">${formattedBody}</div>
                 <div class="flex justify-end" style="margin-top:8px;break-inside:avoid;page-break-inside:avoid;">
                   <div class="text-center" style="min-width:140px;">
                     <p class="font-extrabold text-slate-900" style="font-size:11.5px;margin:0;">${escapeHtmlSimple(docName)}</p>
-                    <p class="text-slate-500" style="font-size:9.5px;margin:0;">${isAr ? 'طبيب عام' : 'Médecin généraliste'}</p>
+                    <p class="text-slate-500" style="font-size:9.5px;margin:0;">${isAr ? (isDocFemAll ? 'طبيبة عامة' : 'طبيب عام') : 'Médecin généraliste'}</p>
                   </div>
                 </div>
               </div>
@@ -7922,27 +8008,19 @@
         return;
       }
 
-      const langInstruction = (lang === 'ar')
-        ? 'اكتب النص باللغة العربية الفصحى الطبية/الرسمية الاحترافية الواضحة.'
-        : 'Rédige le texte en français médical/administratif professionnel et concis.';
-
       const docNameForGen = (document.getElementById('gemini-doctor-name')?.value || 'Dr. ABU HAJER AHMED').trim();
-      const isDocFemGen = isGeminiDoctorFemale(docNameForGen);
-      const isPatFemGen = isGeminiPatientFemale(pSex);
-      const genderRuleGen = (lang === 'ar')
-        ? `قاعدة التذكير والتأنيث الصارمة: الطبيب (${docNameForGen}) ${isDocFemGen ? 'مؤنث (استعمل: الممضية أسفله، طبيبة)' : 'مذكر (استعمل: الممضي أسفله، طبيب)'}. المريض ${isPatFemGen ? 'أنثى (استعمل: السيدة، البالغة، تعاني، حالتها، المعنية، بدون صيغ مزدوجة مثل (ة))' : 'ذكر (استعمل: السيد، البالغ، يعاني، حالته، المعني، بدون صيغ مزدوجة مثل (ة))'}.`
-        : `Accord de genre STRICT (interdit d'écrire (e) ou il/elle) : Médecin (${docNameForGen}) = ${isDocFemGen ? 'FÉMININ ("Je soussignée")' : 'MASCULIN ("Je soussigné")'}. Patient = ${isPatFemGen ? `FÉMININ ("la nommée", "âgée", "elle", "l'intéressée")` : `MASCULIN ("le nommé", "âgé", "il", "l'intéressé")`}.`;
-      const placeholder = (lang === 'ar') ? '[الاسم واللقب]' : '[Nom du patient]';
+      const proRulesGen = buildGeminiProfessionalPromptRules(docType, lang, docNameForGen, pAge, pSex, recipient);
+      const systemGen = (lang === 'ar')
+        ? 'أنت طبيب عام خبير بصياغة البرقيات والتقارير الطبية الرسمية بأسلوب مهني رصين ومختصر خالٍ من الحشو وعلامات Markdown.'
+        : 'Tu es un médecin généraliste senior expert en rédaction de courriers et rapports médicaux officiels (style confraternel sobre, précis, sans bavardage ni Markdown).';
       const prompt = [
         `Type de document : ${docType}.`,
-        langInstruction,
-        genderRuleGen,
-        `Consignes strictes : Rédige uniquement le corps du document prêt à imprimer, sans titre répété en haut, sans en-tête de clinique ni bloc de signature (ils sont ajoutés automatiquement). Si tu dois mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`,
         recipient ? `Destinataire : ${recipient}` : '',
         pAge ? `Âge : ${pAge}` : '',
         pSex ? `Sexe : ${pSex}` : '',
-        `Notes fournies par le médecin :\n${notes}`
-      ].filter(Boolean).join('\n');
+        proRulesGen,
+        `Notes cliniques fournies par le médecin :\n${notes}`
+      ].filter(Boolean).join('\n\n');
 
       if (btn) { btn.disabled = true; btn.innerHTML = '<span>Génération en cours...</span>'; }
       try {
@@ -7950,8 +8028,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemGen }] },
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
+            generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
           })
         });
         const data = await res.json();
@@ -8859,26 +8938,26 @@ Règles strictes :
       const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
       const isAr = (lang === 'ar');
       const docNameForDraft = (document.getElementById('gemini-doctor-name')?.value || 'Dr. ABU HAJER AHMED').trim();
+      const pAgeForDraft = (document.getElementById('gemini-patient-age')?.value || '').trim();
       const pSexForDraft = (document.getElementById('gemini-patient-sex')?.value || '').trim();
-      const isDocFemDraft = isGeminiDoctorFemale(docNameForDraft);
-      const isPatFemDraft = isGeminiPatientFemale(pSexForDraft);
-      const genderRuleDraft = isAr
-        ? `قاعدة التذكير والتأنيث الصارمة: الطبيب (${docNameForDraft}) ${isDocFemDraft ? 'مؤنث (استعمل: الممضية أسفله، طبيبة)' : 'مذكر (استعمل: الممضي أسفله، طبيب)'}. المريض ${isPatFemDraft ? 'أنثى (استعمل: السيدة، البالغة، تعاني، حالتها، المعنية، بدون صيغ مزدوجة مثل (ة))' : 'ذكر (استعمل: السيد، البالغ، يعاني، حالته، المعني، بدون صيغ مزدوجة مثل (ة))'}.`
-        : `Accord de genre STRICT (interdit d'écrire (e) ou il/elle) : Médecin (${docNameForDraft}) = ${isDocFemDraft ? 'FÉMININ ("Je soussignée")' : 'MASCULIN ("Je soussigné")'}. Patient = ${isPatFemDraft ? `FÉMININ ("la nommée", "âgée", "elle", "l'intéressée")` : `MASCULIN ("le nommé", "âgé", "il", "l'intéressé")`}.`;
-      const placeholder = isAr ? '[الاسم واللقب]' : '[Nom du patient]';
+      const recipientForDraft = (document.getElementById('gemini-recipient')?.value || '').trim();
+      const proRulesDraft = buildGeminiProfessionalPromptRules(docType, lang, docNameForDraft, pAgeForDraft, pSexForDraft, recipientForDraft);
 
       const finalInstruction = isAr
-        ? `استناداً إلى كامل النقاش أعلاه، اكتب الآن نص الوثيقة النهائي الجاهز للطباعة (${docType}) باللغة العربية الفصحى الطبية/الرسمية، متضمناً الخلاصة وفرضيات التشخيص والتكفل المتفق عليها. ${genderRuleDraft} اكتب متن الوثيقة فقط دون ترويسة العيادة أو التوقيع. عند ذكر المريض اكتب "${placeholder}" حرفياً دون اختراع اسم.`
-        : `En te basant sur toute la discussion ci-dessus, rédige maintenant le corps final du document prêt à imprimer (${docType}) en français médical/administratif professionnel, incluant les hypothèses diagnostiques et la prise en charge retenues. ${genderRuleDraft} N'ajoute pas d'en-tête de clinique ni de bloc signature (déjà ajoutés). Pour mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`;
+        ? `استناداً إلى كامل النقاش والإجابات المحددة أعلاه فقط، اكتب الآن نص الوثيقة النهائي الجاهز للطباعة (${docType}).\n\n${proRulesDraft}`
+        : `En te basant UNIQUEMENT sur toute la discussion et les réponses cochées ci-dessus, rédige maintenant le corps final du document prêt à imprimer (${docType}).\n\n${proRulesDraft}`;
 
       const draftContents = [
         ...geminiChatHistory,
         { role: 'user', parts: [{ text: finalInstruction }] }
       ];
+      const systemDraft = isAr
+        ? 'أنت طبيب عام خبير بصياغة البرقيات والتقارير الطبية الرسمية بأسلوب مهني رصين ومختصر خالٍ من الحشو وعلامات Markdown.'
+        : 'Tu es un médecin généraliste senior expert en rédaction de courriers et rapports médicaux officiels (style confraternel sobre, précis, sans bavardage ni Markdown).';
 
       if (btn) { btn.disabled = true; btn.innerHTML = '<span>Rédaction en cours...</span>'; }
       try {
-        let generated = await callGeminiChatEndpoint(apiKey, model, 'Tu es un rédacteur médical précis. Produis uniquement le corps du document prêt à imprimer.', draftContents);
+        let generated = await callGeminiChatEndpoint(apiKey, model, systemDraft, draftContents);
         const localName = (document.getElementById('gemini-patient-name')?.value || '').trim().toUpperCase();
         if (localName) {
           generated = generated.replace(/\[الاسم واللقب\]|\[Nom du patient\]/g, localName);

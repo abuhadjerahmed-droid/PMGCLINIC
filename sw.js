@@ -1,5 +1,5 @@
-// v2026-12-28-gender-all-certs
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v12';
+// v2026-12-28-pro-medical-letters
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v13';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
