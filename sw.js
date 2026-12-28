@@ -1,5 +1,5 @@
-// v2026-12-28-gemini-print-fix-doctors
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v4';
+// v2026-12-28-gemini-one-page-a5
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v7';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

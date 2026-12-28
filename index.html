@@ -891,9 +891,9 @@
               <i data-lucide="file-badge" class="w-4 h-4"></i>
               <span>Arrêt de travail / scolaire</span>
             </button>
-            <button type="button" onclick="openGeminiWriterModal(true)" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl transition" title="Rédiger un rapport ou une correspondance avec les infos de ce patient">
+            <button type="button" onclick="openGeminiWriterModal(true)" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl transition" title="Certificats, Arrêt, Lettres et Rapports IA avec infos auto-remplies">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>Rapport IA</span>
+              <span>Certificats & IA</span>
             </button>
           </div>
           <div class="flex items-center gap-2">
@@ -1799,7 +1799,7 @@
             <i data-lucide="sparkles" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h3 class="font-bold text-sm sm:text-base leading-tight truncate">Assistant IA Gemini — Rapports & Correspondances</h3>
+            <h3 class="font-bold text-sm sm:text-base leading-tight truncate">Certificats, Arrêt & Rapports IA (PMG Clinic)</h3>
             <p class="text-[11px] text-indigo-100 truncate">كتابة التقارير الطبية والبرقيات والمراسلات الرسمية وطباعتها بشعار العيادة</p>
           </div>
         </div>
@@ -1830,12 +1830,14 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Type de document</label>
-                <select id="gemini-doc-type" onchange="updateGeminiPrintPreview()" class="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="LETTRE D'ORIENTATION">Lettre d'orientation (توجيه)</option>
+                <select id="gemini-doc-type" onchange="onGeminiDocTypeChange()" class="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="LETTRE D'ORIENTATION">Lettre d'orientation (برقية / توجيه)</option>
                   <option value="RAPPORT MÉDICAL">Rapport médical (تقرير طبي)</option>
-                  <option value="CERTIFICAT MÉDICAL">Certificat médical (شهادة طبية)</option>
-                  <option value="CORRESPONDANCE OFFICIELLE">Note / Correspondance (برقية / مراسلة)</option>
-                  <option value="RÉSUMÉ DE CONSULTATION">Résumé de consultation (ملخص)</option>
+                  <option value="CERTIFICAT_PNEUMO_GENERAL">Certificat Général & Pneumo (2 en 1)</option>
+                  <option value="CERTIFICAT_BONNE_SANTE">Certificat de bonne santé (صحة جيدة)</option>
+                  <option value="CERTIFICAT_MALADIE">Certificat médical de maladie (شهادة مرضية)</option>
+                  <option value="ARRET_TRAVAIL">Arrêt de travail / scolaire (عطلة مرضية)</option>
+                  <option value="CORRESPONDANCE OFFICIELLE">Note / Correspondance (برقية رسمية)</option>
                 </select>
               </div>
               <div>
@@ -1844,6 +1846,27 @@
                   <option value="fr">Français</option>
                   <option value="ar">العربية</option>
                 </select>
+              </div>
+            </div>
+
+            <div id="gemini-arret-options" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+              <p class="font-bold text-amber-900">Paramètres Arrêt de travail / scolaire</p>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-amber-800 mb-0.5">Type</label>
+                  <select id="gem-arret-kind" onchange="updateGeminiPrintPreview()" class="w-full px-2 py-1.5 bg-white border border-amber-200 rounded-lg text-[11px]">
+                    <option value="travail">Travail</option>
+                    <option value="scolaire">Scolaire</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-amber-800 mb-0.5">Jours</label>
+                  <input id="gem-arret-days" type="number" min="1" max="365" value="3" oninput="updateGeminiPrintPreview()" class="w-full px-2 py-1.5 bg-white border border-amber-200 rounded-lg text-[11px] font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-amber-800 mb-0.5">Début</label>
+                  <input id="gem-arret-start" type="date" onchange="updateGeminiPrintPreview()" class="w-full px-1.5 py-1.5 bg-white border border-amber-200 rounded-lg text-[10px]" />
+                </div>
               </div>
             </div>
 
@@ -1869,11 +1892,39 @@
               <textarea id="gemini-notes-input" rows="4" placeholder="Ex : douleur thoracique depuis 2h, TA 16/9, ECG normal, demande avis cardiologique..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
             </div>
 
-            <button type="button" id="btn-gemini-generate" onclick="generateWithGemini()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>Générer avec Gemini</span>
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="btn-gemini-discuss" onclick="startGeminiDiscussion()" class="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="messages-square" class="w-4 h-4"></i>
+                <span>Discuter d'abord</span>
+              </button>
+              <button type="button" id="btn-gemini-generate" onclick="generateWithGemini()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                <span>Générer direct</span>
+              </button>
+            </div>
             <p id="gemini-gen-error" class="hidden text-[11px] text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+          </div>
+
+          <!-- Interactive Clinical Discussion Chat -->
+          <div id="gemini-chat-card" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>Discussion clinique (خطوة بخطوة)</span>
+              </span>
+              <button type="button" onclick="resetGeminiDiscussion()" class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline">Nouvelle</button>
+            </div>
+            <div id="gemini-chat-messages" class="p-3 space-y-2.5 max-h-64 overflow-y-auto bg-slate-50/70 text-xs"></div>
+            <div class="p-2.5 border-t border-slate-100 bg-white space-y-2">
+              <div class="flex items-center gap-1.5">
+                <input id="gemini-chat-input" type="text" placeholder="Répondez aux questions ou ajoutez un détail..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendGeminiChatMessage();}" class="flex-1 min-w-0 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" id="btn-gemini-chat-send" onclick="sendGeminiChatMessage()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shrink-0">Envoyer</button>
+              </div>
+              <button type="button" id="btn-gemini-draft-final" onclick="draftFinalFromGeminiChat()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                <span>Rédiger la lettre finale / صياغة الوثيقة النهائية</span>
+              </button>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
@@ -6442,6 +6493,9 @@
       if (containerId === 'bilan-preview-body' && typeof fitBilanToOnePage === 'function') {
         fitBilanToOnePage();
       }
+      if (containerId === 'gemini-print-body-print' && typeof fitGeminiDocToOnePage === 'function') {
+        fitGeminiDocToOnePage(el);
+      }
       document.querySelectorAll('.print-active-modal').forEach(n => n.classList.remove('print-active-modal'));
       document.querySelectorAll('.print-active-target').forEach(n => n.classList.remove('print-active-target'));
       const modal = el.closest('.fixed');
@@ -7492,6 +7546,7 @@
         const diagVal = (document.getElementById('consult-diagnosis')?.value || '').trim();
         if (notesEl) notesEl.value = diagVal ? `Diagnostic / Motif : ${diagVal}` : '';
         if (outEl) outEl.value = '';
+        resetGeminiDiscussion();
       }
       updateGeminiPrintPreview();
       openModal('modal-gemini-writer');
@@ -7504,6 +7559,19 @@
 
     function escapeHtmlSimple(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function onGeminiDocTypeChange() {
+      const docType = document.getElementById('gemini-doc-type')?.value || '';
+      const arretBox = document.getElementById('gemini-arret-options');
+      const startEl = document.getElementById('gem-arret-start');
+      if (arretBox) {
+        arretBox.classList.toggle('hidden', docType !== 'ARRET_TRAVAIL');
+      }
+      if (docType === 'ARRET_TRAVAIL' && startEl && !startEl.value) {
+        startEl.value = getClinicWorkingDate();
+      }
+      updateGeminiPrintPreview();
     }
 
     function updateGeminiPrintPreview() {
@@ -7520,6 +7588,84 @@
       const todayFormatted = formatDateDMY(getClinicWorkingDate());
       const isAr = (lang === 'ar');
 
+      // Exact 2-in-1 Certificat Médical (Pneumo-Phtisiologie + Médecine Générale) matching XXX.pdf verbatim
+      if (docType === 'CERTIFICAT_PNEUMO_GENERAL') {
+        const displayAge = pAge || '___ ans';
+        const displayName = pName || '___________________';
+        const certHtml = `
+          <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto text-slate-900 overflow-hidden" style="height:196mm;max-height:196mm;padding:7mm 9mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;page-break-after:avoid;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;">
+            <div style="flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:11px;">
+              <div class="text-center" style="line-height:1.25;">
+                <h2 style="font-size:14.5px;font-weight:800;text-decoration:underline;letter-spacing:0.03em;margin:0;">CERTIFICAT MEDICAL</h2>
+                <h3 style="font-size:12.5px;font-weight:800;margin:2px 0 0 0;">(PNEUMO-PHTISIOLOGIE)</h3>
+              </div>
+              <p style="font-size:12px;line-height:1.68;margin:0;color:#0f172a;">
+                Je soussigné <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour là, le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong> agé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare qu’il (elle) est indemne de toutes maladies tuberculeuses évolutives.
+              </p>
+              <p style="font-size:11.5px;margin:0;color:#0f172a;">Certificat délivré pour servir et valoir ce que de droit</p>
+              <div class="text-right" style="margin-top:6px;line-height:1.6;">
+                <p style="font-size:11px;font-weight:600;margin:0;">GUELMA LE : ${escapeHtmlSimple(todayFormatted)}</p>
+                <p style="font-size:12.5px;font-weight:800;margin:10px 22px 0 0;">Le Médecin</p>
+              </div>
+            </div>
+
+            <div style="border-top:1px dashed #94a3b8;margin:4mm 0;flex-shrink:0;"></div>
+
+            <div style="flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:11px;">
+              <div class="text-center" style="line-height:1.25;">
+                <h2 style="font-size:14.5px;font-weight:800;text-decoration:underline;letter-spacing:0.03em;margin:0;">CERTIFICAT MEDICAL</h2>
+                <h3 style="font-size:12.5px;font-weight:800;margin:2px 0 0 0;">(MÉDECINE GÉNÉRALE)</h3>
+              </div>
+              <p style="font-size:12px;line-height:1.68;margin:0;color:#0f172a;">
+                Je soussigné <strong>${escapeHtmlSimple(docName)}</strong> certifie avoir examiné ce jour là, le (la) nommé <strong>${escapeHtmlSimple(displayName)}</strong> agé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong> et déclare qu’il (elle) est indemne de toutes maladies infectieuses contagieuses.
+              </p>
+              <p style="font-size:11.5px;margin:0;color:#0f172a;">Certificat délivré pour servir et valoir ce que de droit</p>
+              <div class="text-right" style="margin-top:6px;line-height:1.6;">
+                <p style="font-size:11px;font-weight:600;margin:0;">GUELMA LE : ${escapeHtmlSimple(todayFormatted)}</p>
+                <p style="font-size:12.5px;font-weight:800;margin:10px 22px 0 0;">Le Médecin</p>
+              </div>
+            </div>
+          </div>
+        `;
+        container.innerHTML = certHtml;
+        const printC = document.getElementById('gemini-print-body-print');
+        if (printC) printC.innerHTML = certHtml;
+        return;
+      }
+
+      // Instant Certificat de bonne santé / Certificat médical de maladie / Arrêt de travail ou scolaire
+      let autoBodyOverride = '';
+      let autoTitleOverride = '';
+      if (docType === 'CERTIFICAT_BONNE_SANTE') {
+        autoTitleOverride = isAr ? 'شهادة صحة جيدة' : 'CERTIFICAT DE BONNE SANTÉ';
+        const displayAge = pAge || '___ ans';
+        const displayName = pName || '___________________';
+        autoBodyOverride = isAr
+          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم السيد(ة) <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، وأصرّح أنه(ها) في حالة صحية جيدة ولا يعاني(تعاني) من أي مرض ظاهر يمنع من ممارسة نشاطه(ها) المعتاد.<br/><br/>سُلّمت هذه الشهادة بطلب من المعني(ة) لتقديمها لمن يهمه الأمر.`
+          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et déclare qu'il (elle) est en bonne santé apparente et ne présente aucune pathologie clinique décelable ce jour.<br/><br/>Certificat délivré à l'intéressé(e) pour servir et valoir ce que de droit.`;
+      } else if (docType === 'CERTIFICAT_MALADIE') {
+        autoTitleOverride = isAr ? 'شهادة طبية مرضية' : 'CERTIFICAT MÉDICAL';
+        const displayAge = pAge || '___ ans';
+        const displayName = pName || '___________________';
+        const customText = bodyText ? escapeHtmlSimple(bodyText).replace(/\n/g, '<br/>') : '';
+        autoBodyOverride = isAr
+          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم السيد(ة) <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، ولاحظت أنه(ها) يعاني من حالة مرضية تستلزم متابعة طبية.${customText ? '<br/><br/>' + customText : ''}<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
+          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et constate que son état de santé nécessite des soins et un suivi médical.${customText ? '<br/><br/>' + customText : ''}<br/><br/>Certificat délivré pour servir et valoir ce que de droit.`;
+      } else if (docType === 'ARRET_TRAVAIL') {
+        const kind = document.getElementById('gem-arret-kind')?.value || 'travail';
+        const days = Math.max(1, parseInt(document.getElementById('gem-arret-days')?.value || '3', 10));
+        const startRaw = document.getElementById('gem-arret-start')?.value || getClinicWorkingDate();
+        const startFmt = formatDateDMY(startRaw);
+        const displayAge = pAge || '___ ans';
+        const displayName = pName || '___________________';
+        autoTitleOverride = (kind === 'scolaire')
+          ? (isAr ? 'شهادة توقف عن الدراسة' : "CERTIFICAT D'ARRÊT SCOLAIRE")
+          : (isAr ? 'شهادة توقف عن العمل' : "CERTIFICAT D'ARRÊT DE TRAVAIL");
+        autoBodyOverride = isAr
+          ? `أشهد أنا الطبيب الممضي أسفله، <strong>${escapeHtmlSimple(docName)}</strong>، بأنني فحصت اليوم <strong>${escapeHtmlSimple(displayName)}</strong> البالغ(ة) من العمر <strong>${escapeHtmlSimple(displayAge)}</strong>، وأن حالته(ها) الصحية تستدعي ${kind === 'scolaire' ? 'توقفاً عن الدراسة' : 'توقفاً عن العمل'} لمدة <strong>${days} يوم(أيام)</strong>، ابتداءً من تاريخ <strong>${escapeHtmlSimple(startFmt)}</strong> (إلا إذا استجدّ ما يقتضي غير ذلك).<br/><br/>سُلّمت هذه الشهادة لتقديمها لمن يهمه الأمر.`
+          : `Je soussigné(e) <strong>${escapeHtmlSimple(docName)}</strong>, Docteur en médecine, certifie avoir examiné ce jour le (la) nommé(e) <strong>${escapeHtmlSimple(displayName)}</strong>, âgé(e) de <strong>${escapeHtmlSimple(displayAge)}</strong>, et déclare que son état de santé nécessite un arrêt ${kind === 'scolaire' ? 'scolaire' : 'de travail'} d'une durée de <strong>${days} jour(s)</strong>, à compter du <strong>${escapeHtmlSimple(startFmt)}</strong>, sauf complication.<br/><br/>Certificat délivré à l'intéressé(e) pour servir et valoir ce que de droit.`;
+      }
+
       const docTitleMapAr = {
         "LETTRE D'ORIENTATION": 'رسالة توجيه طبية',
         'RAPPORT MÉDICAL': 'تقرير طبي',
@@ -7527,55 +7673,55 @@
         'CORRESPONDANCE OFFICIELLE': 'مراسلة / برقية رسمية',
         'RÉSUMÉ DE CONSULTATION': 'ملخص استشارة طبية'
       };
-      const displayTitle = isAr ? (docTitleMapAr[docType] || docType) : docType;
+      const displayTitle = autoTitleOverride || (isAr ? (docTitleMapAr[docType] || docType) : docType);
 
       const patientMetaParts = [];
       if (pName) patientMetaParts.push(`<strong>${isAr ? 'الاسم واللقب :' : 'Patient :'}</strong> ${escapeHtmlSimple(pName)}`);
       if (pAge) patientMetaParts.push(`<strong>${isAr ? 'العمر :' : 'Âge :'}</strong> ${escapeHtmlSimple(pAge)}`);
       if (pSex) patientMetaParts.push(`<strong>${isAr ? 'الجنس :' : 'Sexe :'}</strong> ${escapeHtmlSimple(pSex)}`);
 
-      const formattedBody = bodyText
+      const formattedBody = autoBodyOverride ? autoBodyOverride : (bodyText
         ? escapeHtmlSimple(bodyText).replace(/\n/g, '<br/>')
-        : `<span class="text-slate-400 italic">${isAr ? 'سيظهر نص التقرير أو المراسلة هنا بعد التوليد...' : 'Le texte du rapport ou de la correspondance apparaîtra ici...'}</span>`;
+        : `<span class="text-slate-400 italic">${isAr ? 'سيظهر نص التقرير أو المراسلة هنا بعد التوليد...' : 'Le texte du rapport ou de la correspondance apparaîtra ici...'}</span>`);
 
       const renderedHtml = `
-        <div class="bg-white flex flex-col justify-between w-full max-w-[210mm] mx-auto text-slate-900 overflow-hidden" style="min-height:255mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
-          <div class="p-6 sm:p-8 space-y-5 flex-1">
-            <div class="flex items-start justify-between gap-3">
-              <img src="${PMG_LOGO_URL}" alt="PMG Clinic" class="h-12 w-auto object-contain" />
-              <div class="text-right text-xs font-semibold text-slate-700">
+        <div class="bg-white flex flex-col justify-between w-full max-w-[148mm] mx-auto text-slate-900 overflow-hidden" style="height:196mm;max-height:196mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;page-break-after:avoid;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+          <div style="padding:10px 14px 6px 14px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:0;overflow:hidden;">
+            <div class="flex items-start justify-between gap-2" style="flex-shrink:0;">
+              <img src="${PMG_LOGO_URL}" alt="PMG Clinic" class="h-11 w-auto object-contain" />
+              <div class="text-right text-[10px] font-semibold text-slate-700 leading-tight">
                 <p>GUELMA</p>
                 <p>${todayFormatted}</p>
               </div>
             </div>
 
-            <div class="bg-[#52b355] text-white text-[10px] font-semibold px-3 py-1.5 rounded-md flex flex-wrap items-center justify-between gap-2">
+            <div class="bg-[#52b355] text-white text-[9px] font-semibold px-3 py-1 rounded-md flex items-center justify-between gap-1.5" style="flex-shrink:0;">
               <span>Médecine générale</span>
               <span>Maladies infantiles</span>
               <span>Suivi des maladies chroniques</span>
               <span>Urgences médicales</span>
             </div>
 
-            <div class="flex justify-center pt-1">
-              <span class="bg-[#52b355] text-white text-xs sm:text-sm font-extrabold px-6 py-1 rounded-full tracking-wide">${escapeHtmlSimple(displayTitle)}</span>
+            <div class="flex justify-center" style="flex-shrink:0;padding:1px 0;">
+              <span class="bg-[#52b355] text-white text-[10px] font-extrabold px-5 py-0.5 rounded-full tracking-wider uppercase">${escapeHtmlSimple(displayTitle)}</span>
             </div>
 
-            <div dir="${isAr ? 'rtl' : 'ltr'}" class="space-y-3 text-sm leading-relaxed">
-              ${recipient ? `<p class="font-bold text-slate-800 border-b border-slate-200 pb-2"><strong>${isAr ? 'إلى السيد(ة) / الجهة :' : "À l'attention de :"}</strong> ${escapeHtmlSimple(recipient)}</p>` : ''}
-              ${patientMetaParts.length ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap gap-x-5 gap-y-1">${patientMetaParts.join('')}</div>` : ''}
-              <div class="pt-2 text-slate-900 text-sm leading-7 whitespace-normal">${formattedBody}</div>
-            </div>
-
-            <div class="pt-8 flex justify-end">
-              <div class="text-center min-w-[180px]">
-                <p class="font-extrabold text-sm text-slate-900">${escapeHtmlSimple(docName)}</p>
-                <p class="text-xs text-slate-500">${isAr ? 'طبيب عام' : 'Médecin généraliste'}</p>
-                <div class="h-14"></div>
+            <div id="gemini-doc-fit-box" style="flex:1 1 auto;min-height:0;overflow:hidden;">
+              <div class="gemini-doc-content" dir="${isAr ? 'rtl' : 'ltr'}" style="display:flex;flex-direction:column;gap:6px;">
+                ${recipient ? `<p class="font-bold text-slate-800 border-b border-slate-200 pb-1" style="font-size:10.5px;margin:0;"><strong>${isAr ? 'إلى السيد(ة) / الجهة :' : "À l'attention de :"}</strong> ${escapeHtmlSimple(recipient)}</p>` : ''}
+                ${patientMetaParts.length ? `<div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5" style="font-size:10.5px;">${patientMetaParts.join('')}</div>` : ''}
+                <div class="gemini-doc-body-text text-slate-900" style="font-size:12px;line-height:1.58;padding-top:2px;">${formattedBody}</div>
+                <div class="flex justify-end" style="margin-top:8px;break-inside:avoid;page-break-inside:avoid;">
+                  <div class="text-center" style="min-width:140px;">
+                    <p class="font-extrabold text-slate-900" style="font-size:11.5px;margin:0;">${escapeHtmlSimple(docName)}</p>
+                    <p class="text-slate-500" style="font-size:9.5px;margin:0;">${isAr ? 'طبيب عام' : 'Médecin généraliste'}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="bg-[#52b355] text-white text-[10px] font-bold px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-[#52b355] text-white text-[9.5px] font-bold px-4 py-1.5 flex items-center justify-between gap-2" style="flex-shrink:0;">
             <span>MOBILE: 0550280220 &nbsp; 0658703377</span>
             <span>ADRESSE: CITE FELFLOUL TAHER N° 13</span>
           </div>
@@ -7583,7 +7729,51 @@
       `;
       container.innerHTML = renderedHtml;
       const printContainer = document.getElementById('gemini-print-body-print');
-      if (printContainer) printContainer.innerHTML = renderedHtml;
+      if (printContainer) {
+        printContainer.innerHTML = renderedHtml;
+        fitGeminiDocToOnePage(printContainer);
+      }
+      fitGeminiDocToOnePage(container);
+    }
+
+    function fitGeminiDocToOnePage(rootEl) {
+      if (!rootEl) return;
+      const box = rootEl.querySelector('#gemini-doc-fit-box');
+      const content = rootEl.querySelector('.gemini-doc-content');
+      const bodyText = rootEl.querySelector('.gemini-doc-body-text');
+      if (!box || !content || !bodyText) return;
+
+      const isPrintHidden = rootEl.classList.contains('hidden') || getComputedStyle(rootEl).display === 'none';
+      const prevStyle = rootEl.getAttribute('style') || '';
+      if (isPrintHidden) {
+        rootEl.classList.remove('hidden');
+        rootEl.style.cssText = prevStyle + ';display:block !important;position:fixed !important;left:-9999px !important;top:0 !important;width:138mm !important;visibility:hidden !important;pointer-events:none !important;z-index:-1 !important;';
+      }
+      try {
+        const maxH = Math.max(80, Math.floor(box.clientHeight) - 2);
+        const steps = [
+          [12.0, 1.58],
+          [11.2, 1.50],
+          [10.5, 1.44],
+          [9.8,  1.38],
+          [9.2,  1.34],
+          [8.6,  1.28],
+          [8.0,  1.24],
+          [7.5,  1.20],
+          [7.0,  1.16]
+        ];
+        for (const [fpx, lh] of steps) {
+          bodyText.style.fontSize = fpx + 'px';
+          bodyText.style.lineHeight = String(lh);
+          if (content.scrollHeight <= maxH + 2) break;
+        }
+      } finally {
+        if (isPrintHidden) {
+          rootEl.classList.add('hidden');
+          if (prevStyle) rootEl.setAttribute('style', prevStyle);
+          else rootEl.removeAttribute('style');
+        }
+      }
     }
 
     function copyGeminiOutput() {
@@ -7675,7 +7865,223 @@
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4"></i><span>Générer avec Gemini</span>';
+          btn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i><span>Générer direct</span>';
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    // ==================== GEMINI INTERACTIVE CLINICAL DISCUSSION ====================
+    let geminiChatHistory = [];
+
+    function getGeminiApiConfig() {
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      let model = localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-3.5-flash-lite';
+      if (model === 'gemini-2.5-flash') {
+        model = 'gemini-3.5-flash-lite';
+        try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (e) {}
+      }
+      return { apiKey, model };
+    }
+
+    function resetGeminiDiscussion() {
+      geminiChatHistory = [];
+      const card = document.getElementById('gemini-chat-card');
+      const box = document.getElementById('gemini-chat-messages');
+      const inp = document.getElementById('gemini-chat-input');
+      if (box) box.innerHTML = '';
+      if (inp) inp.value = '';
+      if (card) card.classList.add('hidden');
+    }
+
+    function appendGeminiChatBubble(role, text) {
+      const box = document.getElementById('gemini-chat-messages');
+      if (!box) return;
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const isAr = (lang === 'ar') || /[\u0600-\u06FF]/.test(text);
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      const bubble = document.createElement('div');
+      bubble.dir = isAr ? 'rtl' : 'ltr';
+      bubble.className = role === 'user'
+        ? 'max-w-[88%] px-3 py-2 rounded-2xl rounded-tr-sm bg-indigo-600 text-white leading-relaxed whitespace-pre-wrap break-words'
+        : 'max-w-[92%] px-3 py-2 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-800 leading-relaxed whitespace-pre-wrap break-words shadow-sm';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getGeminiDiscussionSystemInstruction() {
+      const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const pAge = (document.getElementById('gemini-patient-age')?.value || '').trim();
+      const pSex = (document.getElementById('gemini-patient-sex')?.value || '').trim();
+      const recipient = (document.getElementById('gemini-recipient')?.value || '').trim();
+      const isAr = (lang === 'ar');
+
+      const meta = [
+        `Type de document visé : ${docType}.`,
+        pAge ? `Âge du patient : ${pAge}.` : '',
+        pSex ? `Sexe : ${pSex}.` : '',
+        recipient ? `Destinataire : ${recipient}.` : ''
+      ].filter(Boolean).join(' ');
+
+      if (isAr) {
+        return `أنت زميل طبي خبير تساعد الطبيب خطوة بخطوة قبل كتابة الوثيقة الرسمية (${meta}).
+القواعد الصارمة:
+- لا تكتب الوثيقة النهائية الآن إطلاقاً.
+- ناقش الحالة مع الطبيب باحترافية وباختصار منظم.
+- في البداية اطرح 2 إلى 4 أسئلة سريرية مركّزة لاستكمال الصورة (العلامات الحيوية، مدة الأعراض، علامات الخطر، السوابق، نتائج الفحص/التحاليل).
+- بعد أن يجيب الطبيب، اقترح: (1) أهم فرضيات التشخيص التفريقي، و(2) خطة التكفل والفحوصات المقترحة، واسأله إن كان يريد التعديل أو الانتقال لصياغة الوثيقة النهائية.
+- أجب بالعربية الواضحة دون اختراع أسماء مرضى.`;
+      }
+      return `Tu es un confrère médecin expérimenté qui discute le cas étape par étape avec le médecin avant de rédiger le document final (${meta}).
+Règles strictes :
+- NE rédige PAS encore la lettre/rapport final.
+- Mène une discussion clinique brève, claire et structurée.
+- Commence par poser 2 à 4 questions cliniques ciblées (constantes vitales, durée/évolution, signes d'alerte, antécédents, examen physique, examens complémentaires).
+- Dès que le médecin répond, propose : (1) des hypothèses diagnostiques / diagnostics différentiels, et (2) une proposition de prise en charge / bilan, puis demande s'il souhaite ajuster quelque chose avant de rédiger le document final.
+- Réponds en français médical concis, sans inventer de nom de patient.`;
+    }
+
+    async function callGeminiChatEndpoint(apiKey, model, systemText, contents) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+          generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `Erreur HTTP ${res.status}`);
+      const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+      if (!txt) throw new Error('Réponse vide reçue de Gemini.');
+      return txt;
+    }
+
+    async function startGeminiDiscussion() {
+      const errEl = document.getElementById('gemini-gen-error');
+      const btn = document.getElementById('btn-gemini-discuss');
+      const { apiKey, model } = getGeminiApiConfig();
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'Clé API Gemini non configurée. Allez dans Administration → Assistant IA Gemini pour coller votre clé gratuite.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const notes = (document.getElementById('gemini-notes-input')?.value || '').trim();
+      if (!notes) {
+        if (errEl) {
+          errEl.textContent = 'Saisissez d\'abord le motif ou quelques notes rapides sur le cas.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      geminiChatHistory = [];
+      const box = document.getElementById('gemini-chat-messages');
+      if (box) box.innerHTML = '';
+      const card = document.getElementById('gemini-chat-card');
+      if (card) card.classList.remove('hidden');
+
+      geminiChatHistory.push({ role: 'user', parts: [{ text: notes }] });
+      appendGeminiChatBubble('user', notes);
+
+      if (btn) btn.disabled = true;
+      const sendBtn = document.getElementById('btn-gemini-chat-send');
+      if (sendBtn) sendBtn.disabled = true;
+      try {
+        const reply = await callGeminiChatEndpoint(apiKey, model, getGeminiDiscussionSystemInstruction(), geminiChatHistory);
+        geminiChatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendGeminiChatBubble('model', reply);
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => document.getElementById('gemini-chat-input')?.focus(), 60);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    async function sendGeminiChatMessage() {
+      const inp = document.getElementById('gemini-chat-input');
+      const errEl = document.getElementById('gemini-gen-error');
+      const sendBtn = document.getElementById('btn-gemini-chat-send');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      const { apiKey, model } = getGeminiApiConfig();
+      if (!apiKey) return;
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      inp.value = '';
+      geminiChatHistory.push({ role: 'user', parts: [{ text }] });
+      appendGeminiChatBubble('user', text);
+
+      if (sendBtn) sendBtn.disabled = true;
+      try {
+        const reply = await callGeminiChatEndpoint(apiKey, model, getGeminiDiscussionSystemInstruction(), geminiChatHistory);
+        geminiChatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendGeminiChatBubble('model', reply);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+        inp.focus();
+      }
+    }
+
+    async function draftFinalFromGeminiChat() {
+      const errEl = document.getElementById('gemini-gen-error');
+      const btn = document.getElementById('btn-gemini-draft-final');
+      const { apiKey, model } = getGeminiApiConfig();
+      if (!apiKey || !geminiChatHistory.length) return;
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      const docType = document.getElementById('gemini-doc-type')?.value || 'RAPPORT MÉDICAL';
+      const lang = document.getElementById('gemini-doc-lang')?.value || 'fr';
+      const isAr = (lang === 'ar');
+      const placeholder = isAr ? '[الاسم واللقب]' : '[Nom du patient]';
+
+      const finalInstruction = isAr
+        ? `استناداً إلى كامل النقاش أعلاه، اكتب الآن نص الوثيقة النهائي الجاهز للطباعة (${docType}) باللغة العربية الفصحى الطبية/الرسمية، متضمناً الخلاصة وفرضيات التشخيص والتكفل المتفق عليها. اكتب متن الوثيقة فقط دون ترويسة العيادة أو التوقيع. عند ذكر المريض اكتب "${placeholder}" حرفياً دون اختراع اسم.`
+        : `En te basant sur toute la discussion ci-dessus, rédige maintenant le corps final du document prêt à imprimer (${docType}) en français médical/administratif professionnel, incluant les hypothèses diagnostiques et la prise en charge retenues. N'ajoute pas d'en-tête de clinique ni de bloc signature (déjà ajoutés). Pour mentionner le patient, écris exactement "${placeholder}" sans inventer de nom.`;
+
+      const draftContents = [
+        ...geminiChatHistory,
+        { role: 'user', parts: [{ text: finalInstruction }] }
+      ];
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Rédaction en cours...</span>'; }
+      try {
+        let generated = await callGeminiChatEndpoint(apiKey, model, 'Tu es un rédacteur médical précis. Produis uniquement le corps du document prêt à imprimer.', draftContents);
+        const localName = (document.getElementById('gemini-patient-name')?.value || '').trim().toUpperCase();
+        if (localName) {
+          generated = generated.replace(/\[الاسم واللقب\]|\[Nom du patient\]/g, localName);
+        }
+        document.getElementById('gemini-output-text').value = generated;
+        updateGeminiPrintPreview();
+        showToast('Document final rédigé !');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Erreur Gemini : ' + (err.message || err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="file-check-2" class="w-4 h-4"></i><span>Rédiger la lettre finale / صياغة الوثيقة النهائية</span>';
           if (window.lucide) lucide.createIcons();
         }
       }
