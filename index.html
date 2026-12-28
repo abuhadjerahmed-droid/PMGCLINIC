@@ -4301,7 +4301,8 @@
             quickCount += 1;
           }
           const linkedV = (!isQuick && typeof findVisitForInvoice === 'function') ? findVisitForInvoice(inv) : (!isQuick ? (inv.visitId ? (state.visits || []).find(v => v.id === inv.visitId) : (state.visits || []).find(v => v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && v.date === inv.date)) : null);
-          let rawVTime = (linkedV && (linkedV.time || (linkedV.timeline && (linkedV.timeline.registered || linkedV.timeline.checkin || linkedV.timeline.checkout)))) || inv.time || '';
+          const sameDayPayWithTime = Array.isArray(inv.payments) ? inv.payments.find(pay => pay && pay.date === inv.date && pay.time && pay.time !== '--') : null;
+          let rawVTime = (sameDayPayWithTime && sameDayPayWithTime.time) || inv.time || (linkedV && linkedV.timeline && linkedV.timeline.checkout) || '';
           if ((!rawVTime || rawVTime === '--') && isQuick) {
             const rm = String(inv.id || '').match(/^REC-(\d{12,})/);
             if (rm) {
@@ -4340,11 +4341,11 @@
           : (isDebtPayment ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 border border-sky-200 text-sky-800">Règlement dette (visite du ${esc(formatDateDMY(origDate))})</span>` : '');
         const debtBadge = remAmt > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 border border-rose-200 text-rose-700">Reste : ${formatDA(remAmt)}</span>` : '';
         return `
-          <tr class="border-b border-slate-200 text-xs">
-            <td class="px-2.5 py-2 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}${displayTime ? ` <span class="text-slate-700 font-bold">${esc(displayTime)}</span>` : ''}</td>
-            <td class="px-2.5 py-2 font-bold text-slate-900">${esc(pName)}${insBadge}${badge}</td>
-            <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
-            <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
+          <tr class="border-b border-slate-200 text-[11px] sm:text-xs">
+            <td class="px-2 py-1.5 font-mono text-slate-500 whitespace-nowrap">${idx + 1} • ${esc(formatDateDMY(displayDate))}${displayTime ? ` <span class="text-slate-700 font-bold">${esc(displayTime)}</span>` : ''}</td>
+            <td class="px-2 py-1.5 font-bold text-slate-900 whitespace-nowrap">${esc(pName)}${insBadge}${badge}</td>
+            <td class="px-2 py-1.5 text-slate-600 whitespace-nowrap">${esc(ageStr)}</td>
+            <td class="px-2 py-1.5 text-right font-extrabold text-emerald-700 whitespace-nowrap">${formatDA(pAmt)}${debtBadge}</td>
           </tr>
         `;
       }).join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Aucun paiement enregistré sur cette période</td></tr>`;
@@ -4371,7 +4372,7 @@
           <table class="w-full text-left border-collapse border border-slate-200">
             <thead class="bg-slate-100 text-slate-700 text-[11px]">
               <tr>
-                <th class="px-2.5 py-2 font-bold">Date visite</th>
+                <th class="px-2 py-1.5 font-bold whitespace-nowrap">Date paiement</th>
                 <th class="px-2.5 py-2 font-bold">Patient</th>
                 <th class="px-2.5 py-2 font-bold">Âge</th>
                 <th class="px-2.5 py-2 font-bold text-right">Montant payé</th>
@@ -6094,11 +6095,13 @@
       const status = remaining > 0 ? 'Dette' : 'Payée';
 
       let inv = findInvoiceForVisit(v);
+      const payTimeNow = nowTime();
       if (inv) {
         inv.amount = total;
         inv.paidAmount = paid;
         inv.method = method;
         inv.status = status;
+        if (paid > 0) inv.time = payTimeNow;
       } else {
         inv = {
           id: `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -6108,6 +6111,7 @@
           doctorId: v.doctorId,
           service: v.nursingOrders.length ? `Consultation + ${v.nursingOrders.join(', ')}` : `Consultation ${d.specialty}`,
           date: getClinicWorkingDate(),
+          time: payTimeNow,
           amount: total,
           paidAmount: paid,
           method,

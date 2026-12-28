@@ -1,5 +1,5 @@
-// v2026-12-28-fin-insurance-badge
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v25';
+// v2026-12-28-fin-pay-time-single-line
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v26';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
