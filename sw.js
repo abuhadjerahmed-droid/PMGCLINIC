@@ -1,5 +1,5 @@
-// v2026-12-28-rx-date-options
-const CACHE_NAME = 'pmg-clinic-2026-12-28-v22';
+// v2026-12-28-quick-act-time
+const CACHE_NAME = 'pmg-clinic-2026-12-28-v24';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -3245,6 +3245,25 @@
       return '';
     }
 
+    function getVisitSortMinutes(v) {
+      const reg = String(v?.timeline?.registered || '').trim();
+      const m = reg.match(/^(\d{1,2}):(\d{2})$/);
+      if (m) {
+        let hh = parseInt(m[1], 10);
+        const mm = parseInt(m[2], 10);
+        if (hh < 4) hh += 24;
+        return hh * 60 + mm;
+      }
+      const idMatch = String(v?.id || '').match(/^v(\d{12,})$/);
+      if (idMatch) {
+        const d = new Date(Number(idMatch[1]));
+        let hh = d.getHours();
+        if (hh < 4) hh += 24;
+        return hh * 60 + d.getMinutes();
+      }
+      return -1;
+    }
+
     function getTodayVisits() {
       const todayStr = getClinicWorkingDate();
       const arr = state.visits || [];
@@ -3257,6 +3276,14 @@
           out.push(v);
         }
       }
+      out.sort((a, b) => {
+        const dm = getVisitSortMinutes(b) - getVisitSortMinutes(a);
+        if (dm !== 0) return dm;
+        const ta = (String(a?.id || '').match(/^v(\d{12,})$/) || [])[1];
+        const tb = (String(b?.id || '').match(/^v(\d{12,})$/) || [])[1];
+        if (ta && tb && ta !== tb) return Number(tb) - Number(ta);
+        return (Number(b?.visitNumber) || 0) - (Number(a?.visitNumber) || 0);
+      });
       return out;
     }
 
@@ -3406,6 +3433,7 @@
         doctorId: '',
         service: `${serviceName} (100 DA)`,
         date: getClinicWorkingDate(),
+        time: nowTime(),
         amount: 100,
         paidAmount: 100,
         method: 'Espèces',
@@ -4273,7 +4301,14 @@
             quickCount += 1;
           }
           const linkedV = (!isQuick && typeof findVisitForInvoice === 'function') ? findVisitForInvoice(inv) : (!isQuick ? (inv.visitId ? (state.visits || []).find(v => v.id === inv.visitId) : (state.visits || []).find(v => v.visitNumber === inv.visitNumber && v.patientId === inv.patientId && v.date === inv.date)) : null);
-          const rawVTime = (linkedV && (linkedV.time || (linkedV.timeline && (linkedV.timeline.checkin || linkedV.timeline.checkout)))) || inv.time || '';
+          let rawVTime = (linkedV && (linkedV.time || (linkedV.timeline && (linkedV.timeline.registered || linkedV.timeline.checkin || linkedV.timeline.checkout)))) || inv.time || '';
+          if ((!rawVTime || rawVTime === '--') && isQuick) {
+            const rm = String(inv.id || '').match(/^REC-(\d{12,})/);
+            if (rm) {
+              const rd = new Date(Number(rm[1]));
+              rawVTime = `${String(rd.getHours()).padStart(2, '0')}:${String(rd.getMinutes()).padStart(2, '0')}`;
+            }
+          }
           const vTime = (rawVTime && rawVTime !== '--') ? String(rawVTime).trim() : '';
           rangeInvs.push({ inv, displayDate: inv.date, displayTime: vTime, pAmt: basePaidOnVisitDate, remAmt, isQuick, isDebtPayment: false });
         }
