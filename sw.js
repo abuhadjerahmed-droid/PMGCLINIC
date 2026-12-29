@@ -1,5 +1,5 @@
-// v2026-12-29-remove-tpl-system
-const CACHE_NAME = 'pmg-clinic-2026-12-29-v50';
+// v2026-12-29-cert-autosave-arret-sync
+const CACHE_NAME = 'pmg-clinic-2026-12-29-v52';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

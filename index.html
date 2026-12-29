@@ -1058,11 +1058,6 @@
               <i data-lucide="flask-conical" class="w-4 h-4"></i>
               <span>Bilan</span>
             </button>
-            <button type="button" onclick="openArretModal()" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl transition">
-              <i data-lucide="file-badge" class="w-4 h-4"></i>
-              <span>Arrêt de travail / scolaire</span>
-              <span id="consult-arret-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-600 text-white leading-none"></span>
-            </button>
             <button type="button" onclick="openCertificatsModal()" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl transition">
               <i data-lucide="file-text" class="w-4 h-4"></i>
               <span>Certificats</span>
@@ -1558,7 +1553,6 @@
         <h3 class="font-bold text-base sm:text-lg text-slate-900">Certificat Médical (Arrêt de travail / scolaire)</h3>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" id="arret-delete-btn" onclick="deleteArretFromVisit()" class="hidden items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i> Supprimer</button>
-          <button type="button" onclick="saveArretToVisit(true)" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition"><i data-lucide="save" class="w-4 h-4"></i> Enregistrer</button>
           <button type="button" onclick="printArretCertificate()" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
           <button type="button" onclick="closeModal('modal-arret')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
@@ -1613,9 +1607,9 @@
           <button type="button" id="cert-delete-btn" onclick="deleteCertFromVisit()" class="hidden items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl transition">
             <i data-lucide="trash-2" class="w-4 h-4"></i> Supprimer
           </button>
-          <button type="button" onclick="saveCertToVisit(true)" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
-            <i data-lucide="save" class="w-4 h-4"></i> Enregistrer
-          </button>
+          <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sauvegarde auto
+          </span>
           <button type="button" onclick="printActiveCertificat()" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition">
             <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
           </button>
@@ -1648,7 +1642,7 @@
         </div>
         <div class="sm:col-span-2">
           <label class="block font-semibold text-slate-600 mb-1">Date</label>
-          <input id="cert-date" type="date" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="renderCertPreview()" />
+          <input id="cert-date" type="date" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="onCertDateInputChange()" />
         </div>
         <div class="sm:col-span-3">
           <label class="block font-semibold text-slate-600 mb-1">Médecin</label>
@@ -6382,14 +6376,7 @@
                       </button>
                     </div>
                   </div>
-                ` : (canEditRx ? `
-                  <div class="flex justify-end">
-                    <button type="button" onclick="openArretModal('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition">
-                      <i data-lucide="file-badge" class="w-3.5 h-3.5"></i>
-                      <span>+ Ajouter arrêt</span>
-                    </button>
-                  </div>
-                ` : '')}
+                ` : ''}
 
                 ${(Array.isArray(v.certificats) && v.certificats.length) ? `
                   <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-3 space-y-2">
@@ -7635,7 +7622,7 @@
             </div>
             <div class="${showDays ? '' : 'hidden'}">
               <label class="block font-semibold text-slate-600 mb-1">Du</label>
-              <input id="cert-ap-start" type="date" value="${_certEsc(d.startDate || getClinicWorkingDate())}" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="renderCertPreview()" />
+              <input id="cert-ap-start" type="date" value="${_certEsc(d.startDate || getClinicWorkingDate())}" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" oninput="onCertArretStartDateChange()" />
             </div>
             <div class="${showDays ? '' : 'hidden'}">
               <label class="block font-semibold text-slate-600 mb-1">Au (inclus)</label>
@@ -7709,7 +7696,32 @@
 
     function onCertArretModeChange() {
       _syncCertFormStateFromDOM();
+      const d = _certFormState['arret_prol'] || {};
+      if (d.mode !== 'reprise' && d.startDate) {
+        const cDate = document.getElementById('cert-date');
+        if (cDate) cDate.value = d.startDate;
+      }
       renderCertDynamicFields('arret_prol');
+      renderCertPreview();
+    }
+
+    function onCertArretStartDateChange() {
+      const startEl = document.getElementById('cert-ap-start');
+      const certDateEl = document.getElementById('cert-date');
+      if (startEl && certDateEl && startEl.value) {
+        certDateEl.value = startEl.value;
+      }
+      renderCertPreview();
+    }
+
+    function onCertDateInputChange() {
+      const type = document.getElementById('cert-active-type')?.value || '';
+      const mode = document.getElementById('cert-ap-mode')?.value || 'initial';
+      const certDateEl = document.getElementById('cert-date');
+      if (type === 'arret_prol' && mode !== 'reprise' && certDateEl && certDateEl.value) {
+        const startEl = document.getElementById('cert-ap-start');
+        if (startEl) startEl.value = certDateEl.value;
+      }
       renderCertPreview();
     }
 
@@ -7803,24 +7815,32 @@
         const daysPad = String(days).padStart(2, '0');
         const jourWord = days === 1 ? 'jour' : 'jours';
         let clause = '';
+        const isAdultAp = ageNum > 18;
+        const apNoun = isAdultAp ? 'd’arrêt de travail' : 'd’arrêt scolaire';
+        const apInitialNoun = isAdultAp ? 'un arrêt de travail' : 'un arrêt scolaire';
+        const apSigDate = (mode !== 'reprise') ? startFmt : dateFmt;
+        if (mode !== 'reprise') {
+          const certDateEl = document.getElementById('cert-date');
+          if (certDateEl && startStr && certDateEl.value !== startStr) certDateEl.value = startStr;
+        }
         if (mode === 'prolongation') {
-          clause = `<p>Son état de santé nécessite une <strong>prolongation d’arrêt de travail</strong> de <strong>${daysWords} (${daysPad}) ${jourWord}</strong>, sauf complications.</p>
+          clause = `<p>Son état de santé nécessite une <strong>prolongation ${apNoun}</strong> de <strong>${daysWords} (${daysPad}) ${jourWord}</strong>, sauf complications.</p>
                     <p><strong>Du ${startFmt} au ${endFmt} inclus.</strong></p>`;
         } else if (mode === 'reprise') {
-          clause = `<p>Son état de santé lui permet de <strong>reprendre son travail</strong> en date du <strong>${repFmt}</strong>.</p>`;
+          clause = `<p>Son état de santé lui permet de <strong>${isAdultAp ? 'reprendre son travail' : 'reprendre sa scolarité'}</strong> en date du <strong>${repFmt}</strong>.</p>`;
         } else {
-          clause = `<p>Son état de santé nécessite un traitement avec <strong>un arrêt de travail</strong> de <strong>${daysWords} (${daysPad}) ${jourWord}</strong>, sauf complications.</p>
+          clause = `<p>Son état de santé nécessite un traitement avec <strong>${apInitialNoun}</strong> de <strong>${daysWords} (${daysPad}) ${jourWord}</strong>, sauf complications.</p>
                     <p><strong>Du ${startFmt} au ${endFmt} inclus.</strong></p>`;
         }
         body = `
           <div class="text-center pt-4 pb-2">
-            <h2 class="text-sm font-extrabold text-slate-900 underline underline-offset-4">CERTIFICAT MÉDICAL</h2>
+            <h2 class="text-sm font-extrabold text-slate-900 underline underline-offset-4">CERTIFICAT MÉDICAL ${mode !== 'reprise' ? (isAdultAp ? 'D’ARRÊT DE TRAVAIL' : 'D’ARRÊT SCOLAIRE') : 'DE REPRISE'}</h2>
           </div>
           <div class="space-y-4 text-xs leading-relaxed px-2 pt-2">
             <p>${jeSous}, <strong>${_certEsc(docName)}</strong>, Médecin généraliste, certifie que l’état de santé de ${nomme} <strong>${_certEsc(patientName)}</strong>, ${aged} de <strong>${ageNum} ans</strong> :</p>
             <div class="pl-3 space-y-2 border-l-2 border-[#52b355]">${clause}</div>
             <p class="pt-2">Certificat délivré à la demande de ${interes} pour faire valoir ce que de droit.</p>
-            ${_certSignatureBlock(docName, dateFmt)}
+            ${_certSignatureBlock(docName, apSigDate)}
           </div>`;
       } else if (type === 'chronique') {
         const diag = _certEsc((data.diagnosis || '________________________________').trim());
@@ -7985,7 +8005,7 @@
       renderCertPreview();
       const type = document.getElementById('cert-active-type')?.value || 'acuite';
       const title = `PMG - ${getCertTypeLabel(type)}`;
-      saveCertToVisit(false);
+      saveCertToVisit(true);
       printDocument('cert-preview-body', title);
     }
 
@@ -9337,6 +9357,15 @@
       setTimeout(executePurge, 3000);
       window._purgeOrdonnancesTypesV50 = executePurge;
     })();
+
+    function stripDiagAccents(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
 
     // === CHRONIC DISEASES PICKER (32 APPROVED + MANUAL) ===
     const CHRONIC_DISEASES_CATALOG = [
