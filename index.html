@@ -1593,7 +1593,7 @@
       <input type="hidden" id="cert-visit-id" />
       <input type="hidden" id="cert-patient-id" />
       <input type="hidden" id="cert-edit-id" />
-      <input type="hidden" id="cert-active-type" value="acuite" />
+      <input type="hidden" id="cert-active-type" value="arret_prol" />
 
       <div class="sticky top-0 z-10 bg-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 no-print">
         <div class="flex items-center gap-2">
@@ -1618,13 +1618,13 @@
 
       <!-- Certificate Type Selector -->
       <div id="cert-type-tabs" class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl border border-slate-200 no-print">
-        <button type="button" data-cert-tab="acuite" onclick="selectCertType('acuite')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Acuité visuelle</button>
         <button type="button" data-cert-tab="arret_prol" onclick="selectCertType('arret_prol')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Arrêt / Prolongation / Reprise</button>
-        <button type="button" data-cert-tab="chronique" onclick="selectCertType('chronique')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Maladie chronique (100%)</button>
         <button type="button" data-cert-tab="justificatif" onclick="selectCertType('justificatif')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Justificatif</button>
         <button type="button" data-cert-tab="pneumo_general" onclick="selectCertType('pneumo_general')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Pneumo / Méd. générale</button>
-        <button type="button" data-cert-tab="profil_gly" onclick="selectCertType('profil_gly')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Profil glycémique</button>
+        <button type="button" data-cert-tab="chronique" onclick="selectCertType('chronique')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Maladie chronique (100%)</button>
+        <button type="button" data-cert-tab="acuite" onclick="selectCertType('acuite')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Acuité visuelle</button>
         <button type="button" data-cert-tab="profil_hta" onclick="selectCertType('profil_hta')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Profil tensionnel</button>
+        <button type="button" data-cert-tab="profil_gly" onclick="selectCertType('profil_gly')" class="cert-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Profil glycémique</button>
       </div>
 
       <!-- Auto-filled Common Info -->
@@ -7382,13 +7382,13 @@
     }
 
     const CERT_TYPES = [
-      { id: 'acuite', label: 'Acuité visuelle' },
       { id: 'arret_prol', label: 'Arrêt / Prolongation / Reprise' },
-      { id: 'chronique', label: 'Maladie chronique (100%)' },
       { id: 'justificatif', label: 'Justificatif de présence' },
       { id: 'pneumo_general', label: 'Pneumo / Méd. générale' },
-      { id: 'profil_gly', label: 'Profil glycémique' },
-      { id: 'profil_hta', label: 'Profil tensionnel' }
+      { id: 'chronique', label: 'Maladie chronique (100%)' },
+      { id: 'acuite', label: 'Acuité visuelle' },
+      { id: 'profil_hta', label: 'Profil tensionnel' },
+      { id: 'profil_gly', label: 'Profil glycémique' }
     ];
 
     let _certFormState = {};
@@ -7536,7 +7536,7 @@
         _certFormState[t.id] = _certDefaultFormData(t.id, p, defaultDate);
       });
 
-      let targetType = 'acuite';
+      let targetType = 'arret_prol';
       let existingCert = null;
       if (editCertId && v && Array.isArray(v.certificats)) {
         existingCert = v.certificats.find(c => c.id === editCertId) || null;

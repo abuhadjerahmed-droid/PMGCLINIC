@@ -1,5 +1,5 @@
-// v2026-12-29-cert-autosave-arret-sync
-const CACHE_NAME = 'pmg-clinic-2026-12-29-v52';
+// v2026-12-29-cert-tab-order
+const CACHE_NAME = 'pmg-clinic-2026-12-29-v53';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
