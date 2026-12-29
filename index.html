@@ -137,6 +137,8 @@
       .no-print { display: none !important; }
     }
   
+    button svg, button i[data-lucide] { pointer-events: none; }
+    .fixed[id^="modal-"].hidden { display: none !important; }
     .ac-kbd-active {
       background-color: #ecfdf5 !important;
       outline: 2px solid #059669 !important;
@@ -1192,7 +1194,7 @@
         <h3 class="font-bold text-lg text-slate-900">Ordonnance Médicale — PMG Clinic</h3>
         <div class="flex items-center gap-2">
           <button type="button" onclick="printDocument('prescription-preview-body', 'Ordonnance PMG Clinic')" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
-          <button type="button" onclick="closeModal('modal-prescription')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-prescription')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs no-print">
@@ -1338,7 +1340,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-xl space-y-3.5 max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
         <h3 class="font-bold text-lg text-slate-900">Reçu de Paiement</h3>
-        <button type="button" onclick="closeModal('modal-receipt')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" onclick="closeModal('modal-receipt')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div id="receipt-content" class="space-y-3 text-sm border border-slate-200 rounded-xl p-5 bg-slate-50"></div>
       <div class="flex items-center justify-end gap-2 no-print">
@@ -1554,7 +1556,7 @@
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" id="arret-delete-btn" onclick="deleteArretFromVisit()" class="hidden items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i> Supprimer</button>
           <button type="button" onclick="printArretCertificate()" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition"><i data-lucide="printer" class="w-4 h-4"></i> Imprimer</button>
-          <button type="button" onclick="closeModal('modal-arret')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-arret')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
       <div id="arret-history-alert" class="hidden px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 no-print"></div>
@@ -1612,6 +1614,9 @@
           </span>
           <button type="button" onclick="printActiveCertificat()" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition">
             <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
+          </button>
+          <button type="button" onclick="closeModal('modal-certificats')" aria-label="Fermer" title="Fermer" class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
       </div>
@@ -1828,7 +1833,7 @@
           <button type="button" onclick="printDocument('naftal-report-body', 'Rapport Mensuel NAFTAL PMG')" class="px-4 py-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
             <i data-lucide="printer" class="w-4 h-4"></i> Imprimer
           </button>
-          <button type="button" onclick="closeModal('modal-naftal-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-naftal-report')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
       <div id="naftal-report-body" class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 text-slate-900 space-y-4"></div>
@@ -1854,7 +1859,7 @@
           <button type="button" onclick="printDocument('sfin-print-area', 'Rapport Financier PMG')" class="px-3.5 py-1.5 font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer
           </button>
-          <button type="button" onclick="closeModal('modal-simple-fin-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-simple-fin-report')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
       <div id="sfin-print-area" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
@@ -1882,7 +1887,7 @@
           <button type="button" onclick="printDocument('ordrep-print-area', 'Rapport Ordres Médicaux PMG')" class="px-3.5 py-1.5 font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl transition flex items-center gap-1.5">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer
           </button>
-          <button type="button" onclick="closeModal('modal-orders-report')" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button type="button" onclick="closeModal('modal-orders-report')" aria-label="Fermer" title="Fermer" class="relative z-20 p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
       <div id="ordrep-print-area" class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 text-slate-900 space-y-3"></div>
@@ -6907,7 +6912,10 @@
     }
     function closeModal(id) {
       const el = document.getElementById(id);
-      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      if (!el) return;
+      el.classList.remove('flex', 'block', 'print-active-modal');
+      el.classList.add('hidden');
+      el.querySelectorAll('.print-active-target').forEach(n => n.classList.remove('print-active-target'));
     }
     function openConfirmModal(msg, cb) {
       document.getElementById('confirm-message').textContent = msg;
@@ -10320,6 +10328,59 @@
           box.classList.add('hidden');
         }
       }, true);
+    })();
+
+    // === Bulletproof close (X button, backdrop click, Escape) for all print/preview modals ===
+    (function initGlobalModalClose() {
+      const PRINT_PREVIEW_MODALS = new Set([
+        'modal-prescription',
+        'modal-bilan',
+        'modal-arret',
+        'modal-certificats',
+        'modal-visit-docs',
+        'modal-receipt',
+        'modal-naftal-report',
+        'modal-simple-fin-report',
+        'modal-orders-report'
+      ]);
+
+      // Close on backdrop click for print/preview modals
+      document.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!target) return;
+
+        // Direct fallback for any closeModal('...') button (even if SVG inside was clicked)
+        const btn = target.closest && target.closest('button[onclick*="closeModal("]');
+        if (btn) {
+          const m = (btn.getAttribute('onclick') || '').match(/closeModal\(['"]([^'"]+)['"]\)/);
+          if (m && m[1]) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof closeModal === 'function') closeModal(m[1]);
+            return;
+          }
+        }
+
+        // Backdrop click outside modal card
+        if (target.id && PRINT_PREVIEW_MODALS.has(target.id) && !target.classList.contains('hidden')) {
+          if (typeof closeModal === 'function') closeModal(target.id);
+        }
+      }, true);
+
+      // Close topmost open print/preview modal on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        // Skip if an autocomplete dropdown is open
+        const openAc = document.querySelector('#rec-autocomplete:not(.hidden), #doc-search-autocomplete:not(.hidden), #doc-add-autocomplete:not(.hidden), #rx-med-autocomplete:not(.hidden), #hab-med-autocomplete:not(.hidden), #naftal-assure-autocomplete:not(.hidden)');
+        if (openAc) return;
+        const openModals = Array.from(document.querySelectorAll('.fixed[id^="modal-"]:not(.hidden)'))
+          .filter(m => PRINT_PREVIEW_MODALS.has(m.id))
+          .sort((a, b) => (parseInt(getComputedStyle(b).zIndex || '0', 10) - parseInt(getComputedStyle(a).zIndex || '0', 10)));
+        if (openModals.length > 0) {
+          e.preventDefault();
+          if (typeof closeModal === 'function') closeModal(openModals[0].id);
+        }
+      });
     })();
 </script>
 </body>

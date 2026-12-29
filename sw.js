@@ -1,5 +1,5 @@
-// v2026-12-29-cert-tab-order
-const CACHE_NAME = 'pmg-clinic-2026-12-29-v53';
+// v2026-12-29-fix-print-close-x
+const CACHE_NAME = 'pmg-clinic-2026-12-29-v54';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
