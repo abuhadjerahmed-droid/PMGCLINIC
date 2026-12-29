@@ -1,5 +1,5 @@
-// v2026-12-29-naftal-transfer-visits
-const CACHE_NAME = 'pmg-clinic-2026-12-29-v47';
+// v2026-12-29-remove-tpl-system
+const CACHE_NAME = 'pmg-clinic-2026-12-29-v50';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

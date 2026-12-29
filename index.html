@@ -573,9 +573,6 @@
                 <button type="button" data-admin-tab="meds" onclick="switchAdminTab('meds')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-left w-auto lg:w-full">
                   <i data-lucide="pill" class="w-4 h-4 shrink-0"></i><span>Médicaments</span>
                 </button>
-                <button type="button" data-admin-tab="templates" onclick="switchAdminTab('templates')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-left w-auto lg:w-full">
-                  <i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i><span>Ordonnances Types</span>
-                </button>
                 <button type="button" data-admin-tab="orders" onclick="switchAdminTab('orders')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-left w-auto lg:w-full">
                   <i data-lucide="syringe" class="w-4 h-4 shrink-0"></i><span>Ordres Médicaux</span>
                 </button>
@@ -794,23 +791,6 @@
           <div id="admin-meds-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs"></div>
         </div>
               </div>
-              <div data-admin-panel="templates" class="admin-tab-panel hidden space-y-6">
-                <!-- Diagnostics & Ordonnances Types Management (Admin) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-slate-900">Diagnostics &amp; Ordonnances Types (<span id="admin-tpl-count">0</span>)</h3>
-              <p class="text-xs text-slate-500">Chaque diagnostic possède une ordonnance idéale propre à chaque tranche d'âge (Nourrisson, Enfant, Adolescent, Adulte)</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="admin-tpl-search" type="text" placeholder="Filtrer les diagnostics..." class="w-full sm:w-52 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" oninput="renderAdminTemplates()" />
-              <button type="button" onclick="openAdminTplModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition whitespace-nowrap">+ Nouveau diagnostic</button>
-              <button type="button" onclick="confirmResetAdminTemplates()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition whitespace-nowrap" title="Restaurer les modèles par défaut">Réinitialiser</button>
-            </div>
-          </div>
-          <div id="admin-tpl-list" class="divide-y divide-slate-100 max-h-72 overflow-y-auto text-xs"></div>
-        </div>
-              </div>
               <div data-admin-panel="orders" class="admin-tab-panel hidden space-y-6">
                 <!-- Nursing / Medical Orders Database (Admin) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1018,21 +998,6 @@
         <form onsubmit="saveConsultation(event)" class="lg:col-span-7 space-y-4">
         <input type="hidden" id="consult-visit-id" />
         <div class="space-y-2">
-          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-                <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-emerald-600"></i>
-                <span>Diagnostic rapide &amp; Ordonnance type</span>
-                <span id="diag-tpl-age-badge" class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-extrabold text-emerald-700">Auto</span>
-              </div>
-
-            </div>
-            <div class="relative">
-              <input id="diag-tpl-search" type="text" autocomplete="off" placeholder="Rechercher un diagnostic (ex: Angine, Grippe, Sinusite, Gastro...)" class="w-full px-3 py-2 text-xs bg-white border border-emerald-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" oninput="filterDiagTemplates()" onfocus="filterDiagTemplates()" />
-              <div id="diag-tpl-dropdown" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
-            </div>
-            <div id="diag-tpl-notes" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-2.5 py-2 text-[11px] leading-snug space-y-0.5"></div>
-          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Diagnostic <span class="text-slate-400 font-normal">(optionnel)</span></label>
             <textarea id="consult-diagnosis" rows="2" placeholder="Diagnostic retenu (optionnel)..." class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl"></textarea>
@@ -1200,64 +1165,6 @@
           <button type="button" onclick="closeModal('modal-chronic-picker')" class="px-4 py-2 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl transition">Annuler</button>
           <button type="button" onclick="confirmChronicPicker()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
             <i data-lucide="check" class="w-4 h-4"></i> Valider
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Admin Diagnostic & Ordonnance Type Editor (Per Age Group) -->
-  <div id="modal-admin-tpl" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <i data-lucide="stethoscope" class="w-5 h-5 text-emerald-600 shrink-0"></i>
-          <h3 id="admin-tpl-modal-title" class="font-bold text-base sm:text-lg text-slate-900 truncate">Nouveau diagnostic &amp; ordonnance type</h3>
-        </div>
-        <button type="button" onclick="closeModal('modal-admin-tpl')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
-        <input type="hidden" id="admin-tpl-id" />
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nom du diagnostic</label>
-          <input id="admin-tpl-name" type="text" placeholder="Ex: ANGINE / PHARYNGITE" class="w-full px-3.5 py-2 text-sm font-bold uppercase border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-
-        <!-- 4 Age Group Tabs -->
-        <div class="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2" id="admin-tpl-age-tabs">
-          <button type="button" data-cat="nourrisson" onclick="switchAdminTplAgeTab('nourrisson')" class="px-3 py-2 rounded-xl text-xs font-bold transition"></button>
-          <button type="button" data-cat="enfant" onclick="switchAdminTplAgeTab('enfant')" class="px-3 py-2 rounded-xl text-xs font-bold transition"></button>
-          <button type="button" data-cat="adolescent" onclick="switchAdminTplAgeTab('adolescent')" class="px-3 py-2 rounded-xl text-xs font-bold transition"></button>
-          <button type="button" data-cat="adulte" onclick="switchAdminTplAgeTab('adulte')" class="px-3 py-2 rounded-xl text-xs font-bold transition"></button>
-        </div>
-
-        <datalist id="admin-tpl-meds-datalist"></datalist>
-
-        <div class="space-y-3 bg-emerald-50/40 border border-emerald-100 rounded-2xl p-3 sm:p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 id="admin-tpl-active-cat-title" class="font-bold text-sm text-emerald-900">Ordonnance — Adulte (≥18 ans)</h4>
-              <p class="text-[11px] text-slate-500">Modifiez les médicaments, posologies et durées propres à cette tranche d'âge</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="addAdminTplMedRow()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter médicament
-              </button>
-            </div>
-          </div>
-          <div id="admin-tpl-med-rows" class="space-y-2"></div>
-          <div class="pt-2 border-t border-emerald-100">
-            <label class="block text-xs font-bold text-slate-700 mb-1">Remarques / alternatives (non imprimées, 1 par ligne)</label>
-            <textarea id="admin-tpl-notes" rows="2" placeholder="Ex: SI SÉVÈRE : ..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" oninput="syncCurrentAdminTplTabFromDom()"></textarea>
-          </div>
-        </div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span class="text-[11px] text-slate-500">Les doublons de médicaments dans la même tranche d'âge sont bloqués automatiquement.</span>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeModal('modal-admin-tpl')" class="px-4 py-2 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl transition">Annuler</button>
-          <button type="button" onclick="saveAdminTpl()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
-            <i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer
           </button>
         </div>
       </div>
@@ -4647,7 +4554,6 @@
         </div>
       `).join('') : '<p class="text-slate-400">Aucune consultation précédente</p>';
       document.getElementById('consult-diagnosis').value = v.diagnosis || '';
-      initDiagTemplateWidget(p);
       const insured = isPatientInsured(p);
       document.getElementById('consult-fee').value = (typeof v.consultFee === 'number') ? v.consultFee : (insured ? 0 : 1000);
       document.getElementById('consult-fee-exempt-badge').textContent = insured ? `(Exonéré ${p.insurance})` : '';
@@ -6551,7 +6457,6 @@
 
     function renderAdmin() {
       renderNaftalSection();
-      renderAdminTemplates();
       if (typeof renderAdminFideles === 'function') renderAdminFideles();
       if (typeof switchAdminTab === 'function') switchAdminTab(activeAdminTab || 'fideles', true);
 
@@ -9382,474 +9287,57 @@
       });
     }
   
-    // === ORDONNANCES TYPES & DIAGNOSTICS FREQUENTS (PAR AGE) ===
-    const ORDONNANCES_TYPES = [{"id":"tpl_angine_pharyngite","name":"ANGINE / PHARYNGITE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"GENTAMICINE INJ 80 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"AUGMENTIN CP 1 G","dose":"1 CP 2 FOIS /J APRÈS REPAS","duration":"QSP 10 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"½ INJ"},{"name":"DEXASONE INJ 4 ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"GENTA INJ 40MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"AUGMENTIN SUSP BUV 100 MG/ML","dose":"1 DDP 3 FOIS/J APRÈS REPAS","duration":"QSP 10 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 FLACON"},{"name":"MAXILASE SIROP 20000 U/100 ML","dose":"5-10 ML 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_rhinite_grippe","name":"RHINITE / GRIPPE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ZINNAT CP 500 MG","dose":"1 CP 2 FOIS /J APRÈS REPAS","duration":"QSP 5 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"},{"name":"XYCARE CP 5 MG","dose":"1 CP 1 FOIS/J LE SOIR","duration":"1 BOÎTE"},{"name":"VIT C UPSA EFFERVESCENT 1000 MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"½ INJ"},{"name":"DEXASONE INJ 4 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"ZOMAX SUSP BUV 40 MG/ML","dose":"1 DDP/J","duration":"QSP 3 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 BOÎTE"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"MARIMER SPRAY","dose":"2 PULV 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_sinusite","name":"SINUSITE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG + DEXASONE INJ 4 ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ZINNAT CP 500 MG","dose":"1 CP 2 FOIS /J APRÈS REPAS","duration":"QSP 5 JOURS"},{"name":"XYCARE CP 5 MG","dose":"1 CP 1 FOIS/J LE SOIR","duration":"1 BOÎTE"},{"name":"XYDOLE RHUME CP 200 MG/30 MG","dose":"2 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"},{"name":"SOLUPRED CP 20","dose":"3 CP 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"RESPIBIEN SPRAY","dose":"1 PULV 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"VOLTARENE INJ 75MG + DEXASONE INJ 4ML","dose":"Selon prescription","duration":"½ INJ"},{"name":"AUGMENTIN SUSP BUV 100 MG/ML","dose":"1 DDP 3 FOIS/J APRÈS REPAS","duration":"QSP 10 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 BOÎTE"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"MARIMER SPRAY","dose":"2 PULV 3 FOIS/J","duration":"1 BOÎTE"},{"name":"PREDO SIROP 15MG/5ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"}],"notes":[]}}},{"id":"tpl_otite_moyenne","name":"OTITE MOYENNE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"CEFAZAL INJ 1G","dose":"Selon prescription","duration":"1 INJ"},{"name":"AUGMENTIN CP 1G","dose":"1 CP 2 FOIS /J APRÈS REPAS","duration":"QSP 10 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"VOLTARENE INJ 75MG","dose":"Selon prescription","duration":"½ INJ"},{"name":"DEXASONE INJ 4MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"CEFAZAL INJ 1G","dose":"Selon prescription","duration":"½ INJ"},{"name":"AUGMENTIN SUSP BUV 100 MG/ML","dose":"1 DDP 3 FOIS/J APRÈS REPAS","duration":"QSP 10 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_otite_externe","name":"OTITE EXTERNE","groups":{"adulte":{"meds":[{"name":"OTOFA SOL.AURICULAIRE","dose":"3 GOUTTES 3 FOIS /J","duration":"QSP 7 JOURS"},{"name":"OTIPAX SOL","dose":"4 GOUTTES 3 FOIS /J","duration":"QSP 5 JOURS"},{"name":"IBUPROFENE CP 400MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"OTOFA SOL.AURICULAIRE","dose":"3 GOUTTES 3 FOIS /J","duration":"QSP 7 JOURS"},{"name":"OTIPAX SOL","dose":"4 GOUTTES 3 FOIS /J","duration":"QSP 5 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_otite_interne_vertige","name":"OTITE INTERNE / VERTIGE","groups":{"adulte":{"meds":[{"name":"TANGANIL INJ 500MG/5ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"BETASERC CP 24MG","dose":"½ CP 2 FOIS/J","duration":"1 BOITE"},{"name":"DOLIPRANE CP 500MG","dose":"1 CP 3 FOIS/J","duration":"3 BOITES"},{"name":"NEUROVIT CP 250/250MG","dose":"1 CP 3 FOIS/J","duration":"3 BOITES"},{"name":"COBAMINE INJ 1000 µG","dose":"1 INJ 1 JOUR/2","duration":"2 BOÎTES"},{"name":"SI LIÉE À L'ÂGE","dose":"Selon prescription","duration":"-"},{"name":"TANAKOR GOUTTES 40MG","dose":"20 GOUTTES(1ML) 3 FOIS/J • À DILUER DANS UN VERRE D’EAU","duration":"QSP 3 MOIS"}],"notes":[]}}},{"id":"tpl_conjonctivite_allergique","name":"CONJONCTIVITE ALLERGIQUE","groups":{"adulte":{"meds":[{"name":"NAAXIA COLLYRE","dose":"1 GOUTTE 4 FOIS /J","duration":"1 BOÎTE"},{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DACRYOSERUM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"OPTIF JAM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"}],"notes":["SI SÉVÈRE OU CHRONIQUE"]},"adolescent":{"meds":[{"name":"NAAXIA COLLYRE","dose":"1 GOUTTE 4 FOIS /J","duration":"1 BOÎTE"},{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DACRYOSERUM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"OPTIF JAM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"}],"notes":["SI SÉVÈRE OU CHRONIQUE"]},"enfant":{"meds":[{"name":"NAAXIA COLLYRE","dose":"1 GOUTTE 4 FOIS /J","duration":"1 BOÎTE"},{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DACRYOSERUM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"OPTIF JAM COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"}],"notes":["SI SÉVÈRE OU CHRONIQUE"]}}},{"id":"tpl_conjonctivite_virale","name":"CONJONCTIVITE VIRALE","groups":{"adulte":{"meds":[{"name":"DACRYOSERUM","dose":"1 APP 4 FOIS /J","duration":"1 BOÎTE"},{"name":"INDOCOLLYRE COLLYRE","dose":"1 GOUTTES 3 FOIS/J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"adolescent":{"meds":[{"name":"DACRYOSERUM","dose":"1 APP 4 FOIS /J","duration":"1 BOÎTE"},{"name":"INDOCOLLYRE COLLYRE","dose":"1 GOUTTES 3 FOIS/J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"DACRYOSERUM","dose":"1 APP 4 FOIS /J","duration":"1 BOÎTE"},{"name":"INDOCOLLYRE COLLYRE","dose":"1 GOUTTES 3 FOIS/J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_conjonctivite_bacterienne","name":"CONJONCTIVITE BACTERIENNE","groups":{"adulte":{"meds":[{"name":"TOBREX COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 07 JOURS","duration":"1 BOÎTE"},{"name":"VITABACT COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 10 JOURS","duration":"1 BOÎTE"},{"name":"CLOMYCINE POMMADE OPHTALMIQUE","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]},"adolescent":{"meds":[{"name":"TOBREX COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 07 JOURS","duration":"1 BOÎTE"},{"name":"VITABACT COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 10 JOURS","duration":"1 BOÎTE"},{"name":"CLOMYCINE POMMADE OPHTALMIQUE","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]},"enfant":{"meds":[{"name":"TOBREX COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 07 JOURS","duration":"1 BOÎTE"},{"name":"VITABACT COLLYRE","dose":"1 GOUTTE 4 FOIS /J PDT 10 JOURS","duration":"1 BOÎTE"},{"name":"CLOMYCINE POMMADE OPHTALMIQUE","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_br_lure_oculaire","name":"BRÛLURE OCULAIRE","groups":{"adulte":{"meds":[{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DICLOCED COLLYRE 1MG/ML","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"HYFRESH COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"adolescent":{"meds":[{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DICLOCED COLLYRE 1MG/ML","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"HYFRESH COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"ZALERG COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"DICLOCED COLLYRE 1MG/ML","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"HYFRESH COLLYRE","dose":"1 GOUTTE 3 FOIS /J","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_orgelet_bl_pharite","name":"ORGELET / BLÉPHARITE","groups":{"adulte":{"meds":[{"name":"DEXATEK COLLYRE","dose":"1 GOUTTES 4 FOIS /J PDT 15 JOURS","duration":"1 BOÎTE"},{"name":"CRONOLON - NEO POMMADE 0.1%","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]},"adolescent":{"meds":[{"name":"DEXATEK COLLYRE","dose":"1 GOUTTES 4 FOIS /J PDT 15 JOURS","duration":"1 BOÎTE"},{"name":"CRONOLON - NEO POMMADE 0.1%","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]},"enfant":{"meds":[{"name":"DEXATEK COLLYRE","dose":"1 GOUTTES 4 FOIS /J PDT 15 JOURS","duration":"1 BOÎTE"},{"name":"CRONOLON - NEO POMMADE 0.1%","dose":"1 APP 1 FOIS/J LE SOIR","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_paralysie_faciale_de_bell","name":"PARALYSIE FACIALE DE BELL","groups":{"adulte":{"meds":[{"name":"SOLUPRED CP 20MG","dose":"3 CP/J PENDANT 5 JOURS • PUIS 2 CP/J PENDANT 5 JOURS • PUIS 1 CP/J PENDANT 5 JOURS • PUIS ½ CP/J PENDANT 5 JOURS","duration":"QSP 20 JOURS"},{"name":"VIT D3 AMP 200.000UI","dose":"1 AMP EN SEULE PRISE","duration":"1 BTE"},{"name":"KALIGON SIROP","dose":"5 ML 2 FOIS/J","duration":"1 FLACON"},{"name":"NEUROVIT CP 250MG/250MG","dose":"1CP 3 FOIS/J","duration":"QSP 1 MOIS"},{"name":"VIT B12 INJ 1000µG","dose":"1 INJ 1 FOIS/J PENDANT 3 JOURS • PUIS 1INJ 1 JOUR/2","duration":"2 BOÎTES"},{"name":"KEITYCON GLE","dose":"1 GLE 2 FOIS/J","duration":"2 BOÎTES"},{"name":"THERAFRESH COLLYRE","dose":"1 GOUTTE 4 FOIS/J","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_laryngite","name":"LARYNGITE","groups":{"adulte":{"meds":[{"name":"DEXASONE INJ 4MG/ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"ZOMAX CP 500MG","dose":"1 CP/J AVANT REPAS","duration":"QSP 3 JOURS"},{"name":"SOLUPRED CP 20MG","dose":"3 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"DOLIPRANE CP 500MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"2 BOÎTES"}],"notes":[]},"enfant":{"meds":[{"name":"DEXASONE INJ 4MG/ML","dose":"NEBULISATION DEXA 4MG DANS 10 ML SSI","duration":"0.075 ML/KG"},{"name":"ZOMAX SIROP 40 MG/ML","dose":"1 DDP/J","duration":"QSP 3 JOURS"},{"name":"DOLIPRANE SUPPO 150-300MG","dose":"1 SUPPO 3 FOIS/J","duration":"1 BOÎTE"},{"name":"PREDO SIROP 15MG/5ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"}],"notes":[]}}},{"id":"tpl_bronchite","name":"BRONCHITE","groups":{"adulte":{"meds":[{"name":"ZOMAX CP 500MG","dose":"1 CP /J","duration":"QSP 3 JOURS"},{"name":"SOLUPRED CP 20MG","dose":"2 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"},{"name":"DOLIPRANE CP 500 MG","dose":"1CP 3 FOIS/J APRÈS REPAS","duration":"2 BOITES"}],"notes":[]}}},{"id":"tpl_prospan_productive_ou_sinecod_s_","name":"PROSPAN (PRODUCTIVE) OU SINECOD (SÈCHE) SIROP","groups":{"enfant":{"meds":[{"name":"ZOMAX SIROP 40 MG/ML","dose":"1 DDP/J+","duration":"QSP 3 JOURS"},{"name":"PREDO SIROP 15MG/5ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"DOLIPRANE SUPPO 150-300MG","dose":"1 SUPPO 3 FOIS/J","duration":"1 BOÎTE"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_broncho_pneumonie","name":"BRONCHO-PNEUMONIE","groups":{"adulte":{"meds":[{"name":"LEVOFLOX CP 500 MG","dose":"1 CP /J","duration":"QSP 07 JOURS"},{"name":"SOLUPRED CP 20 MG","dose":"2 CP 1 FOIS/J LE MATIN","duration":"QSP 05 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"2 BOITES"}],"notes":[]}}},{"id":"tpl_prospan_productive_ou_sinecod_s_","name":"PROSPAN (PRODUCTIVE) OU SINECOD (SÈCHE) SIROP","groups":{"enfant":{"meds":[{"name":"OROKEN SIROP 100MG/5ML","dose":"1 DDP 2 FOIS/J","duration":"QSP 6 JOURS"},{"name":"PREDO SIROP 15MG/5ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"DOLIPRANE SUPPO 150-300MG","dose":"1SUPPO 3 FOIS/J","duration":"1 BOÎTE"},{"name":"IBUPROFÈNE SIROP 20MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_gastro_ent_rite","name":"GASTRO-ENTÉRITE","groups":{"adulte":{"meds":[{"name":"FLAGYL CP 500 MG","dose":"1 CP 3 FOIS /J","duration":"1 BOÎTE"},{"name":"LOPERAMIDE CP 2 MG","dose":"2 CP PUIS 1 CP APRÈS CHAQUE SEL LIQUIDE","duration":"1 BOÎTE"},{"name":"DOMPERIDONE CP 10 MG","dose":"1 CP 3 FOIS/J 1H AVANT REPAS","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 3 FOIS/J 1 HAPRES REPAS","duration":"1 BOÎTE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"3 BOÎTES"}],"notes":[]},"enfant":{"meds":[{"name":"LEXIN SIROP 250MG/5ML","dose":"0.3 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"FLAGYL SIROP 125 MG/5ML","dose":"0.4 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"DOLIPRANE SACHET 150-300MG","dose":"1 SACHET 3 FOIS/J","duration":"1 BOÎTE"},{"name":"DOMPÉRIDONE SIROP 1MG/ML","dose":"0.25 ML/KG 3 FOIS/J","duration":"1 FLACON"},{"name":"SMECTA SACHET","dose":"1 SACHET 2 FOIS/J","duration":"QSP 3 JOURS"},{"name":"TIMONAL SIROP","dose":"1-2 CAC 3 FOIS/J","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_infection_urinaire","name":"INFECTION URINAIRE","groups":{"adulte":{"meds":[{"name":"CIPROLON CP 500 MG","dose":"1 CP 2 FOIS /J","duration":"QSP 5 JOURS"},{"name":"XYDOL CP 400 MG","dose":"1 CP 3 FOIS/J APRÈS REPAS","duration":"1 BOÎTE"},{"name":"EAU DE VICHY","dose":"Selon prescription","duration":"-"},{"name":"LEXIN CP 1000 MG","dose":"1 CP 3 FOIS /J","duration":"QSP 10 JOURS"},{"name":"URICARE SCHT 3G","dose":"1 SCHT /J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"OROKEN SIROP 100MG/5ML","dose":"1 DPP 2 FOIS/J","duration":"QSP 6 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 FLACON"},{"name":"EAU DE VICHY","dose":"Selon prescription","duration":"-"}],"notes":[]}}},{"id":"tpl_prostatite","name":"PROSTATITE","groups":{"adulte":{"meds":[{"name":"CIPRO CP 500 MG","dose":"1 CP 2 FOIS /J","duration":"QSP 14 JOURS"},{"name":"CELEBREX GLE 100 MG","dose":"1 GLE 2 FOIS/J","duration":"1 BOÎTE"}],"notes":["SI SEVERE : (OU DIABETIQUE)","CIPRO PDT 06 SEMAINES","* GENTAMICINE INJ 80MG PDT 03 JOUR"]}}},{"id":"tpl_gastrite_ulc_re_gastro_duod_nal","name":"GASTRITE / ULCÈRE GASTRO-DUODÉNAL","groups":{"adolescent":{"meds":[{"name":"LISINOX CP 40 MG","dose":"1 CP 1 FOIS /J LE MATIN A JEUN","duration":"QSP 3 MOIS"},{"name":"DOMPERIDONE CP 10MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"RIABAL CP 30MG","dose":"1 CP 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"},{"name":"GATIMOX SACHET","dose":"1 SACHET 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"}],"notes":[]},"adulte":{"meds":[{"name":"LISINOX CP 40 MG","dose":"1 CP 1 FOIS /J LE MATIN A JEUN","duration":"QSP 3 MOIS"},{"name":"DOMPERIDONE CP 10MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"RIABAL CP 30MG","dose":"1 CP 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"},{"name":"GATIMOX SACHET","dose":"1 SACHET 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_h_pylori","name":"H. PYLORI","groups":{"adolescent":{"meds":[{"name":"LISINOX CP 40 MG","dose":"1 CP 1 FOIS /J LE MATIN A JEUN","duration":"QSP 3 MOIS"},{"name":"DOMPERIDONE CP 10 MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"CLAMOXYL CP 1 G","dose":"1 CP 2 FOIS/J","duration":"QSP 15 JOURS"},{"name":"CLARIDAR CP 500 MG","dose":"1 CP 2 FOIS/J","duration":"QSP 15 JOURS"},{"name":"FLAGYL CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"QSP 15 JOURS"},{"name":"GATIMOX SACHET","dose":"1 SACHET 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"}],"notes":[]},"adulte":{"meds":[{"name":"LISINOX CP 40 MG","dose":"1 CP 1 FOIS /J LE MATIN A JEUN","duration":"QSP 3 MOIS"},{"name":"DOMPERIDONE CP 10 MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 3 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"CLAMOXYL CP 1 G","dose":"1 CP 2 FOIS/J","duration":"QSP 15 JOURS"},{"name":"CLARIDAR CP 500 MG","dose":"1 CP 2 FOIS/J","duration":"QSP 15 JOURS"},{"name":"FLAGYL CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"QSP 15 JOURS"},{"name":"GATIMOX SACHET","dose":"1 SACHET 3 FOIS/J APRES REPAS","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_crise_d_asthme","name":"CRISE D’ASTHME","groups":{"adulte":{"meds":[{"name":"DEXAMETHASONE INJ 4 MG/ML","dose":"NÉBULISATION DE SALBUTAMOL (1ML DANS 4CC SSI)","duration":"3 INJ"},{"name":"ZINNAT CP 500 MG","dose":"1 CP 2 FOIS /J","duration":"QSP 5 JOURS"},{"name":"SALBUTAMOL SIROP 2MG/5ML","dose":"10 ML 3 FOIS/J","duration":"1 BOÎTE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SOLUPRED CP 20 MG","dose":"2 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"BUDECORT INHALATION 200 MCG","dose":"Selon prescription","duration":"QSP 03 MOIS"},{"name":"SALBUTAMOL SPRAY 100 µG","dose":"1 À 2 BOUFFÉES/J","duration":"QSP 03 MOIS"},{"name":"XYCARE CP 5 MG","dose":"1 CP/J (CI SI TOUX PRODUCTIVE)","duration":"QSP 1 MOIS"},{"name":"DIPROSTENE INJ 7 MG/ML APRÈS UNE SEMAINE","dose":"Selon prescription","duration":"-"}],"notes":["UNE INHALATION MATIN ET SOIR"]},"enfant":{"meds":[{"name":"DEXAMETHASONE INJ 4 MG/ML","dose":"NÉBULISATION DE SALBUTAMOL (0.03ML/KG)","duration":"0.125ML/KG"},{"name":"ZOMAX SIROP 40 MG/ML","dose":"1 DDP/J","duration":"QSP 3 JOURS"},{"name":"DOLIPRANE SUPPO 150-300 MG","dose":"1 SUPPO 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SALBUTAMOL SIROP 2MG/5ML","dose":"(<6ANS) 2.5 ML - (>6ANS) 5ML 3 FOIS/J","duration":"1 BOÎTE"},{"name":"PREDO SIROP","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"DIPROSTENE INJ 7 MG/ML APRÈS UNE SEMAINE","dose":"Selon prescription","duration":"-"}],"notes":[]}}},{"id":"tpl_bpco","name":"BPCO","groups":{"adulte":{"meds":[{"name":"DIPROSTENE INJ 7 MG/ML","dose":"NÉBULISATION DE SALBUTAMOL (1ML DANS 4CC SSI)","duration":"1 INJ"},{"name":"VENTOLINE AEROSOL 100 MG","dose":"2 BOUFFEE 2 FOIS /J","duration":"QSP 03 MOIS"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SOLUPRED CP 20 MG","dose":"2 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"MUXOL SP","dose":"10 ML 3 FOIS/J","duration":"2 FLACONS"},{"name":"DIPROSTENE INJ 7 MG/ML APRÈS UNE SEMAINE","dose":"Selon prescription","duration":"-"}],"notes":["SPIRIVA PDRE P/INHALATION 18MCG .. QSP 03 MOIS","1 GLE A INHALER /J"]}}},{"id":"tpl_colique_n_phr_tique","name":"COLIQUE NÉPHRÉTIQUE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXA INJ 4MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"SPASFON INJ 40 MG/4ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"CU","dose":"Selon prescription","duration":"SI (+) .... ECBU - ASP - ECHO - URÉE - CRÉA."},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"VOTREX CP 50 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SOLU-MEDROL INJ 40MG","dose":"1 INJ/J","duration":"5 BOÎTE"},{"name":"URICARE SCHT 3G","dose":"1 SCHT /J","duration":"1 BOÎTE"},{"name":"LITHOS PREVENT (SI CALCIQUE)","dose":"1 CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"LITHOS DISSOLVE SI URIQUE","dose":"1 CP 2 FOIS/J","duration":"1 BOÎTE"}],"notes":["BILAN"]}}},{"id":"tpl_colique_h_patique","name":"COLIQUE HÉPATIQUE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"SPASFON INJ 40 MG/4ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"VOTREX CP 50 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1CP 3 FOIS/J","duration":"1 BOÎTE"}],"notes":["BILAN : (ECHO) (ASAT, ALAT, YGT, BILIRUBINE, PAL, LIPASE)"]}}},{"id":"tpl_sciatalgie_n_vralgie","name":"SCIATALGIE / NÉVRALGIE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 MG/ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"CELEBREX GLE 200 MG","dose":"1 GLE 2 FOIS/J","duration":"1 BOÎTE"},{"name":"GABATREX GLE 300 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOÎTE"},{"name":"NEUROVIT CP 250 MG/250 MG","dose":"1 CP 3 FOIS/J","duration":"3 BOÎTES"},{"name":"VIT B12 INJ 1000 µG","dose":"1 INJ 1J/2","duration":"2 BOITES"},{"name":"KEITYCON FORTE GLE","dose":"1 GLE 2 FOIS/J","duration":"2 BOITE"},{"name":"CO-DOLIPRANE CP 500MG/30MG","dose":"2 CP 3 FOIS/J","duration":"4 BOITE"},{"name":"VOTREX CP 50 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SOLU-MEDROL INJ 40MG","dose":"1 INJ/J","duration":"5 BOÎTE"}],"notes":[]}}},{"id":"tpl_myalgie_crampe_musculaire","name":"MYALGIE / CRAMPE MUSCULAIRE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"CELEBREX GLE 200 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOÎTE"},{"name":"MYDOCALM CP 150 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"VITAMAG AMP","dose":"1 AMP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"VOTREX CP 50 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"CO-DOLIPRANE CP 500 MG/30MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_arthrose","name":"ARTHROSE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"CELEBREX GLE 200 MG","dose":"1 GLE 1 FOIS/J","duration":"2 BOÎTES"},{"name":"TROIS B CP","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"ARTICURE PLUS","dose":"1 FLACON 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"ARTICOSAMINE GLE 500 MG","dose":"1 GLE 3 FOIS","duration":"QSP 3 MOIS"},{"name":"CHONDROFLEX GLE 500 MG/400 MG","dose":"1 GLE 2 FOIS/","duration":"QSP 3 MOIS"}],"notes":[]}}},{"id":"tpl_constipation","name":"CONSTIPATION","groups":{"adulte":{"meds":[{"name":"LAXSENA EXTRA-FORTE CP 25 MG","dose":"1CP 2 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"nourrisson":{"meds":[{"name":"GLYCÉRINE LS BÉBÉ 0,72 G","dose":"1SUPPO 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"FORLAX SACHET 4G","dose":"2 SACHET 2 FOIS/","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_colique_du_nourrisson","name":"COLIQUE DU NOURRISSON","groups":{"nourrisson":{"meds":[{"name":"BABY GAZ SIROP","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"CASPA SIROP","dose":"Selon prescription","duration":"1 BOÎTE"}],"notes":["* NOURRISSONS DE MOINS DE 01 MOIS : 10 GOUTTES 03 À 04 FOIS PAR JOUR","* NOURRISSONS DE 01 À 06 MOIS : 20 GOUTTES 03 À 04 FOIS PAR JOUR","* NOURRISSONS DE 06 MOIS À 01 AN : 01 CC 03 À 04 FOIS PAR JOUR","* NOURRISSONS DE PLUS DE 01 AN : 01 À 02 CC 03"]}}},{"id":"tpl_colopathie_fonctionelle","name":"COLOPATHIE FONCTIONELLE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"SPASFON INJ 40MG/4ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"RIABAL CP 30 MG","dose":"1 CP 3 FOIS/J","duration":"QSP 10 JOURS"},{"name":"DUSPATALIN GLE 200","dose":"1 GLE 2 FOIS/J","duration":"1 BOÎTE"},{"name":"MÉTÉOXANE GLE 125MG/80MG","dose":"2 GLE 3 FOIS/","duration":"1 BOÎTE"},{"name":"BIO-CHARBON","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"SULPIRIDE CP 50MG","dose":"1 CP 2 FOIS/","duration":"1 BOÎTE"},{"name":"LAROXYL GOUTTE 40MG","dose":"10 GOUTTES/J AU COUCHER","duration":"QSP 03 SEMAINES"}],"notes":[]}}},{"id":"tpl_migraine","name":"MIGRAINE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"METOCLOPRAMIDE INJ10MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOÎTE"},{"name":"MIGRAZEN CP 0.5 MG","dose":"1 CP 1 FOIS/J LE SOIR PENDANT 03 JOURS • PUIS 1 CP 2 FOIS/J PENDANT 04 JOURS • PUIS 1 CP 3 FOIS/J","duration":"QSP 03 MOIS"},{"name":"METOCLOPRAMIDE CP 10 MG","dose":"1CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"CO-DOLIPRANE CP 500M G/30MG","dose":"2CP 3 FOIS/J","duration":"2 BOÎTES"},{"name":"DIVIDO GLE 75 MG","dose":"1 GLE 2 FOIS/J","duration":"1 BOÎTE"},{"name":"MIGREX CP 50 MG","dose":"1 CP PAR CRISE (MAX 1 CP DANS LES 24H)","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_r_action_allergique_urticaire","name":"RÉACTION ALLERGIQUE / URTICAIRE","groups":{"adulte":{"meds":[{"name":"DIPROSTENE INJ 7 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"SOLUPRED CP 20 MG","dose":"3 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"XYCARE CP 5 MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"DIPROSTENE INJ 7 MG/ML","dose":"Selon prescription","duration":"½ INJ"},{"name":"PREDO SIROP 15 MG/ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_ecz_ma","name":"ECZÉMA","groups":{"adulte":{"meds":[{"name":"DIPROSTENE INJ 7 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"SOLUPRED CP 20 MG","dose":"2 CP 1 FOIS/J LE MATIN","duration":"QSP 5 JOURS"},{"name":"XYCARE CP 5 MG","dose":"1CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"DEXERYL CREME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"CLOBECORT CREME","dose":"1 APP 2 FOIS/J PUIS 1 J/2 PUIS","duration":"1 TUBE"}],"notes":["3X/SEM PUIS 2X/SEM"]},"enfant":{"meds":[{"name":"DIPROSTENE INJ 7 MG/ML","dose":"Selon prescription","duration":"½ INJ"},{"name":"PREDO SIROP 15 MG/ML","dose":"0.33 ML/KG 1 FOIS/J","duration":"QSP 5 JOURS"},{"name":"ALLERTINE SIROP 1 MG/","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"DEXERYL CREME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"CLOBECORT CREME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_la_gale","name":"LA GALE","groups":{"adulte":{"meds":[{"name":"ASCABIOL SOL","dose":"Selon prescription","duration":"1 FLACON"},{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 BOÎTE"}],"notes":["* J1 : APRÈS UNE DOUCHE CHAUDE DE 20MIN APPLIQUER ET LAISSER SÉCHER PENDANT 10MIN PUIS 2EME APPLICATION","* J2 : 3EME APP SANS LAVER","* J3 : DOUCHE","* POUDRER LE LINGE, LITERIE, VÊTEMENT"]},"adolescent":{"meds":[{"name":"ASCABIOL SOL","dose":"Selon prescription","duration":"1 FLACON"},{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 BOÎTE"}],"notes":["* J1 : APRÈS UNE DOUCHE CHAUDE DE 20MIN APPLIQUER ET LAISSER SÉCHER PENDANT 10MIN PUIS 2EME APPLICATION","* J2 : 3EME APP SANS LAVER","* J3 : DOUCHE","* POUDRER LE LINGE, LITERIE, VÊTEMENT"]},"enfant":{"meds":[{"name":"ASCABIOL SOL","dose":"Selon prescription","duration":"1 FLACON"},{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"XYCARE CP 5MG","dose":"1CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"ALLERTINE SIROP 1 MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 BOÎTE"}],"notes":["* J1 : APRÈS UNE DOUCHE CHAUDE DE 20MIN APPLIQUER ET LAISSER SÉCHER PENDANT 10MIN PUIS 2EME APPLICATION","* J2 : 3EME APP SANS LAVER","* J3 : DOUCHE","* POUDRER LE LINGE, LITERIE, VÊTEMENT"]}}},{"id":"tpl_oxyurose","name":"OXYUROSE","groups":{"adulte":{"meds":[{"name":"VERMOX CP 100 MG","dose":"1CP 2 FOIS/J PENDANT 3 JOURS • PUIS 1CP J15 J16 J17","duration":"1 BOÎTE"},{"name":"EURAX CRÈME 10%","dose":"1 APP 3 FOIS/J","duration":"1 TUBE"}],"notes":[]},"enfant":{"meds":[{"name":"FLUVERMAL SIROP 1000 MG/5ML","dose":"5ML 2 FOIS/J PENDANT 3 JOURS • PUIS 5ML J15 J16 J17","duration":"2 BOÎTE"},{"name":"EURAX CRÈME 10%","dose":"1 APP 3 FOIS/J","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_imp_tigo","name":"IMPÉTIGO","groups":{"enfant":{"meds":[{"name":"AMOXYPEN INJ 1 G","dose":"Selon prescription","duration":"½ INJ"},{"name":"CLARITHRO SIROP 50MG/ML","dose":"0.15ML/KG 2 FOIS/J","duration":"QSP10 JOURS"},{"name":"FUCIDINE CRÈME","dose":"1 APP 3 FOIS/J","duration":"1 TUBE"},{"name":"ALLERTINE SIROP 1MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"HEXOMEDINE SOLUTION","dose":"1APP 2X/J","duration":"1 FLACON"}],"notes":["* EVITER LA MANIPULATION ET LE GRATTAGE","* EVICTION SCOLAIRE PENDANT 1 SEMAINE","* LINGE DE TOILETTE PERSONNEL","* BROSSAGE ET COUPES RÉGULIÈRES DES ONGLES COURTS"]}}},{"id":"tpl_herpes_labiale","name":"HERPES LABIALE","groups":{"adulte":{"meds":[{"name":"ACICLOVIR CP 200 MG","dose":"1CP 5 FOIS/J","duration":"QSP 10 JOURS"},{"name":"ACICLOVIR CREME","dose":"1 APP 5 FOIS/J","duration":"QSP 5 JOURS"}],"notes":["VIT C UPSA EFFERVESCENT CP 1000 MG .. 1 BOÎTE","1CP /J"]},"enfant":{"meds":[{"name":"ACICLOVIR CP 200 MG","dose":"1CP 5 FOIS/J","duration":"QSP 10 JOURS"},{"name":"ACICLOVIR CREME","dose":"1 APP 5 FOIS/J","duration":"QSP 5 JOURS"},{"name":"VIT C UPSA EFFERVESCENT CP 500 MG","dose":"½ CP /J","duration":"1 BOITE"}],"notes":[]}}},{"id":"tpl_zona","name":"ZONA","groups":{"adulte":{"meds":[{"name":"ACICLOVIR CP 200MG","dose":"1CP 5 FOIS/J","duration":"QSP 10 JOURS"},{"name":"ACICLOVIR CREME","dose":"1 APP 5 FOIS/J","duration":"QSP 5 JOURS"},{"name":"XYCARE CP 5MG","dose":"1CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"CELEBREX GLE 200 MG","dose":"1 GLE 3 FOIS/J","duration":"1 BOÎTE"},{"name":"NEUROVIT CP 250/250MG","dose":"1 CP 3 FOIS/J","duration":"2 BOÎTES"},{"name":"COBAMINE INJ 1000 µG","dose":"1 INJ /S","duration":"1 BOÎTES"}],"notes":[]},"enfant":{"meds":[{"name":"ACICLOVIR CP 200MG","dose":"1CP 4 FOIS/J","duration":"QSP 10 JOURS"},{"name":"ACICLOVIR CREME","dose":"1 APP 5 FOIS/J","duration":"QSP 5 JOURS"},{"name":"ALLERTINE SIROP 1MG/ML","dose":"5ML 1 FOIS/J","duration":"1 FLACON"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_p_diculose","name":"PÉDICULOSE","groups":{"adulte":{"meds":[{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"POULLOX LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"},{"name":"MARIE ROSE LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"}],"notes":["* POUDRER LE LINGE, LITERIE, VÊTEMENT","* bien masser la totalité du cuir chevelu et des cheveux avec la lotion.","* laisser agir 15 minutes.","* utiliser votre shampooing sans avoir au préalable rincé les cheveux."]},"adolescent":{"meds":[{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"POULLOX LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"},{"name":"MARIE ROSE LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"}],"notes":["* POUDRER LE LINGE, LITERIE, VÊTEMENT","* bien masser la totalité du cuir chevelu et des cheveux avec la lotion.","* laisser agir 15 minutes.","* utiliser votre shampooing sans avoir au préalable rincé les cheveux."]},"enfant":{"meds":[{"name":"APHTIRIA POUDRE","dose":"Selon prescription","duration":"1 BOÎTE"},{"name":"POULLOX LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"},{"name":"MARIE ROSE LOTION ANTI POUX","dose":"Selon prescription","duration":"1 FLACON"}],"notes":["* POUDRER LE LINGE, LITERIE, VÊTEMENT","* bien masser la totalité du cuir chevelu et des cheveux avec la lotion.","* laisser agir 15 minutes.","* utiliser votre shampooing sans avoir au préalable rincé les cheveux."]}}},{"id":"tpl_goutte","name":"GOUTTE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"ALLOPURINOL CP 100MG","dose":"1CP 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"COLCHICINE CP 1MG","dose":"1CP 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"CELEBREX GLE 200MG","dose":"1 GLE 1 FOIS/J","duration":"2 BOÎTES"},{"name":"FONCITRIL SACHET","dose":"Selon prescription","duration":"1BOITE"}],"notes":["EAU VICHY ++","UNE POCHE DE GLACE PEUT ATTÉNUER LES SYMPTÔMES INFLAMMATOIRES PENDANT 20/30 MINUTES"]}}},{"id":"tpl_abc_s_dentaire","name":"ABCÈS DENTAIRE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE/J","duration":"1 BOÎTE"},{"name":"BI-OROGYL CP 1.5MUI/250MG","dose":"2 CP 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"NOPAIN DS CP 550MG","dose":"1 CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"DOLIPRANE CP 1G","dose":"1 CP 3 FOIS/J","duration":"3 BOITES"}],"notes":[]},"adolescent":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"⅔ INJ"},{"name":"DEXASONE INJ 4 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE 1 FOIS/J","duration":"1 BOÎTE"},{"name":"BI-OROGYL CP 1.5MUI/250MG","dose":"1CP 3 FOIS/J","duration":"QSP 8 JOURS"},{"name":"IBUPROFENE CP 200MG","dose":"1CP 3 FOIS/J","duration":"1 BOÎTES"},{"name":"DOLIPRANE CP 500M","dose":"1CP 3 FOIS/J","duration":"3 BOITES"}],"notes":[]},"enfant":{"meds":[{"name":"VOLTARENE INJ 75 MG/3ML","dose":"Selon prescription","duration":"½ INJ"},{"name":"DEXASONE INJ 4 MG/ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"FLAGYL SIROP 125 MG/5ML","dose":"0.4 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"LEXIN SUSP BUV 250 MG/5ML","dose":"0.3 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 BOÎTES"},{"name":"DOLIPRANE SUPPO 200-300 MG,","dose":"1 SUPPO 3 FOIS/J","duration":"2 BOÎTES"}],"notes":[]}}},{"id":"tpl_mycose_dermique","name":"MYCOSE DERMIQUE","groups":{"adulte":{"meds":[{"name":"FLUKAS GLE 150 MG","dose":"1 GLE/SEMAINE","duration":"QSP 4 SEMAINES"},{"name":"LAMISIL CRÈME","dose":"1 APP 2 FOIS/J","duration":"2 TUBES"},{"name":"KETOCONAZOLE SHAMPOING","dose":"1 APP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_mycose_orale","name":"MYCOSE ORALE","groups":{"adulte":{"meds":[{"name":"FLUKAS GLE 50 MG","dose":"1 GLE 1 FOIS/J","duration":"QSP 2 SEMAINES"},{"name":"MICONAZOLE GEL ORAL","dose":"1 APP 2 FOIS/J","duration":"2 TUBES"}],"notes":[]}}},{"id":"tpl_mycose_vaginale","name":"MYCOSE VAGINALE","groups":{"adulte":{"meds":[{"name":"FLUKAS GLE 150MG","dose":"1 GLE 1 FOIS/S","duration":"QSP 4 SEMAINES"},{"name":"DERMOFIX CREME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"GYNO DERMOFIX OVULE","dose":"1 OVULE CHAQUE 5 JOURS","duration":"3 BOITES"}],"notes":["SI FEMME MARIEE"]}}},{"id":"tpl_onychomycose","name":"ONYCHOMYCOSE","groups":{"adulte":{"meds":[{"name":"LAMISIL CP 250MG","dose":"1 CP 1 FOIS/J","duration":"QSP 06 MOIS"},{"name":"MYCOSTER SOL. FILMOGENE 8%","dose":"1 APP/J • JUSQU'À APPARITION DU NOUVEAU ONGLE","duration":"1 FLACON"}],"notes":[]}}},{"id":"tpl_otomycose","name":"OTOMYCOSE","groups":{"adulte":{"meds":[{"name":"PEVARYL LAIT DERMIQUE","dose":"5 GOUTTES 2 FOIS/J","duration":"1 FLACON"},{"name":"FLUKAS GLE 150MG","dose":"1 GLE/SEMAINE","duration":"QSP 6 SEMAINES"},{"name":"LAMISIL CREME","dose":"1 APP 1 FOIS/J","duration":"QSP 6 SEMAINES"},{"name":"BETADINE DERMIQUE 10%","dose":"1APP 2 FOIS/J PENDANT 8 JOURS","duration":"1 FLACON"}],"notes":["APRÈS 2 SEMAINE LAVAGE PAR SÉRUM SALÉ BETADINÉ","INTERTRIGO"]},"adolescent":{"meds":[{"name":"PEVARYL LAIT DERMIQUE","dose":"5 GOUTTES 2 FOIS/J","duration":"1 FLACON"},{"name":"FLUKAS GLE 150MG","dose":"1 GLE/SEMAINE","duration":"QSP 6 SEMAINES"},{"name":"LAMISIL CREME","dose":"1 APP 1 FOIS/J","duration":"QSP 6 SEMAINES"},{"name":"BETADINE DERMIQUE 10%","dose":"1APP 2 FOIS/J PENDANT 8 JOURS","duration":"1 FLACON"}],"notes":["APRÈS 2 SEMAINE LAVAGE PAR SÉRUM SALÉ BETADINÉ","INTERTRIGO"]},"enfant":{"meds":[{"name":"PEVARYL LAIT DERMIQUE","dose":"5 GOUTTES 2 FOIS/J","duration":"1 FLACON"},{"name":"FLUKAS GLE 150MG","dose":"1 GLE/SEMAINE","duration":"QSP 6 SEMAINES"},{"name":"LAMISIL CREME","dose":"1 APP 1 FOIS/J","duration":"QSP 6 SEMAINES"},{"name":"BETADINE DERMIQUE 10%","dose":"1APP 2 FOIS/J PENDANT 8 JOURS","duration":"1 FLACON"}],"notes":["APRÈS 2 SEMAINE LAVAGE PAR SÉRUM SALÉ BETADINÉ","INTERTRIGO"]}}},{"id":"tpl_aphtose_buccale","name":"APHTOSE BUCCALE","groups":{"adulte":{"meds":[{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"URGO APHTE","dose":"1 APP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"CHLORHEXIDINE BAIN DE BOUCHE","dose":"1 APP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"LIDOCAINE GEL BUCCAL","dose":"1 APP 4 FOIS/J","duration":"1 BOÎTE"},{"name":"COLCHICINE CP 1 MG","dose":"1 CP/J - SI AMELIORATION QSP 06 MOIS - 01 ANS","duration":"QSP 02 MOIS"},{"name":"SOLUPRED CP 20 MG","dose":"20MG PDT 03 JOURS","duration":"QSP 12 JOURS"},{"name":"CELESTENE CP 0.5 MG","dose":"1 CP/J","duration":"QSP 12 JOURS"},{"name":"FLAGYL CP 500 MG","dose":"4 CP 2 FOIS/J À 12 H D'INTERVALLE (JUSTE 2 PRISES)","duration":"1 BOÎTE"},{"name":"FLAGYL OVULE 500 MG","dose":"1 OVULE / J","duration":"QSP 10 JOURS"},{"name":"CIPRO CP 500 MG","dose":"1 CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"ZOMAX CP 500 MG","dose":"2 CP EN UNE SEULE PRISE","duration":"1 BOÎTE"}],"notes":["* HUILE DE SÉSAME","* BICARBONATE SODIQUE","APHTOSE BUCCALE RECIDIVANTE","* SI NON"]}}},{"id":"tpl_hypercholest_rol_mie","name":"HYPERCHOLESTÉROLÉMIE","groups":{"adulte":{"meds":[{"name":"ATORVASTATINE CP 10 MG","dose":"1 CP 1 FOIS/J LA NUIT • 5 MG/J SI CT ENTRE 2,5 ET 3 G/L","duration":"QSP 3 MOIS"}],"notes":["10 MG/J SI CT ENTRE 3 ET 4 G/L","20 MG/J SI INSUFFISANCE CORONAIRE AVÉRÉE","HYGIÈNE DE VIE","* ALIMENTATION RICHE EN FIBRE"]}}},{"id":"tpl_oap","name":"OAP","groups":{"adulte":{"meds":[{"name":"OXYGÉNOTHÉRAPIE 6 L/MIN","dose":"Selon prescription","duration":"SAT O2 > 96%"},{"name":"FUROSEMIDE CP 40 MG","dose":"1 CP 2 FOIS/J AVANT REPAS","duration":"1 BOÎTE"},{"name":"ALDACTONE CP 75MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"}],"notes":["POSITION DEMI-ASSISE","VOIE VEINEUSE PÉRIPHÉRIQUE","G5 % 500 ML/24 H AVEC 2 G DE KCL (PAS DE NACL).","LASILIX INJ 40 MG"]}}},{"id":"tpl_piq_re_d_insecte","name":"PIQÛRE D'INSECTE","groups":{"adulte":{"meds":[{"name":"DEXASONE INJ 4 MG","dose":"Selon prescription","duration":"2 INJ"},{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"XYCARE CP 5MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"LEXIN CP 1G","dose":"1 CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"ZETA-PLUS CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"}],"notes":[]},"enfant":{"meds":[{"name":"DEXASONE INJ 4MG","dose":"Selon prescription","duration":"1INJ"},{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"½ INJ"},{"name":"ALLERTINE SIROP 1MG/ML","dose":"5 ML 1 FOIS/J","duration":"1 BOÎTE"},{"name":"LEXIN SUSP BUV 250MG","dose":"0.3 ML/KG 3 FOIS/J","duration":"1 BOÎTE"},{"name":"ZETA-PLUS CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_les_h_morro_des","name":"LES HÉMORROÏDES","groups":{"adulte":{"meds":[{"name":"DEXASONE INJ 4 MG","dose":"Selon prescription","duration":"1INJ"},{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1INJ"},{"name":"ESOPROTON GLE 30 MG","dose":"1 GLE/J","duration":"1 BOÎTE"},{"name":"DAFLON CP 500 MG","dose":"3 CP 2 FOIS/J PENDANT 4 JOURS • PUIS .. 2 CP 2 FOIS/J PENDANT 4 JOURS • PUIS 1 CP 2 FOIS/J PENDANT 6 JOURS","duration":"QSP 14 JOURS"},{"name":"NEO-HEALER POMMADE","dose":"1 APP 3 FOIS/J PENDANT 03 SEMAINES","duration":"1 TUBE"},{"name":"HEMORRAL POMMADE","dose":"1 APP 3 FOIS/J PENDANT 03 SEMAINES","duration":"1 TUBE"},{"name":"PROCTOLOG SUPPO","dose":"1 SUPPO 1 FOIS/J","duration":"1 BOÎTE"},{"name":"NITRAL CREME","dose":"1 APP/J APRES CHAQUE SELLE","duration":"1 BOÎTE"},{"name":"DIVIDO GLE 75 MG","dose":"1 GLE 2 FOIS/J","duration":"1 BOÎTE"}],"notes":["PERMANGANATE DE POTASSIUM CP 250 MG 1 BOÎTE","1 CP DANS 5L D’EAU TIÈDE 1 FOIS/J"]}}},{"id":"tpl_plaie_plaie_infect_e_abc_s","name":"PLAIE / PLAIE INFECTÉE / ABCÈS","groups":{"adulte":{"meds":[{"name":"LEXIN CP 1000 MG","dose":"1 CP 3 FOIS/J","duration":"2 BOÎTES"},{"name":"FLAGYL CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"ZETA CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"IBUPROFENE CP 400 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"LEXIN SUSP BUV 250 MG","dose":"0.3 ML/KG 3 FOIS/J","duration":"QSP 6 JOURS"},{"name":"FLAGYL SIROP 125 MG/5ML","dose":"0.4 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"ZETA CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 BOÎTE"}],"notes":["SI PLAIE AVEC DÉMANGEAISONS (ZETA PLUS CRÈME 1X2) MAIS PLAIE FERMÉE","CREME ESTHÉTIQUE : KELO-COTE 1 X 2"]}}},{"id":"tpl_ad_nite_adenopathie","name":"ADÉNITE / ADENOPATHIE","groups":{"adulte":{"meds":[{"name":"ZOMAX CP 500MG","dose":"1 CP/J","duration":"QSP 03 JOURS"},{"name":"IBUPROFENE CP 400 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"}],"notes":[]},"enfant":{"meds":[{"name":"ZOMAX SIROP 40 MG/ML","dose":"0.5 ML/KG 1 FOIS/J","duration":"QSP 3 JOURS"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35ML/KG 3 FOIS/J • CONTRÔLE À J15: SI AMÉLIORATION → ARRÊT DU TRT","duration":"1 BOÎTE"}],"notes":["SI NON → BILAN: NFS, RÉTICULOCYTES, FROTTIS SANGUIN, IDR À LA TUBERCULINE, RADIO (FACE ET PROFILE), PONCTION BIOPSIQUE DES ADP, SÉROLOGIE : CMV, HERPÈS, MNI, RUBÉOLE, TOXO, EBV"]}}},{"id":"tpl_hypothyro_die","name":"HYPOTHYROÏDIE","groups":{"adulte":{"meds":[{"name":"LEVOTHYROX 50 µG/J","dose":"LE MATIN À JEUN","duration":"QSP 30 JOURS"},{"name":"APRÈS 1 MOIS","dose":"Selon prescription","duration":"TSH FT4 …………… PUIS AJUSTEMENT DE TRAITEMENT."}],"notes":["BILAN TSH FT4"]}}},{"id":"tpl_diab_te_type_2","name":"DIABÈTE TYPE 2","groups":{"adulte":{"meds":[{"name":"GLUCOPHAGE CP 500 MG","dose":"1CP 2 FOIS/J","duration":"QSP 3 MOIS"},{"name":"AMAREL CP 2MG","dose":"1CP 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"TROIS B CP","dose":"1CP 1 FOIS/J","duration":"QSP 3 MOIS"}],"notes":["GLY CAPILLAIRE : > 1.4G REVENIR DEMAIN À JEUN","GLY CAPILLAIRE À JEUN : > 1.26","BILAN GLY VEINEUSE À JEUN, HBA1C","RÈGLES HYGIÉNO-DIÉTÉTIQUES"]}}},{"id":"tpl_an_mie","name":"ANÉMIE","groups":{"adulte":{"meds":[{"name":"FUMACUR CP 200 MG","dose":"1 CP 2 FOIS/J","duration":"QSP 3 MOIS"},{"name":"VIT C UPSA EFFERVESCENT 1G","dose":"¼ CP 2 FOIS/J","duration":"1 BOITE"},{"name":"ZANITRA CP 5 MG","dose":"1 CP/J","duration":"QSP 3 MOIS"},{"name":"VIT B12 INJ 1000 µG","dose":"1 INJ 1 JOUR/2","duration":"2 BOITES"},{"name":"LEXIN CP 500 MG","dose":"2 CP 2 FOIS/J","duration":"QSP 6 JOURS"},{"name":"FLAGYL CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"CICATRYL /MEBO CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"IBUPROFENE CP 400 MG","dose":"1 CP 3 FOIS/J","duration":"1 BOÎTE"}],"notes":["BILAN : FERRITIN, B12, FNS"]},"enfant":{"meds":[{"name":"SELOFER SIROP 100 MG/5ML","dose":"5 ML 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"ALVITYL SIROP","dose":"5 ML 2 FOIS/J • REFAIRE LE MÊME BILAN APRÈS 3 MOIS","duration":"1 FLACON"},{"name":"LEXIN SUSP BUV 250 MG","dose":"0.3 ML/KG 3 FOIS/J","duration":"QSP 6 JOURS"},{"name":"FLAGYL SIROP 125 MG/5ML","dose":"0.4 ML/KG 3 FOIS/J","duration":"QSP 7 JOURS"},{"name":"CICATRYL / MEBO CRÈME","dose":"1 APP 2 FOIS/J","duration":"1 TUBE"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 BOÎTE"},{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 MG","dose":"Selon prescription","duration":"2 INJ"},{"name":"SOLUPRED CP 20 MG","dose":"1MG/KG/J","duration":"QSP 5 JOURS"},{"name":"CLARITYNE CP 10MG / SOL","dose":"1 CP /J OU 1CM 1 FOIS/J","duration":"1 BTE / 1 FLC"}],"notes":["BILAN : FERRITIN, B12, FNS","BRÛLURE","SI PRÉSENCE DE PHLYCTÈNE :","ON LA PERCE POUR VIDER SON CONTENU"]}}},{"id":"tpl_coqueluche","name":"COQUELUCHE","groups":{"enfant":{"meds":[{"name":"ROVAMYCINE CP 1.5 ET 03 MUI","dose":"100.000 UI/KG 3 FOIS/J","duration":"1 BOÎTE"},{"name":"TOPLEXIL SIROP > 2 ANS","dose":"5 ML 3 FOIS/J","duration":"1 FLACON"},{"name":"DOLIPRANE SIROP 200/300 MG","dose":"5 ML 3 FOIS/J","duration":"1 BOÎTE"},{"name":"ALVITYL SIROP","dose":"5 ML 1 FOIS/J","duration":"1 BOÎTE"}],"notes":[]}}},{"id":"tpl_bouchon_de_c_rumen","name":"BOUCHON DE CÉRUMEN","groups":{"adulte":{"meds":[{"name":"CERULYSE SOL","dose":"1 APP 3 FOIS/J","duration":"1 FLACON"},{"name":"MANHAE GLE","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"2 BOÎTES"}],"notes":["BOUFFÉE DE CHALEUR CHEZ UNE FEMME MÉNOPAUSÉE"]},"adolescent":{"meds":[{"name":"CERULYSE SOL","dose":"1 APP 3 FOIS/J","duration":"1 FLACON"},{"name":"MANHAE GLE","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"2 BOÎTES"}],"notes":["BOUFFÉE DE CHALEUR CHEZ UNE FEMME MÉNOPAUSÉE"]},"enfant":{"meds":[{"name":"CERULYSE SOL","dose":"1 APP 3 FOIS/J","duration":"1 FLACON"},{"name":"MANHAE GLE","dose":"1 GLE 1 FOIS/J","duration":"1 BOITE"},{"name":"DOLIPRANE CP 500 MG","dose":"1 CP 3 FOIS/J","duration":"2 BOÎTES"}],"notes":["BOUFFÉE DE CHALEUR CHEZ UNE FEMME MÉNOPAUSÉE"]}}},{"id":"tpl_nur_sie","name":"ÉNURÉSIE","groups":{"adolescent":{"meds":[{"name":"ANAFRANIL CP 10MG","dose":"1 CP 1 FOIS/J (1H AVANT LE COUCHER) PENDANT 2 MOIS","duration":"QSP 4 MOIS"},{"name":"PUIS","dose":"Selon prescription","duration":"1 CP 1 J/2 PENDANT 1 MOIS"},{"name":"DRIPTANE CP 5MG","dose":"½ CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 2 FOIS/J","duration":"1 BOITE"}],"notes":["EDUCATION PSYCHOLOGIQUE"]},"enfant":{"meds":[{"name":"ANAFRANIL CP 10MG","dose":"1 CP 1 FOIS/J (1H AVANT LE COUCHER) PENDANT 2 MOIS","duration":"QSP 4 MOIS"},{"name":"PUIS","dose":"Selon prescription","duration":"1 CP 1 J/2 PENDANT 1 MOIS"},{"name":"DRIPTANE CP 5MG","dose":"½ CP 2 FOIS/J","duration":"1 BOÎTE"},{"name":"RIABAL CP 30 MG","dose":"1 CP 2 FOIS/J","duration":"1 BOITE"}],"notes":["EDUCATION PSYCHOLOGIQUE"]}}},{"id":"tpl_epistaxis","name":"EPISTAXIS","groups":{"adulte":{"meds":[{"name":"ETAMCYNON INJ 250MG/2ML","dose":"Selon prescription","duration":"2 INJ"},{"name":"DICYNONE CP 250MG","dose":"2CP 3 FOIS/J","duration":"1 BOÎTE"},{"name":"HEC PMD","dose":"1 APP NASALE 4 FOIS/J","duration":"1 TUBE"},{"name":"DOLIPRANE CP 1G","dose":"1CP 3 FOIS/J","duration":"2 BOITES"}],"notes":[]},"enfant":{"meds":[{"name":"ETAMCYNON INJ 250MG/2ML","dose":"Selon prescription","duration":"1 INJ"},{"name":"DICYNONE CP 250MG","dose":"1CP 3 FOIS/J","duration":"1 BOITE"},{"name":"HEC PMD","dose":"1 APP NASALE 4 FOIS/J","duration":"1 BOÎTE"},{"name":"DOLIPRANE SIROP 300 MG","dose":"5ML 3 FOIS/J","duration":"1 BOITE"},{"name":"XATRAL CP 10 MG","dose":"1/2 CP 1 FOIS /J LE SOIR PDT 07 JOURS • PUIS 1 CP/J LE SOIR • RÈGLES HYGIÉNODIÉTÉTIQUES :","duration":"QSP 03 MOIS"},{"name":"PROSTAMED CP 5 MG","dose":"1 CP 1 FOIS/J","duration":"QSP 3 MOIS"}],"notes":["HYPERTROPHIE BÉNIGNE DE LA PROSTATE (HBP)","BILAN : TAUX DE PSA (MARQUEUR TMR)","* DE PREMIER INTENSION","* RÉDUCTION DES APPORTS HYDRIQUES APRÈS 18 HEURES."]}}},{"id":"tpl_oreillon","name":"OREILLON","groups":{"enfant":{"meds":[{"name":"HUCLAR SIROP 50MG/ML","dose":"0.15 ML/KG 2 FOIS/J","duration":"QSP 6 JOURS"},{"name":"MAXILASE SIROP","dose":"10 ML 3 FOIS/J","duration":"1 FLACON"},{"name":"IBUPROFÈNE SIROP 20 MG/ML","dose":"0.35 ML/KG 3 FOIS/J","duration":"1 FLACON"},{"name":"DOLIPRANE ST 200/300 MG","dose":"1 ST 3 FOIS/J","duration":"1 BOITE"},{"name":"CALCIAL SIROP","dose":"½ CÀM 2 FOIS/J","duration":"PENDANT 7 JOURS (J1 - J7)"},{"name":"POLYVIT","dose":"½ CÀM 1 FOIS/J","duration":"DE J8 - J30"},{"name":"OROFER SIROP 50 MG/5ML","dose":"0.25 ML/ KG/ 2 FOIS/J","duration":"DE J30 À 6 MOIS"},{"name":"ALLERTINE SIROP","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"HEXAMIDINE SOLUTION","dose":"1 APPL 2×/J","duration":"1 FLACON"},{"name":"PARACÉTAMOL SUPPO","dose":"15 MG/KG/6H","duration":"1 BOÎTE"},{"name":"LEXIN SUSP BUV 250 MG","dose":"0.3ML/KG 3 FOIS/J","duration":"QSP 6 JOURS"},{"name":"SI SÉVÈRE ACICLOVIR CP 200 MG","dose":"1 CP 4 FOIS/J","duration":"QSP 5 JOURS"}],"notes":["PETIT POIDS DE NAISSANCE","(POIDS < 2500 G)","VARICELLE","* ÉVICTION SCOLAIRE DE 10 J"]}}},{"id":"tpl_acn","name":"ACNÉ","groups":{"adulte":{"meds":[{"name":"ADAPALÈNE (DIFFERINE) CRÈME","dose":"1 APP/J LE SOIR PENDANT 1 MOIS • PUIS 1 APP 3 FOIS/S","duration":"QSP 3 MOIS"},{"name":"CUTACNYL CRÈME","dose":"1 APP/J LE SOIR PENDANT 1 MOIS • PUIS 1 APP 3 FOIS/S","duration":"QSP 3 MOIS"},{"name":"ACNESTOP CRÈME","dose":"1 APP/J LE SOIR","duration":"QSP 1 MOIS"},{"name":"BIONNEX/ PAPULEX GEL NETTOYANT","dose":"2X/J","duration":"1 TUBE"},{"name":"BIONNEX CRÈME HYDRATANTE","dose":"1 APP/J LE SOIR","duration":"1 TUBE"},{"name":"ZINC CP 15 MG","dose":"2 CP / J PDT 1MOIS À DISTANCE DES REPAS","duration":"QSP 3 MOIS"},{"name":"AVÈNE CRÈME SOLAIRE /PHOTOBLOCK/ LA ROCHE POSAY","dose":"Selon prescription","duration":"1 TUBE"},{"name":"DOXYCYCLINE CP 100 MG","dose":"1 CP 1 FOIS/J LE SOIR PDT 15JR • PUIS ½ CP/J PDT 15JR","duration":"QSP 1 MOIS"},{"name":"CURACNÉ CP 5/10/20","dose":"1 CP 1 FOIS/J","duration":"QSP 1 MOIS"},{"name":"XÉLOPLASTINE POMMADE","dose":"1 APP PLUSIEURS FOIS /J","duration":"1TUBE"},{"name":"MYCOCIDE POMMADE","dose":"1 APP 2 FOIS /J","duration":"1TUBE"},{"name":"DAFLON CP 500 MG","dose":"1 CP 2 FOIS /J","duration":"1 BOÎTE"},{"name":"GINKOR FORT GLE 300 MG","dose":"1 GLE 2 FOIS /J","duration":"1 BOÎTE"},{"name":"ALVITYL SIROP","dose":"5-10 ML 1 FOIS /J","duration":"1 FLACON"},{"name":"APPÉTIT KID SIROP","dose":"10 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"BIO MAX BIOVIT SIROP","dose":"5 ML 1 FOIS /J","duration":"1 FLACON"},{"name":"BIOMAX APPETIT MAX SIROP","dose":"5 ML 1 FOIS/J","duration":"1 FLACON"},{"name":"FUMACUR CP 200 MG","dose":"1 CP 2 FOIS /J","duration":"QSP 03 MOIS"},{"name":"VIT C CP 1G","dose":"½ CP 2 FOIS /J","duration":"QSP 03 MOIS"},{"name":"BIOMAX ZINC CP 20 MG","dose":"1 CP 1 FOIS/J","duration":"1 BOÎTE"},{"name":"BIOMAX ANTI CHUTE GLE","dose":"1 GLE 1 FOIS/J","duration":"1 BOÎTE"}],"notes":["BILAN : TSH, TESTOSTERONE, OESTROGENE, OESTRADIOL (À LA RECHERCHE DU SOPK),","SI BILAN NORMAL : RÈGLES HYGIÉNO-DIÉTÉTIQUES","TRAITEMENT DE L’ACNÉ LÉGÈRE :","RÉTENTIONNELLE :"]}}},{"id":"tpl_hypotension_orthostatique","name":"HYPOTENSION ORTHOSTATIQUE","groups":{"adulte":{"meds":[{"name":"SEGLOR GOUTTES 2 MG/ML","dose":"Selon prescription","duration":"DOSE A VÉRIFIE"}],"notes":["RECHERCHER LA CAUSE :","* HYPOTENSION POST-PRANDIALE CHEZ LE SUJET ÂGÉ.","* DÉSHYDRATATION","* ANÉMIE"]}}},{"id":"tpl_fissure_anale","name":"FISSURE ANALE","groups":{"adulte":{"meds":[{"name":"CELEBREX CP 200 MG","dose":"1 CP 1 FOIS /J","duration":"2 BOÎTES"},{"name":"BEPANTHEN POMMADE","dose":"1 APP 3 FOIS/J","duration":"1 TUBE"},{"name":"DUPHALAC SIROP","dose":"10ML 3 FOIS/J","duration":"1 FLACON"},{"name":"XYLOCAINE GEL","dose":"1 APP 3 FOIS/J","duration":"1 TUBE"}],"notes":[]}}},{"id":"tpl_c_phal_e","name":"CÉPHALÉE","groups":{"adulte":{"meds":[{"name":"LEXIN CP 1G","dose":"1CP 2XJ","duration":"QSP 7 JOURS"},{"name":"FUCIDINE CRÈME","dose":"1APP 3XJ","duration":"1 TUBE"},{"name":"IBUPROFENE CP 400MG","dose":"1CP 3XJ","duration":"1 BOÎTE"},{"name":"CHLORHEXIDINE SOLUTION","dose":"1 TOILETTE 2 XJ","duration":"1 FLACON"},{"name":"FLUKAS GLE150 MG","dose":"1 GLE/SEMAINE","duration":"QSP 1 MOIS"},{"name":"TERBINAFINE CREME","dose":"1APP 2X/J","duration":"1TUBE"},{"name":"KETODERM/PEVARYL CREME","dose":"1 APP 2X/J","duration":"QSP 1 MOIS"},{"name":"BETADINE SOL","dose":"1 APP 2X/J PENDANT 8 JOURS","duration":"1 FLACON"},{"name":"BETASONE PMD 0.5 MG","dose":"1 APP 2 FOIS/J","duration":"2 TUBES"},{"name":"DAIVONEX PMD 50 MG","dose":"1 APP 2 FOIS/J","duration":"2 TUBES"},{"name":"DRIPTANE CP 5 MG","dose":"1CP 3XJ","duration":"1 BOITE"},{"name":"COLPOTROPHINE OVULE","dose":"1 OVULE/J","duration":"QSP 1 MOIS"},{"name":"MINOXIDIL LOTION 2%/5%","dose":"1 APP 2X/J SUR LA ZONE ALOPÉCIQUE • AVEC MASSAGE DOUX","duration":"QSP 3 MOIS"},{"name":"BIOMAX ANTI CHUTE GLE","dose":"1 GLE 1X/J","duration":"QSP3 MOIS"},{"name":"BIOTINE OR","dose":"1 GLE 1X/J","duration":"QSP3 MOIS"},{"name":"CLOBECORT CRÈME","dose":"1 APP /J","duration":"QSP 3 MOIS"},{"name":"ZINC CP 15 MG","dose":"1 CP 2X/J","duration":"QSP 3 MOIS"},{"name":"PÉNICILLINE G INJ 12 MU/J","dose":"Selon prescription","duration":"QSP 2 JOURS"},{"name":"ORACILLINE CP 1MUI","dose":"1 CP 3X/J","duration":"QSP 15 JOURS"},{"name":"LOVENOX INJ 0.2","dose":"1 INJ /J EN SC","duration":"QSP 7 JOURS"},{"name":"AMOXYPEN INJ 1 G","dose":"1G X3/J (EN IVL PERF 30MIN)","duration":"QSP 2 JOURS"},{"name":"AUGMENTIN CP 1G","dose":"1CP 3X/J","duration":"QSP 15 JOURS"},{"name":"BÉTADINE DERMIQUE 10%","dose":"1APP 3X/J","duration":"1 FLACON"},{"name":"ATENOLOL CP 50 MG","dose":"1 CP 1 FOIS/J","duration":"QSP 3 MOIS"},{"name":"LEXOMIL CP 1.5MG","dose":"1/2 CP 3 FOIS/J","duration":"QSP 10 JOURS"}],"notes":["RECHERCHER LA CAUSE :","* TROUBLE DE LA RÉFRACTION ?","* SINUSITE ?","* OTITE MOYENNE ?"]}}},{"id":"tpl_congestion_nasale","name":"CONGESTION NASALE","groups":{"adulte":{"meds":[{"name":"VOLTARENE INJ 75 MG","dose":"Selon prescription","duration":"1 INJ"},{"name":"DEXASONE INJ 4 MG","dose":"Selon prescription","duration":"2 INJ"},{"name":"DOLIRHUME CP 500/30 MG","dose":"2 CP 2 FOIS/J","duration":"1 BOITE"},{"name":"XYDOL RHUME CP 200/30 MG","dose":"2 CP 2 FOIS/J","duration":"1 BOITE"},{"name":"XYCARE CP 5 MG","dose":"1 CP /J","duration":"1 BOÎTE"},{"name":"SOLUPRED CP 20 MG","dose":"2 CP /J PDT 05 JOURS","duration":"1 BOÎTE"},{"name":"ZINNAT CP 500 MG","dose":"1 CP 2 FOIS/J","duration":"QSP 5 JOURS"}],"notes":["SI FIÈVRE :"]}}},{"id":"tpl_angor_d_effort_stable","name":"ANGOR D’EFFORT STABLE","groups":{"adulte":{"meds":[{"name":"ASPIRINE CARDIO CP 100 MG","dose":"1 CP/J","duration":"QSP 3 MOIS"},{"name":"BISOPROLO CP 5 MG","dose":"1 CP/J","duration":"QSP 3 MOIS"},{"name":"TAHOR CP 20 MG","dose":"1 CP/J","duration":"QSP 3 MOIS"},{"name":"RISORDAN LP CP 20 MG","dose":"1 CP/J PROGRESSIVEMENT","duration":"QSP 3 MOIS"}],"notes":["BILAN : ECG, CHOLE TOTAL, LDL, HDL, TRIGLYCERIDE, FONCTION RÉNALE, FNS.","* ARRÊT DU TABAC","* RÉGIME HYPOCHOLESTÉROLÉMIANT","* ACTIVITÉ PHYSIQUE RÉGULIÈRE ET ADAPTÉE : 30 MIN DE MARCHE TOUS LES JOURS"]}}}];
-    let diagTplAgeOverride = 'auto';
-    let diagTplPatientDob = '';
+    // === ONE-TIME CLEANUP: Remove deleted Ordonnances Types system & its auto-added meds ===
+    (function runOrdonnancesTypesPurgeV50() {
+      const BUILTIN_MED_KEYS = new Set(["aciclovir cp. 200mg", "aciclovir crème 5%", "aciclovir n.s susp.buv. 200mg\\5ml", "acm novophane ds", "acm novophane k", "acm novophane shampooing sebo-regulateur", "acm novophane shampooing ultra-nutritif", "acm sedacalm crème apaisante", "acm sedacalm shampooing", "acm sensitelial crème hydratante", "acm sensitelial gel nettoyant", "acnestop crème 1%", "acticarbine cp.", "adex lp cp. 1.5mg", "advil susp.buv. 20mg\\ml", "akaryd cp. 10mg", "aldactone cp. 75mg", "aldomet cp. 250mg", "algifen susp.buv. 20mg\\ml", "allertine cp. 10mg", "allertine sp. 0.1%", "allopurinol caps. 100mg", "alvityl cp.", "alvityl sp.", "amarel cp. 1mg", "amarel cp. 2mg", "amarel cp. 3mg", "amarel cp. 4mg", "amarel cp. 6mg", "amikoz gle. 150mg", "amikoz gle. 50mg", "amlor gle. 10mg", "amlor gle. 5mg", "amoclan 8:1 pdre. susp. buv. 100mg\\12.5\\1ml", "amoclan 8:1 sacht. 1g\\125mg", "amoclan bid cp. 875mg\\125mg", "amoxicilline cp. 1g", "anafranil cp. 10mg", "antag gle. 20mg", "antium gle. 20mg", "antium gle. 40mg", "aphtiria poudre", "apidra solostar 100ui\\ml", "aprovasc cp. 150mg\\10mg", "aprovasc cp. 150mg\\5mg", "aprovasc cp. 300mg\\10mg", "aprovasc cp. 300mg\\5mg", "aprovel cp. 150mg", "aprovel cp. 300mg", "aprovel cp. 75mg", "aradex cp. 150mg", "aradex cp. 300mg", "aritz cp. 10mg", "arovan cp. 10mg", "arovan cp. 20mg", "arovan cp. 40mg", "arovan cp. 80mg", "articosamine cp. 500mg", "articure plus", "artiz cp. 10mg", "artiz sol.buv. 10mg\\ml", "ascabiol lotion 10%\\2%", "aspec cp. 100mg", "aspegic adultes sacht. 1g", "aspegic nourrison sacht. 100mg", "aspirine cardio cp. 100mg", "asthalin sol. pour inhalation 5mg\\ml", "atacand cp. 16mg", "atacand cp. 4mg", "atacand cp. 8mg", "atarax cp. 100mg", "atarax cp. 25mg", "atelol cp. 100mg", "atenor cp. 100mg", "atepadene gle. 30mg", "ator cp. 10mg", "ator cp. 20mg", "ator cp. 40mg", "ator cp. 80mg", "atorin cp. 10mg", "augmentin adulte sacht. 1g\\125mg", "augmentin enfant sacht. 500mg\\62.5mg", "augmentin enfant susp.buv. 100mg\\12.5mg", "augmentin nourrisson susp.buv. 100mg\\12.5mg", "bactrim cp. 400mg\\80mg", "bactrim forte cp. 800mg\\160mg", "bandelettes reactives pour analyse d'urine", "bandelettes reactives pour lecteur glycemie", "barrad gel", "beconase susp. nasale 50µg\\bouffe", "bedelix sacht. 3g", "bepanthen pmd. 5%", "betacrovis sol.buv. 0.5mg\\ml", "betadine dermique sol.derm 10%", "betaserc cp. 24mg", "betasone cp. 0.5mg", "betasone pmd.derm. 0.05%", "betasone pmd.derm. 0.1%", "bi-orogyl cp. 1.5mui\\250mg", "biafine creme", "bilaxten cp. 20mg", "biofenac l.p cp. 100mg", "biolyse serum physiologique", "biomax antichute", "biomax appetit max caps.", "biomax appetit max sp.", "biomax biocharbon", "biomax bioveine caps. 250mg", "biomax biovit caps.", "biomax biovit sp.", "biomax cardiomax", "biomax colic block", "biomax lactomax", "biomax mag max", "biomax melatonine caps. 3mg", "biomax omega kids", "biomax pastille respi-max (citron et miel)", "biomax pastille respi-max (gingembre)", "biomax pastille respi-max (orange)", "biomax respimax", "biomax suprabiotique", "biomax vitamine e", "biomax zinc caps. 20mg", "bionnex crème hydratante", "bionnex gel nettoyant", "bipreterax cp. 5mg\\1.25mg", "biprotens cp. 10mg", "biprotens cp. 5mg", "blopress cp. 16mg", "blopress cp. 8mg", "blopress plus cp. 16mg\\12.5mg", "blopress plus cp. 8mg\\12.5mg", "brequal inhal. 500µg\\50µg", "bronchocalm adulte sp. 0,20%", "bronchocalm enfant sp. 0,10%", "budecort aérosol 200µg\\dose", "byzolex cp. 10mg", "byzolex cp. 5mg", "calcial sp. 10%", "calcibronat cp. eff. 2g", "calcidose sacht. 500mg", "calmazen lp", "carbimazole cp. 5mg", "caspa gtte.buv.", "cefazal inj. 1g", "cefimax cp. 200mg", "cefimax sp. 100mg\\5ml", "cefimax sp. 40mg\\5ml", "celebrex gle. 100mg", "celebrex gle. 200mg", "celestene chronodose susp. inj. 2.70mg\\3mg", "celestene chronodose susp. inj. 2.7mg", "celestene cp. 0.5mg", "celestene gtte.buv.. 0.5mg\\ml", "cephadar gle. 500mg", "cerulyse sol.auri 5g\\100ml", "cetirizine gtte.buv. 10mg\\ml", "chondroflex gle. 500mg\\400mg", "cicatryl crème", "cicatryl gel silicone", "cicolina sol.buv. 100mg\\ml", "cipro cp. 500mg", "cipro cp. 750mg", "ciprodar cp. 500mg", "ciprolon cp. 250mg", "ciprolon cp. 500mg", "ciprolon cp. 750mg", "clamoxyl cp. 1g", "clamoxyl gle. 500mg", "clamoxyl inj. 1g", "clamoxyl inj. 500mg", "clamoxyl susp.buv. 250mg\\5ml", "clamoxyl susp.buv. 500mg\\5ml", "claridar cp. 250mg", "claridar cp. 500mg", "claridar susp.buv. 125mg\\5ml", "claridar susp.buv. 250mg\\5ml", "clarithro cp. 500mg", "clarithro susp.buv. 25mg\\ml", "clarithro susp.buv. 50mg\\ml", "clarityne cp. 10mg", "clarityne sp. 5mg\\5ml", "clenil aérosol 250𝝁g", "clobecort crème 0.05%", "clofenal enfant supp. 25mg", "clofenal gle. 50mg", "clofenal inj. 75mg\\3ml", "clofenal l.p gle. 75mg", "clofenal supp. 100mg", "clogel gel 1%", "clomycine pmd. opht. 1%", "clopramid amp.inj. 10mg\\2ml", "clopramid sol.buv. 1mg\\ml", "clotasol crème.derm 0.05%", "clotasol pmd. 0.05%", "clovirax cp. 200mg", "clovirax crème 5%", "co aprosart cp. 150mg\\12.5mg", "co aprosart cp. 300mg\\12.5mg", "co aprosart cp. 300mg\\25mg", "co aprovel cp. 150mg\\12.5mg", "co aprovel cp. 300mg\\12.5mg", "co aprovel cp. 300mg\\25mg", "co aradex cp. 300mg\\25mg", "co hysartan cp. 50 mg\\12.5 mg", "co norta cp. 50mg\\12.5mg", "co norta fort cp. 100mg\\25mg", "co paralgan cp. 400mg\\20mg", "co sarteg 160mg\\25mg", "co sarteg cp. 160mg\\12.5mg", "co sarteg cp. 80mg\\12.5mg", "co tareg cp. 160mg\\12.5mg", "co tareg cp. 160mg\\25mg", "co tareg cp. 80mg\\12.5mg", "cobamine sol.inj. 1000µg", "cobavit sol.inj. et buv. 1000µg", "codoliprane cp. 400mg\\20mg", "colchicine cp. 1mg", "coversyl cp. 4mg", "coversyl cp. 5mg", "coversyl cp. 8mg", "cozaar cp. 100mg", "cozaar cp. 50mg", "crestadis cp. 10mg", "crestatine cp. 10mg", "crestor cp. 20mg", "cronolone-neo pmd.ophtalmique 0.35%\\0.1%", "curacne caps. 10mg", "curacne caps. 20mg", "curacne caps. 5mg", "cutacnyl gel 5%", "cymoxetine cp. 60mg", "daktarin gel buccal 2%", "debridat cp. 100mg", "debridat cp. 200mg", "debridat susp. buv. 0,787\\(100g)", "denacine lotion 1%", "depadium cp. 10 mg", "depretine cp. 10mg", "depretine cp. 20mg", "dermasone gtte. 0.05%", "dermasone lotion 0,05%", "dermobacter lotion (0,5-0,2)g\\ml", "dermofix crème 2%", "dermofix gel 2%", "desacrovis cp. 0.5mg", "deslor cp. 5mg", "deslor sp. 0.5mg\\ml", "desonette cp. 75µg", "desonide creme 1%", "dexamethasone inj. 4mg\\ml", "dexametyd inj. 4mg\\ml", "dexasone inj. 4mg\\ml", "dexatek collyre. 3mg\\ml+1mg\\ml", "dexeryl crème", "dexilant gle. 30mg", "dexthera inj. 4mg\\ml", "diaglinide cp. 0.5mg", "diaglinide cp. 1mg", "diaglinide cp. 2mg", "diamicron cp. 30mg", "diamicron cp. 60mg", "diamicron cp. 80mg", "diamox cp. 250mg", "diaphag cp. 80mg", "dicef gle. 500mg", "dicetel cp. 100mg", "diclamid inj. 75mg\\3ml", "dicloced collyre 1mg\\ml", "dicynone amp.inj. 250mg\\2ml", "dicynone cp. 250mg", "digestat supp. 100mg", "dimepra gle. 2mg", "diosmine cp. 600mg", "diovenor cp. 600mg", "dipronad susp. inj. 5mg\\2mg", "diprosone crème 0.0005", "diprostene susp. inj. 5mg\\2mg", "divido gle. 75mg", "dogmatil gle. 50mg", "dogmatil sol.buv. 25mg\\cac", "doli rhume cp. 500mg\\30mg", "doliprane cp. 1g", "doliprane cp. 500mg", "doliprane cp.eff. 500mg", "doliprane sacht. 100mg", "doliprane sacht. 150mg", "doliprane sacht. 200mg", "doliprane sacht. 300mg", "doliprane sacht. 500mg", "doliprane sp. 2.4%", "doliprane supp. 100mg", "doliprane supp. 150mg", "doliprane supp. 200mg", "doliprane supp. 300mg", "dolyc cp. 1g", "domperone cp. 10mg", "domperone susp.buv. 1mg\\ml", "donicort pulv. nasale 64µg", "dotur cp. 100mg", "douce plus pmd.dermique", "doxycycline cp 100 mg", "driptane cp. 5mg", "duphalac sol.buv. 10g\\15ml", "duspatalin cp. 100mg", "duspatalin gle. 200mg", "dysentyl gle. 200mg", "désonide creme 1%", "ebasta cp. 10mg", "econaz sol. app. local 1%", "ecovar ovule 150mg", "efferalgan codeine cp. 500mg\\30mg", "efferalgan cp. 500mg", "efferalgan cp.eff. 500mg", "efferalgan sp. 3%", "efferalgan vit c cp. 500mg\\200mg", "effidigest cp.eff.", "effidigest sacht.", "elerax cp. 25mg", "emag amp. buv. 1.5g\\5ml", "escitalopram cp. 10mg", "escitol cp. 10mg", "esoproton gle. 30mg", "esoral gle. 20mg", "esoral gle. 40mg", "etofan cp. 90mg", "eucarbon cp. 400mg", "eurax crème 10%", "evexia appetit vit", "evopranol cp. 40mg", "exforge cp. 10mg\\160mg", "exforge cp. 5mg\\160mg", "exforge cp. 5mg\\80mg", "exirb cp. 150mg\\5mg", "exirb cp. 300mg\\5mg", "exval cp. 10mg\\160mg", "exval cp. 5mg\\160mg", "exval cp. 5mg\\80mg", "ezilax sol.buv. 10g\\15ml", "famodine cp. 20mg", "famotidine mabo cp. 40mg", "feldene cp. 20mg", "feldene inj. 20mg", "fer 3+ amp.buv. 100mg\\5ml", "ferro sanol gyn gle. 454,13 mg equiv fer +80mg\\1mg", "flagyl cp. 250mg", "flagyl cp. 500mg", "flagyl ovule gyn. 500mg", "flagyl susp.buv 125mg\\5ml", "flazol cp. 500mg", "flazol susp.buv. 125mg\\5ml", "flecaine cp. 100mg", "flex har gel", "flex vicks gel", "flixasone sol.nasale 50µg\\dose", "flixonase sol.nasale 50µg\\dose", "flixotide susp.inhal. 125µg\\dose", "flixotide susp.inhal. 250µg\\dose", "flixotide susp.inhal. 50µg\\dose", "flucand gle. 150mg", "flucand gle. 50mg", "fludex cp. 1.5mg", "fluidabak collyre 1,5%", "flukas gle. 150mg", "flukas gle. 50mg", "flulix collyre 1mg\\ml", "fluvermal cp. 100mg", "fluvermal susp.buv. 100mg\\5ml", "fonitra cp. 5mg", "foradil inhal. 12µg", "forlax sacht. 10g", "forlax sacht. 4g", "fortazaar cp. 100mg\\25mg", "free gaz cp. à croquer 80mg", "fucidine cp. 250 mg", "fucidine pmd. 2%", "fucithalmic gel ophtalmique 1%", "fumacur cp. 200mg", "furosan cp. 500mg", "furozal cp. 40mg", "gabatrex gle. 300mg", "gantanil cp. 500 mg", "gatimox sacht. 500mg\\267mg", "gectapen inj. 1mui", "gectapen inj. 500,000ui", "gelphore amp.buv. 1000mg", "gentaxyn inj. 40mg\\2ml", "gentaxyn inj. 80mg\\2ml", "gizlan cp. 150mg", "gizlan cp. 300mg", "gizlan duo cp. 150mg\\10mg", "gizlan duo cp. 150mg\\5mg", "gizlan duo cp. 300mg\\10mg", "gizlan duo cp. 300mg\\5mg", "gizlan plus cp. 150mg\\12.5mg", "gizlan plus cp. 300mg\\12.5mg", "gizlan plus cp. 300mg\\25mg", "glucoflex gle. 750mg", "glucophage cp. 1g", "glucophage cp. 500mg", "glucophage cp. 850mg", "glycenorm cp. 0.5mg", "glycerine adulte supp. 1.8g", "glycerine bebe supp. 0,72g", "glycerine enfant supp. 1.2g", "gripex gle. 50mg\\4mg", "gynodermofix ovule. 300mg", "h f m pmd. 27g\\20g", "h. e. c. gel pour application cutanée et nasale", "hassalyse sp. 1mg\\5ml", "hemor relax crème", "hemor relax supp.", "heptagyl sp. 2mg\\120ml", "hexamidine sol. 0.1%", "hexaspray collutoire 0,75 \\30", "histagan cp. 2mg", "histagan sp. 0.5mg\\5ml", "huile de paraffine", "humalog 100ui\\1ml (3.5mg\\1ml)", "humalog mix 25 100ui\\1ml(3.5mg\\ml)", "humalog mix 50 100ui\\1ml(3.5mg\\ml)", "humex toux seche adulte sp. 20mg\\15ml", "humex toux seche enfant sp. 5mg\\5ml", "hyaludent gel gingival", "hydrex cp. 25mg", "hydrocortisone cp. 10mg", "hysartan cp. 100mg", "hysartan cp. 50mg", "hytacand cp. 16mg\\12.5mg", "hytacand cp. 8mg\\12.5mg", "hyxeryl crème", "hyzaar cp. 50mg\\12.5mg", "ibuthol gel 5%\\3%", "ideos cp.à succer 1.25g\\400ui", "ideos cp.à succer 500mg\\400ui", "imurel cp. 50mg", "imuzole cp. 500mg", "indocollyre collyre 0.1%", "inexium gle. 20mg", "inexium gle. 40mg", "inphadium sp. 0.2mg\\ml", "irys cp. 1mg", "irys cp. 2mg", "irys cp. 3mg", "irys cp. 4mg", "irys cp. 6mg", "isolact sacht. 66.5%", "isolact sol.buv. 66.5%", "isomag sol.buv. 15%", "isoptyl gtte.buv. 4%", "isospalgine sp. 10mg\\5ml", "ixol sol.buv. 0.3%", "jasmine cp. 3mg\\30µg", "juvamine c cp. à croquer 500mg", "kaligon sp. 15g\\100ml", "kefentech patch. 30mg", "keitycon forte", "kelo-cote gel", "kenacort retard susp.inj. 40mg\\ml", "lamisil cp. 250mg", "lamisil crème 1%", "lansopomp gle. 30mg", "lantus solostar 100ui\\ml", "lanzomed gle. 30mg", "laroxyl gtte.buv. 40mg\\ml", "lasilix cp. 40mg", "lax-sena cp. 15mg", "lax-sena extra fort cp. 25mg", "laznorem gle. 30mg", "lemod-solu inj. 20mg", "lemod-solu inj. 40mg", "levoflox cp. 500mg", "levospasme cp. 160 mg", "levospasme cp. 80 mg", "levothyrox cp. 100µg", "levothyrox cp. 25µg", "levothyrox cp. 50µg", "levothyrox cp. 75µg", "lexin cp. 1g", "lexin gle. 500mg", "lexin sp. 125mg\\5ml", "lexin sp. 250mg\\5ml", "limenda ovule.", "lipanthyl cp. 160mg", "lisinox gle. 20mg", "lisinox gle. 40mg", "loceryl sol. pour application locale 5%", "lomac gle. 20mg", "lomzole gle. 20mg", "lopress cp. 100mg", "lopress lp cp. 200mg", "lopril cp. 25mg", "lopril cp. 50mg", "loradine cp. 10mg", "loradine sp. 1mg\\ml", "lovenox 100mg\\1mlseringues prerem", "lovenox 20mg\\0.2mlseringues prerem", "lovenox 40mg\\0.4mlseringues prerem", "lovenox 60mg\\0.6mlseringues prerem", "lovenox 80mg\\0.8mlseringues prerem", "lowgaz gle. 125mg", "loxen lp gle. 50mg", "luna gel en rollon 50g", "maalox susp.buv. 3.4g\\3.9g\\5ml", "manlocare crème 30ml", "marvelon cp. 0,15mg\\0,03mg", "maxidrol collyre 100mg\\350000ui\\600000ui\\100ml", "maxilase sp. 20 000u ceip", "mebo crème", "melaza gle. 500mg", "meliane cp. 20µg\\75µg", "mentex sp.", "meprenal inj. 20mg\\2ml", "meprenal inj. 40mg\\2ml", "mercilon cp. 0,02\\0,15", "meteolax gle. 125mg\\80mg", "meteospasmyl caps. 60mg\\300mg", "meteoxane gle. 125mg\\80mg", "methotrexate cp. 2.5mg", "metopress l.p. cp. 200mg", "micardis cp. 80mg", "micardis plus cp. 40mg\\12.5mg", "miconazole novagenerics gel buccal 2%", "microval cp. 0.03mg", "migrazen cp. 0.5mg", "migrex cp. 50mg", "moben mg cp.eff. 300mg", "modenum amp.inj. 10mg\\2ml", "momenex pulv.nasale 50µg\\dose", "mono-tildiem cp. 300mg", "montelair cp. 10mg", "montelair cp. à croquer 4mg", "montelair cp. à croquer 5mg", "musclax cp. 500mg", "muxol sol.buv. 0.3%", "mycocide pmd. 10mui\\0,1\\0,25\\100g", "mycoprox crème dermique 1%", "mycoster sol.filmogène 8%", "mydocalm cp. 150mg", "myo xydol cp. 500mg\\200mg", "naabak collyre. 4,9g\\100ml", "naaxia collyre. 4.9g\\100ml", "nadloric cp. 100mg", "nasabec susp. pour pulv. 100µg\\dose", "nasabec susp. pour pulv. 50µg\\dose", "nasacort susp.nasale 55µg\\dose", "natuzen sp. 10mg", "neocalm cp. 150mg", "neocardil cp. 40mg", "neohealar pmd.", "neurovit cp. 250mg\\250mg", "nibiol cp. 100mg", "niflumate supp. 400mg", "niflumene supp. 200mg", "niflumene supp. 400mg", "nitral creme", "nobac nourrisson susp.buv. 50mg\\26.7mg\\ml", "nobac sacht. 50mg\\26.7mg", "nobac susp.buv. 50mg\\26.7mg\\ml", "nopain cp. 275mg", "nopain ds cp. 550mg", "norfloxal cp. 400mg", "norta cp. 50mg", "norta fort cp. 100mg", "notorex gle. 200mg", "novoformine cp. 1000mg", "novoformine cp. 500mg", "novoformine cp. 850mg", "novomix 30 flexpen 100ui\\ml", "novorapid flexpen 100ui\\ml", "nutriciana bi-mag 500", "nutrigest+ magnesium cp.", "nutrigest+ omega 3 caps.", "nutrigest+ selenium", "nutrigest+ vit d3 cp. 50,000ui", "oflotek collyre. 0.3 %", "okage sacht. 5g", "omnicef susp.buv. 125mg\\5ml", "optif jam collyre 0,1%", "orapen cp. 1.5mui", "orapen cp. 1mui", "orapen susp.buv. 250,000ui\\5ml", "orogyl cp. 750,000ui\\125mg", "orokal cp. 200mg", "orokal sp. 100mg\\5ml", "orokal sp. 40mg\\5ml", "oroken cp. 200mg", "oroken sp. 100mg\\5ml", "oroken sp. 40mg\\5ml", "osse d3 cp.à succer 500mg\\400ui", "ossecal sacht. 500mg", "otipax sol.auri", "otofa sol.auri 2.6\\100", "panadol cp. 1g", "panadol cp. 500mg", "panadol extra cp. 500mg\\65mg", "paralgan cp. 1g", "paralgan cp. 500mg", "paroxetine cp. 10 mg", "permanganate de potassium cp. 250 mg", "permixon cp. 160mg", "pevaryl lait 1%", "phloroglucinol cp. 80mg", "physiomag amp. buv. 1.5g\\5ml", "physiomer spray nasal", "planadix liquiz sacht. 200mg\\5ml", "planadix liquiz sacht. 300mg\\7.5ml", "polaramine cp. 2mg", "polaramine sp. 0.5mg\\5ml", "polydexa sol.auri. 1g\\1mui\\0.1g\\100ml", "polygynax caps. vaginale 35000ui\\35000 ui\\100 000 ui", "ponctuel gtte. buv. 0,75g\\100ml", "precortyl cp. 20mg", "precortyl cp. 5mg", "predo sp. 15mg\\5ml", "proctolog supp. 120mg\\10mg", "prodol cp. 10mg", "prodol cp. 5mg", "profenid cp. 100mg", "profenid inj. 100mg", "profenid supp. 100mg", "prospan sp.", "prostacare cp. 5mg", "prostamed cp. 5mg", "prostasir lp cp. 0.4mg", "prostax lp cp. 10mg", "prosuitex bain de bouche antibactérien 250ml", "proton gle. 10mg", "proton gle. 20mg", "pulmicort aérosol 200µg\\bouffee", "pulmicort susp.pour inhal. 0.5mg\\2ml", "pulmicort susp.pour inhal. 1mg\\2ml", "pyostacine cp. 500mg", "rabwalyse sp. 0.4mg\\ml", "rapidus cp. 50mg", "regulax gel par voie rectale 0.12g", "relaxan cp. 4mg", "respinhal spray nasal 0.05%", "restamine cp. 10mg", "restamine sp. 5mg\\5ml", "retarcilline pdre. sol. inj. 1.2mui", "rhinathiol sp. 2%", "rhinathiol sp. 5%", "rhumafed cp. 2.5mg\\50mg\\300mg", "riabal compound cp. 30mg\\325mg", "riabal cp. 30mg", "rifex cp. 120mg", "rifex cp. 180mg", "rovamycine cp. 1.5mui", "rovamycine cp. 3mui", "rovamycine susp.buv. 0.375mui\\5ml", "roxamed cp. 150mg", "roxid cp. 150mg", "rumabrex gle. 100mg", "rumabrex gle. 200mg", "saforelle gel intime", "salbutamol sp. 2mg\\5ml", "sapofen cp. 400mg", "sapofen cp. 600mg", "sarcand cp. 16mg", "sarcand cp. 4mg", "sarcand cp. 8mg", "sarteg cp. 160mg", "sarteg cp. 80mg", "selofer sp. 100mg\\5ml", "selofer sp. 50mg\\5ml", "seretide diskus 100mcg\\50mcg", "serum physiologique", "simexane gle. 125mg\\80mg", "sinecod sp. 0.15%", "singulair cp. 10mg", "singulair cp. à croquer 4mg", "singulair cp. à croquer 5mg", "sintrom cp. 4mg", "smecta sacht. 3g", "solumedrol inj. 40mg\\2ml", "solupred cp.eff. 20mg", "solupred cp.eff. 5mg", "soluxol sol.buv. 0.3%", "solyne grossesse", "solyne mg cp.eff. 300mg", "solyne vitamine d3 50000ui", "spascol gle. 100mg", "spascol lp gle. 200mg", "spasfon cp. 80mg\\80mg", "spasfon lyoc 80mg", "spasmodyl cp. 80mg", "spasmodyl inj. 40mg\\0,04mg\\4ml", "spiriva pdre.p\\inhal.gle 18µg", "sro (solution de réhydratation orale) sacht.", "sulpiride cp. 50mg", "superstat cp. 10mg", "superstat cp. 5mg", "tabiflex cool gel 1%", "tahor cp. 10mg", "tahor cp. 20mg", "tahor cp. 40mg", "tahor cp. 80mg", "taloprex cp. 10mg", "tamsir lp cp. 0.4mg", "tanakor gtte.buv. 40mg\\ml", "tanganil cp. 500 mg", "tardyferon b9 cp. 50mg\\0.35mg", "tardyferon cp. 80mg", "tareg cp. 160mg", "tareg cp. 80mg", "telfast cp. 120mg", "telfast cp. 180mg", "telmisarte cp. 40mg", "telmisarte cp. 80mg", "telmisarte+ cp. 40mg\\12.5mg", "telmisarte+ cp. 80mg\\12.5mg", "telmisarte+ cp. 80mg\\25mg", "tensodipine cp. 5mg", "tensoprel cp. 25mg", "terapred cp. 16mg", "terapred cp. 4mg", "therafresh collyre 0.2%", "thymoseptine sp.", "tifen cp. 1mg", "tifen sp. 1mg\\5ml", "timonal sp. 10mg\\5ml", "tiopam nourrissons sacht. 10mg", "tirlor cp. 10mg", "tobrex collyre 300,000ui", "toujeo solostar", "tresiba 100ui\\ml", "trois b cp. 125mg\\125mg\\0.55mg", "trombix cp. 20mg", "ultrabiotique", "ultrabiotique infantile", "ultrabiotique instant", "unisia cp. 8mg\\5mg", "uricare sacht. 3g", "valens cp. 10mg", "vavo crème 2%", "vavo shampoo 2%", "vaxigrip", "ventoline aérosol 100µg\\bouffee", "viactal cp. 50mg", "viagra cp. 50mg", "vibac collyre. 1.5%", "vircet cp. 200mg", "vit c cp. 500mg", "vit c cp.eff. 1g", "vit d3 amp.buv. 200 000ui", "vitamag amp. buv. 1.5g\\5ml", "vogalene supp. 5mg", "voltarene emulgel 1%", "vomi kid sp.", "vomiteb cp.", "vomiteb sp.", "votrex cp. 50mg", "votrex rapid cp. 50mg", "votrex retard cp. 75mg", "xalaprost collyre 0.005%", "xaria cp. 200mg", "xatral lp cp. 10mg", "xatral lp cp. 5mg", "xycare cp. 5mg", "xydol cp. 200mg", "xydol cp. 400mg", "xydol cp. 600mg", "xydol enfants et nourrissons susp.buv. 20mg\\ml", "xydol gyn cp. 100mg", "xydol rhume cp. 200mg\\30mg", "zalerg collyre 0.25mg\\ml", "zanidip cp. 10mg", "zanitra cp. 5mg", "zeal kids gtte.buv.", "zeal sp.", "zeclar cp. 250mg", "zeclar cp. 500mg", "zeclar susp.buv. 125mg\\5ml", "zeclar susp.buv. 250mg\\5ml", "zecuf sp.", "zeta crème 2%", "zeta plus crème 2%\\0.1%", "zeta pmd. 2%", "zibrat cp. 150mg", "zibrat cp. 300mg", "zinetal cp. 250mg", "zinetal cp. 500mg", "zinnat cp. 250mg", "zinnat cp. 500mg", "zinnat susp.buv. 125mg\\5ml", "zithromax cp. 500mg", "zolamide collyre 2%", "zolamide+ collyre 2%\\0.5%", "zoloft gle. 50 mg", "zomax cp. 500mg", "zomax gle. 250mg", "zomax susp.buv. 40mg\\ml", "zopra gle. 30mg", "zostine cp. 20mg", "zostine cp. 40mg", "zovirax cp. 200mg", "zovirax crème 5%", "zovirax pmd.ophtalmique 3%", "zyloric cp. 100mg", "zynax cp. 250mg", "zynax cp. 500mg", "zyrtec cp. 10mg", "zyrtec sol.buv. 10mg\\ml"]);
+      const KNOWN_TPL_EXTRA_KEYS = new Set(["aciclovir cp 200 mg", "aciclovir cp 200mg", "aciclovir creme", "acnestop crème", "adapalène (differine) crème", "aldactone cp 75mg", "allertine sirop", "allertine sirop 1 mg/", "allertine sirop 1 mg/ml", "allertine sirop 1mg/ml", "allopurinol cp 100mg", "alvityl sirop", "amarel cp 2mg", "amoxypen inj 1 g", "anafranil cp 10mg", "appétit kid sirop", "après 1 mois", "articosamine gle 500 mg", "ascabiol sol", "aspirine cardio cp 100 mg", "atenolol cp 50 mg", "atorvastatine cp 10 mg", "augmentin cp 1 g", "augmentin cp 1g", "augmentin susp buv 100 mg/ml", "avène crème solaire /photoblock/ la roche posay", "baby gaz sirop", "bepanthen pommade", "betadine dermique 10%", "betadine sol", "betaserc cp 24mg", "betasone pmd 0.5 mg", "bi-orogyl cp 1.5mui/250mg", "bio max biovit sirop", "bio-charbon", "biomax anti chute gle", "biomax appetit max sirop", "biomax zinc cp 20 mg", "bionnex/ papulex gel nettoyant", "biotine or", "bisoprolo cp 5 mg", "budecort inhalation 200 mcg", "bétadine dermique 10%", "calcial sirop", "caspa sirop", "cefazal inj 1g", "celebrex cp 200 mg", "celebrex gle 100 mg", "celebrex gle 200 mg", "celebrex gle 200mg", "celestene cp 0.5 mg", "cerulyse sol", "chlorhexidine bain de bouche", "chlorhexidine solution", "chondroflex gle 500 mg/400 mg", "cicatryl / mebo crème", "cicatryl /mebo crème", "cipro cp 500 mg", "ciprolon cp 500 mg", "clamoxyl cp 1 g", "claridar cp 500 mg", "clarithro sirop 50mg/ml", "clarityne cp 10mg / sol", "clobecort creme", "clobecort crème", "clomycine pommade ophtalmique", "co-doliprane cp 500 mg/30mg", "co-doliprane cp 500m g/30mg", "co-doliprane cp 500mg/30mg", "cobamine inj 1000 µg", "colchicine cp 1 mg", "colchicine cp 1mg", "colpotrophine ovule", "cronolon - neo pommade 0.1%", "cu", "curacné cp 5/10/20", "cutacnyl crème", "dacryoserum", "dacryoserum collyre", "daflon cp 500 mg", "daivonex pmd 50 mg", "dermofix creme", "dexa inj 4mg/ml", "dexamethasone inj 4 mg/ml", "dexasone inj 4 mg", "dexasone inj 4 mg/ml", "dexasone inj 4 ml", "dexasone inj 4mg", "dexasone inj 4mg/ml", "dexasone inj 4ml", "dexatek collyre", "dexeryl creme", "dicloced collyre 1mg/ml", "dicynone cp 250mg", "diprostene inj 7 mg/ml", "diprostene inj 7 mg/ml après une semaine", "divido gle 75 mg", "doliprane cp 1g", "doliprane cp 500 mg", "doliprane cp 500m", "doliprane cp 500mg", "doliprane sachet 150-300mg", "doliprane sirop 200/300 mg", "doliprane sirop 300 mg", "doliprane st 200/300 mg", "doliprane suppo 150-300 mg", "doliprane suppo 150-300mg", "doliprane suppo 200-300 mg,", "dolirhume cp 500/30 mg", "domperidone cp 10 mg", "domperidone cp 10mg", "dompéridone sirop 1mg/ml", "driptane cp 5 mg", "driptane cp 5mg", "duphalac sirop", "duspatalin gle 200", "eau de vichy", "esoproton gle 30 mg", "etamcynon inj 250mg/2ml", "flagyl cp 500 mg", "flagyl ovule 500 mg", "flagyl sirop 125 mg/5ml", "flukas gle 150 mg", "flukas gle 150mg", "flukas gle 50 mg", "flukas gle150 mg", "fluvermal sirop 1000 mg/5ml", "foncitril sachet", "forlax sachet 4g", "fucidine crème", "fumacur cp 200 mg", "furosemide cp 40 mg", "gabatrex gle 300 mg", "gatimox sachet", "genta inj 40mg", "gentamicine inj 80 mg", "ginkor fort gle 300 mg", "glucophage cp 500 mg", "glycérine ls bébé 0,72 g", "gyno dermofix ovule", "hec pmd", "hemorral pommade", "hexamidine solution", "hexomedine solution", "huclar sirop 50mg/ml", "hyfresh collyre", "ibuprofene cp 200mg", "ibuprofene cp 400 mg", "ibuprofene cp 400mg", "ibuprofène sirop 20 mg/ml", "ibuprofène sirop 20mg/ml", "indocollyre collyre", "kaligon sirop", "keitycon forte gle", "keitycon gle", "ketoconazole shampoing", "ketoderm/pevaryl creme", "lamisil cp 250mg", "lamisil creme", "lamisil crème", "laroxyl goutte 40mg", "laxsena extra-forte cp 25 mg", "levoflox cp 500 mg", "levothyrox 50 µg/j", "lexin cp 1000 mg", "lexin cp 1g", "lexin cp 500 mg", "lexin sirop 250mg/5ml", "lexin susp buv 250 mg", "lexin susp buv 250 mg/5ml", "lexin susp buv 250mg", "lexomil cp 1.5mg", "lidocaine gel buccal", "lisinox cp 40 mg", "lithos dissolve si urique", "lithos prevent (si calcique)", "loperamide cp 2 mg", "lovenox inj 0.2", "manhae gle", "marie rose lotion anti poux", "marimer spray", "maxilase sirop", "maxilase sirop 20000 u/100 ml", "metoclopramide cp 10 mg", "metoclopramide inj10mg/ml", "miconazole gel oral", "migrazen cp 0.5 mg", "migrex cp 50 mg", "minoxidil lotion 2%/5%", "muxol sp", "mycocide pommade", "mycoster sol. filmogene 8%", "mydocalm cp 150 mg", "météoxane gle 125mg/80mg", "naaxia collyre", "neo-healer pommade", "neurovit cp 250 mg/250 mg", "neurovit cp 250/250mg", "neurovit cp 250mg/250mg", "nopain ds cp 550mg", "optif jam collyre", "oracilline cp 1mui", "orofer sirop 50 mg/5ml", "oroken sirop 100mg/5ml", "otipax sol", "otofa sol.auriculaire", "oxygénothérapie 6 l/min", "paracétamol suppo", "pevaryl lait dermique", "polyvit", "poullox lotion anti poux", "predo sirop", "predo sirop 15 mg/ml", "predo sirop 15mg/5ml", "proctolog suppo", "prostamed cp 5 mg", "puis", "pénicilline g inj 12 mu/j", "respibien spray", "riabal cp 30 mg", "riabal cp 30mg", "risordan lp cp 20 mg", "rovamycine cp 1.5 et 03 mui", "salbutamol sirop 2mg/5ml", "salbutamol spray 100 µg", "seglor gouttes 2 mg/ml", "selofer sirop 100 mg/5ml", "si liée à l'âge", "si sévère aciclovir cp 200 mg", "smecta sachet", "solu-medrol inj 40mg", "solupred cp 20", "solupred cp 20 mg", "solupred cp 20mg", "spasfon inj 40 mg/4ml", "spasfon inj 40mg/4ml", "sulpiride cp 50mg", "tahor cp 20 mg", "tanakor gouttes 40mg", "tanganil inj 500mg/5ml", "terbinafine creme", "therafresh collyre", "timonal sirop", "tobrex collyre", "toplexil sirop > 2 ans", "trois b cp", "urgo aphte", "uricare scht 3g", "ventoline aerosol 100 mg", "vermox cp 100 mg", "vit b12 inj 1000 µg", "vit b12 inj 1000µg", "vit c cp 1g", "vit c upsa effervescent 1000 mg", "vit c upsa effervescent 1g", "vit c upsa effervescent cp 500 mg", "vit d3 amp 200.000ui", "vitabact collyre", "vitamag amp", "voltarene inj 75 mg", "voltarene inj 75 mg + dexasone inj 4 ml", "voltarene inj 75 mg/3ml", "voltarene inj 75mg", "voltarene inj 75mg + dexasone inj 4ml", "voltarene inj 75mg/3ml", "votrex cp 50 mg", "xatral cp 10 mg", "xycare cp 5 mg", "xycare cp 5mg", "xydol cp 400 mg", "xydol rhume cp 200/30 mg", "xydole rhume cp 200 mg/30 mg", "xylocaine gel", "xéloplastine pommade", "zalerg collyre", "zanitra cp 5 mg", "zeta crème", "zeta-plus crème", "zinc cp 15 mg", "zinnat cp 500 mg", "zomax cp 500 mg", "zomax cp 500mg", "zomax sirop 40 mg/ml", "zomax susp buv 40 mg/ml"]);
+      function _purgeNorm(s) { return String(s || '').toLowerCase().trim().replace(/\s+/g, ' '); }
 
-    function stripDiagAccents(s) {
-      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    }
+      function executePurge() {
+        if (typeof state === 'undefined' || !state) return false;
+        let changed = false;
+        const dynamicTplExtra = new Set(KNOWN_TPL_EXTRA_KEYS);
 
-    function parsePatientAgeYears(dob) {
-      if (!dob) return null;
-      const d = new Date(dob);
-      if (isNaN(d.getTime())) return null;
-      const now = new Date();
-      let years = now.getFullYear() - d.getFullYear();
-      const m = now.getMonth() - d.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < d.getDate())) years--;
-      return Math.max(0, years);
-    }
-
-    function getAutoAgeCategory(dob) {
-      const y = parsePatientAgeYears(dob);
-      if (y === null) return 'adulte';
-      if (y < 2) return 'nourrisson';
-      if (y < 12) return 'enfant';
-      if (y < 18) return 'adolescent';
-      return 'adulte';
-    }
-
-    function getActiveDiagAgeCategory() {
-      return getAutoAgeCategory(diagTplPatientDob);
-    }
-
-    function formatAgeCatLabel(cat) {
-      const map = {
-        nourrisson: 'Nourrisson (<2 ans)',
-        enfant: 'Enfant (2–11 ans)',
-        adolescent: 'Adolescent (12–17 ans)',
-        adulte: 'Adulte (≥18 ans)'
-      };
-      return map[cat] || 'Adulte';
-    }
-
-    function initDiagTemplateWidget(patient) {
-      diagTplPatientDob = (patient && patient.dob) || '';
-      diagTplAgeOverride = 'auto';
-      const searchEl = document.getElementById('diag-tpl-search');
-      if (searchEl) searchEl.value = '';
-      const dd = document.getElementById('diag-tpl-dropdown');
-      if (dd) dd.classList.add('hidden');
-      const notesEl = document.getElementById('diag-tpl-notes');
-      if (notesEl) { notesEl.innerHTML = ''; notesEl.classList.add('hidden'); }
-      updateDiagTplAgeUI();
-    }
-
-    function setDiagTplAgeOverride(val) {
-      diagTplAgeOverride = val || 'auto';
-      updateDiagTplAgeUI();
-      const dd = document.getElementById('diag-tpl-dropdown');
-      if (dd && !dd.classList.contains('hidden')) filterDiagTemplates();
-    }
-
-    function updateDiagTplAgeUI() {
-      const badge = document.getElementById('diag-tpl-age-badge');
-      const activeCat = getActiveDiagAgeCategory();
-      if (badge) {
-        const y = parsePatientAgeYears(diagTplPatientDob);
-        const ageTxt = (diagTplAgeOverride === 'auto' && y !== null) ? ` • ${y} an${y > 1 ? 's' : ''}` : '';
-        badge.textContent = formatAgeCatLabel(activeCat) + ageTxt;
-      }
-      document.querySelectorAll('#diag-tpl-age-pills button').forEach(btn => {
-        const isOn = btn.dataset.age === diagTplAgeOverride;
-        btn.className = isOn
-          ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-600 text-white transition'
-          : 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition';
-      });
-    }
-
-    function resolveDiagGroup(tpl, targetCat) {
-      const g = tpl.groups || {};
-      if (g[targetCat] && g[targetCat].meds && g[targetCat].meds.length) {
-        return { key: targetCat, fallback: false, data: g[targetCat] };
-      }
-      const fallbackOrder = {
-        nourrisson: ['enfant', 'adolescent', 'adulte'],
-        enfant: ['nourrisson', 'adolescent', 'adulte'],
-        adolescent: ['adulte', 'enfant', 'nourrisson'],
-        adulte: ['adolescent', 'enfant', 'nourrisson']
-      }[targetCat] || ['adulte'];
-      for (const fk of fallbackOrder) {
-        if (g[fk] && g[fk].meds && g[fk].meds.length) {
-          return { key: fk, fallback: true, data: g[fk] };
-        }
-      }
-      return null;
-    }
-
-    function filterDiagTemplates() {
-      const q = stripDiagAccents(document.getElementById('diag-tpl-search')?.value || '');
-      const dd = document.getElementById('diag-tpl-dropdown');
-      if (!dd) return;
-      const activeCat = getActiveDiagAgeCategory();
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const matches = getOrdonnancesTypes().filter(t => !q || stripDiagAccents(t.name).includes(q)).slice(0, 25);
-      if (!matches.length) {
-        dd.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400">Aucun diagnostic trouvé</div>';
-        dd.classList.remove('hidden');
-        return;
-      }
-      dd.innerHTML = matches.map(t => {
-        const res = resolveDiagGroup(t, activeCat);
-        const availKeys = Object.keys(t.groups || {}).map(k => k.toUpperCase()).join(' / ');
-        const tag = res
-          ? (res.fallback ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${res.key.toUpperCase()} (${res.data.meds.length})</span>` : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">${res.key.toUpperCase()} (${res.data.meds.length})</span>`)
-          : `<span class="text-[10px] text-slate-400">${availKeys}</span>`;
-        return `
-          <button type="button" onmousedown="event.preventDefault(); applyDiagTemplate('${t.id}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2 text-xs transition">
-            <span class="font-bold text-slate-900 truncate">${esc(t.name)}</span>
-            <span class="shrink-0 flex items-center gap-1">${tag}</span>
-          </button>
-        `;
-      }).join('');
-      dd.classList.remove('hidden');
-    }
-
-    function applyDiagTemplate(tplId) {
-      const tpl = getOrdonnancesTypes().find(t => t.id === tplId);
-      if (!tpl) return;
-      const activeCat = getActiveDiagAgeCategory();
-      const res = resolveDiagGroup(tpl, activeCat);
-      const dd = document.getElementById('diag-tpl-dropdown');
-      if (dd) dd.classList.add('hidden');
-      const searchEl = document.getElementById('diag-tpl-search');
-      if (searchEl) searchEl.value = tpl.name;
-      const diagEl = document.getElementById('consult-diagnosis');
-      if (diagEl) {
-        diagEl.value = diagEl.value.trim()
-          ? (diagEl.value.includes(tpl.name) ? diagEl.value : `${diagEl.value.trim()} / ${tpl.name}`)
-          : tpl.name;
-      }
-      if (!res) {
-        showToast(`Aucun protocole trouvé pour ${tpl.name}`);
-        return;
-      }
-      let addedCount = 0;
-      let skippedDup = 0;
-      res.data.meds.forEach(m => {
-        const ok = addRxRow(m.name, m.dose, m.duration);
-        if (ok === false) skippedDup++;
-        else addedCount++;
-      });
-      const notesEl = document.getElementById('diag-tpl-notes');
-      if (notesEl) {
-        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const parts = [];
-        if (res.fallback) {
-          parts.push(`<div><strong>Info âge :</strong> pas de protocole spécifique <em>${activeCat.toUpperCase()}</em> pour ce diagnostic — protocole <strong>${res.key.toUpperCase()}</strong> chargé.</div>`);
-        }
-        if (res.data.notes && res.data.notes.length) {
-          parts.push(`<div class="font-bold mt-0.5">Remarques / alternatives (non imprimées) :</div>`);
-          res.data.notes.forEach(n => parts.push(`<div>• ${esc(n)}</div>`));
-        }
-        if (parts.length) {
-          notesEl.innerHTML = parts.join('');
-          notesEl.classList.remove('hidden');
-        } else {
-          notesEl.innerHTML = '';
-          notesEl.classList.add('hidden');
-        }
-      }
-      showToast(`${tpl.name} (${res.key.toUpperCase()}) : ${addedCount} médicament(s) ajouté(s)${skippedDup ? `, ${skippedDup} doublon(s) ignoré(s)` : ''}`);
-    }
-
-    document.addEventListener('click', (e) => {
-      const dd = document.getElementById('diag-tpl-dropdown');
-      const inp = document.getElementById('diag-tpl-search');
-      if (dd && inp && !dd.contains(e.target) && e.target !== inp) {
-        dd.classList.add('hidden');
-      }
-    });
-
-  
-    // === ADMIN: DIAGNOSTICS & ORDONNANCES TYPES MANAGEMENT ===
-    const ADMIN_TPL_CATS = [
-      { key: 'nourrisson', label: 'Nourrisson (<2 ans)', short: 'Nourr.' },
-      { key: 'enfant', label: 'Enfant (2–11 ans)', short: 'Enfant' },
-      { key: 'adolescent', label: 'Adolescent (12–17 ans)', short: 'Ado' },
-      { key: 'adulte', label: 'Adulte (≥18 ans)', short: 'Adulte' }
-    ];
-
-    function getOrdonnancesTypes() {
-      if (!Array.isArray(state.ordonnancesTypes) || !state.ordonnancesTypes.length) {
-        state.ordonnancesTypes = JSON.parse(JSON.stringify(ORDONNANCES_TYPES));
-      }
-      return state.ordonnancesTypes;
-    }
-
-    function renderAdminTemplates() {
-      const listEl = document.getElementById('admin-tpl-list');
-      const countEl = document.getElementById('admin-tpl-count');
-      if (!listEl) return;
-      const all = getOrdonnancesTypes();
-      if (countEl) countEl.textContent = all.length;
-      const q = stripDiagAccents(document.getElementById('admin-tpl-search')?.value || '');
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const filtered = all.filter(t => !q || stripDiagAccents(t.name).includes(q));
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="px-5 py-6 text-center text-slate-400">Aucun diagnostic trouvé</div>';
-        return;
-      }
-      listEl.innerHTML = filtered.map(t => {
-        const g = t.groups || {};
-        const badges = ADMIN_TPL_CATS.map(c => {
-          const cnt = (g[c.key] && Array.isArray(g[c.key].meds)) ? g[c.key].meds.length : 0;
-          return cnt > 0
-            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px]">${c.short}: ${cnt}</span>`
-            : `<span class="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-300 text-[10px]">${c.short}: 0</span>`;
-        }).join('');
-        return `
-          <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50/80 transition">
-            <div class="min-w-0 space-y-1">
-              <p class="font-bold text-slate-900 truncate">${esc(t.name)}</p>
-              <div class="flex flex-wrap items-center gap-1">${badges}</div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="openAdminTplModal('${t.id}')" class="px-2.5 py-1 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg font-bold transition">Modifier</button>
-              <button type="button" onclick="deleteAdminTpl('${t.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-        `;
-      }).join('');
-      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
-    }
-
-    let editingAdminTplDraft = null;
-    let editingAdminTplCat = 'adulte';
-
-    function openAdminTplModal(tplId = '') {
-      const all = getOrdonnancesTypes();
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const dl = document.getElementById('admin-tpl-meds-datalist');
-      if (dl) {
-        dl.innerHTML = (state.medications || []).map(m => `<option value="${esc(m.name)}"></option>`).join('');
-      }
-      if (tplId) {
-        const found = all.find(t => t.id === tplId);
-        if (!found) return;
-        editingAdminTplDraft = JSON.parse(JSON.stringify(found));
-        document.getElementById('admin-tpl-modal-title').textContent = `Modifier — ${found.name}`;
-      } else {
-        editingAdminTplDraft = {
-          id: 'tpl_' + Date.now(),
-          name: '',
-          groups: {}
-        };
-        document.getElementById('admin-tpl-modal-title').textContent = 'Nouveau diagnostic & ordonnance type';
-      }
-      if (!editingAdminTplDraft.groups) editingAdminTplDraft.groups = {};
-      ADMIN_TPL_CATS.forEach(c => {
-        if (!editingAdminTplDraft.groups[c.key]) {
-          editingAdminTplDraft.groups[c.key] = { meds: [], notes: [] };
-        }
-        if (!Array.isArray(editingAdminTplDraft.groups[c.key].meds)) editingAdminTplDraft.groups[c.key].meds = [];
-        if (!Array.isArray(editingAdminTplDraft.groups[c.key].notes)) editingAdminTplDraft.groups[c.key].notes = [];
-      });
-      document.getElementById('admin-tpl-id').value = editingAdminTplDraft.id;
-      document.getElementById('admin-tpl-name').value = editingAdminTplDraft.name || '';
-      const firstPop = ADMIN_TPL_CATS.find(c => editingAdminTplDraft.groups[c.key].meds.length > 0);
-      editingAdminTplCat = firstPop ? firstPop.key : 'adulte';
-      renderAdminTplTabs();
-      renderAdminTplActiveTab();
-      openModal('modal-admin-tpl');
-      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
-    }
-
-    function syncCurrentAdminTplTabFromDom() {
-      if (!editingAdminTplDraft) return;
-      const grp = editingAdminTplDraft.groups[editingAdminTplCat];
-      if (!grp) return;
-      const rows = Array.from(document.querySelectorAll('#admin-tpl-med-rows .admin-tpl-med-row'));
-      grp.meds = rows.map(r => ({
-        name: (r.querySelector('.atpl-name')?.value || '').trim(),
-        dose: (r.querySelector('.atpl-dose')?.value || '').trim(),
-        duration: (r.querySelector('.atpl-dur')?.value || '').trim()
-      }));
-      const notesRaw = document.getElementById('admin-tpl-notes')?.value || '';
-      grp.notes = notesRaw.split('\n').map(s => s.trim()).filter(Boolean);
-    }
-
-    function renderAdminTplTabs() {
-      if (!editingAdminTplDraft) return;
-      document.querySelectorAll('#admin-tpl-age-tabs button').forEach(btn => {
-        const key = btn.dataset.cat;
-        const meta = ADMIN_TPL_CATS.find(c => c.key === key);
-        const cnt = (editingAdminTplDraft.groups[key]?.meds || []).filter(m => m && m.name && m.name.trim()).length;
-        const isActive = key === editingAdminTplCat;
-        btn.textContent = `${meta ? meta.label : key} (${cnt})`;
-        btn.className = isActive
-          ? 'px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition'
-          : 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition';
-      });
-    }
-
-    function switchAdminTplAgeTab(catKey) {
-      syncCurrentAdminTplTabFromDom();
-      editingAdminTplCat = catKey;
-      renderAdminTplTabs();
-      renderAdminTplActiveTab();
-    }
-
-    function renderAdminTplActiveTab() {
-      if (!editingAdminTplDraft) return;
-      const meta = ADMIN_TPL_CATS.find(c => c.key === editingAdminTplCat);
-      const titleEl = document.getElementById('admin-tpl-active-cat-title');
-      if (titleEl) titleEl.textContent = `Ordonnance — ${meta ? meta.label : editingAdminTplCat}`;
-      const grp = editingAdminTplDraft.groups[editingAdminTplCat] || { meds: [], notes: [] };
-      const rowsEl = document.getElementById('admin-tpl-med-rows');
-      if (rowsEl) {
-        rowsEl.innerHTML = '';
-        if (grp.meds.length) {
-          grp.meds.forEach(m => appendAdminTplMedRowDom(m));
-        } else {
-          rowsEl.innerHTML = '<div id="admin-tpl-empty-msg" class="text-xs text-slate-400 italic bg-white border border-dashed border-slate-200 rounded-xl p-3 text-center">Aucun médicament pour cette tranche d\'âge. Cliquez sur « + Ajouter médicament ».</div>';
-        }
-      }
-      const notesEl = document.getElementById('admin-tpl-notes');
-      if (notesEl) notesEl.value = (grp.notes || []).join('\n');
-      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
-    }
-
-    function appendAdminTplMedRowDom(medObj = null) {
-      const rowsEl = document.getElementById('admin-tpl-med-rows');
-      if (!rowsEl) return;
-      const emptyMsg = document.getElementById('admin-tpl-empty-msg');
-      if (emptyMsg) emptyMsg.remove();
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const row = document.createElement('div');
-      row.className = 'admin-tpl-med-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200';
-      row.innerHTML = `
-        <input type="text" list="admin-tpl-meds-datalist" class="atpl-name sm:col-span-5 w-full px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Médicament" value="${esc(medObj?.name || '')}" />
-        <input type="text" class="atpl-dose sm:col-span-4 w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Posologie (ex: 1 cp 3 fois/j)" value="${esc(medObj?.dose || '')}" />
-        <input type="text" class="atpl-dur sm:col-span-2 w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Durée / Qté" value="${esc(medObj?.duration || '')}" />
-        <button type="button" onclick="this.closest('.admin-tpl-med-row').remove(); syncCurrentAdminTplTabFromDom(); renderAdminTplTabs();" class="sm:col-span-1 px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition" title="Supprimer">×</button>
-      `;
-      const nameInp = row.querySelector('.atpl-name');
-      const doseInp = row.querySelector('.atpl-dose');
-      const durInp = row.querySelector('.atpl-dur');
-      if (nameInp) {
-        nameInp.addEventListener('change', () => {
-          const k = normalizeMedKey(nameInp.value);
-          if (k) {
-            const dup = Array.from(rowsEl.querySelectorAll('.atpl-name')).some(i => i !== nameInp && normalizeMedKey(i.value) === k);
-            if (dup) {
-              showToast(`Doublon interdit : ${nameInp.value.trim()} est déjà dans cette tranche d'âge`);
-              nameInp.value = '';
-              nameInp.focus();
-              return;
-            }
-            const match = (state.medications || []).find(m => normalizeMedKey(m.name) === k);
-            if (match) {
-              if (doseInp && !doseInp.value.trim() && match.defaultDose) doseInp.value = match.defaultDose;
-              if (durInp && !durInp.value.trim() && match.defaultQty) durInp.value = match.defaultQty;
-            }
-          }
-          syncCurrentAdminTplTabFromDom();
-          renderAdminTplTabs();
-        });
-      }
-      if (doseInp) doseInp.addEventListener('input', syncCurrentAdminTplTabFromDom);
-      if (durInp) durInp.addEventListener('input', syncCurrentAdminTplTabFromDom);
-      rowsEl.appendChild(row);
-      if (!medObj && nameInp) nameInp.focus();
-    }
-
-    function addAdminTplMedRow() {
-      appendAdminTplMedRowDom(null);
-      syncCurrentAdminTplTabFromDom();
-      renderAdminTplTabs();
-    }
-
-    function saveAdminTpl() {
-      if (!editingAdminTplDraft) return;
-      syncCurrentAdminTplTabFromDom();
-      const name = (document.getElementById('admin-tpl-name')?.value || '').trim().toUpperCase();
-      if (!name) {
-        showToast('Veuillez saisir le nom du diagnostic');
-        document.getElementById('admin-tpl-name')?.focus();
-        return;
-      }
-      // Clean groups, enforce no duplicate medications per age category, and auto-add unknown meds to DB
-      const cleanedGroups = {};
-      let addedMedsToDb = 0;
-      for (const c of ADMIN_TPL_CATS) {
-        const g = editingAdminTplDraft.groups[c.key] || { meds: [], notes: [] };
-        const seen = new Set();
-        const meds = [];
-        for (const m of (g.meds || [])) {
-          const mn = String(m.name || '').trim();
-          if (!mn) continue;
-          const k = normalizeMedKey(mn);
-          if (seen.has(k)) {
-            showToast(`Doublon détecté dans ${c.label} : ${mn}`);
-            switchAdminTplAgeTab(c.key);
-            return;
-          }
-          seen.add(k);
-          const cleanDose = String(m.dose || '').trim() || 'Selon prescription';
-          const cleanDur = String(m.duration || '').trim() || '-';
-          meds.push({
-            name: mn,
-            dose: cleanDose,
-            duration: cleanDur
-          });
-          if (!Array.isArray(state.medications)) state.medications = [];
-          const existsInDb = state.medications.some(dm => normalizeMedKey(dm.name) === k);
-          if (!existsInDb) {
-            state.medications.push({
-              id: 'm' + Date.now() + Math.floor(Math.random() * 10000),
-              name: mn,
-              defaultQty: cleanDur === '-' ? '1 BTE' : cleanDur,
-              defaultDose: cleanDose
+        if (Array.isArray(state.ordonnancesTypes)) {
+          state.ordonnancesTypes.forEach(t => {
+            Object.values((t && t.groups) || {}).forEach(g => {
+              ((g && g.meds) || []).forEach(m => {
+                const k = _purgeNorm(m && m.name);
+                if (k && !BUILTIN_MED_KEYS.has(k)) dynamicTplExtra.add(k);
+              });
             });
-            addedMedsToDb++;
+          });
+          delete state.ordonnancesTypes;
+          changed = true;
+        }
+
+        if (Array.isArray(state.medications) && dynamicTplExtra.size > 0) {
+          const before = state.medications.length;
+          state.medications = state.medications.filter(m => {
+            const k = _purgeNorm(m && m.name);
+            if (!k || BUILTIN_MED_KEYS.has(k)) return true;
+            return !dynamicTplExtra.has(k);
+          });
+          if (state.medications.length !== before) {
+            changed = true;
           }
         }
-        const notes = (g.notes || []).map(s => String(s || '').trim()).filter(Boolean);
-        if (meds.length || notes.length) {
-          cleanedGroups[c.key] = { meds, notes };
+
+        if (changed && typeof saveState === 'function') {
+          state._tplSystemPurgedV50 = true;
+          try { saveState(); } catch (e) {}
+          if (typeof renderAdmin === 'function') {
+            try { renderAdmin(); } catch (e) {}
+          }
         }
+        return changed;
       }
-      const all = getOrdonnancesTypes();
-      const idx = all.findIndex(t => t.id === editingAdminTplDraft.id);
-      const savedObj = { id: editingAdminTplDraft.id, name, groups: cleanedGroups };
-      if (idx >= 0) all[idx] = savedObj;
-      else all.unshift(savedObj);
-      state.ordonnancesTypes = all;
-      addAudit('Admin', `Ordonnance type ${idx >= 0 ? 'modifiée' : 'ajoutée'} : ${name}${addedMedsToDb ? ` (+${addedMedsToDb} médicament(s) ajouté(s) à la base)` : ''}`);
-      saveState();
-      closeModal('modal-admin-tpl');
-      if (addedMedsToDb > 0 && typeof renderAdmin === 'function') renderAdmin();
-      else renderAdminTemplates();
-      showToast(addedMedsToDb > 0 ? `Diagnostic enregistré : ${name} (+${addedMedsToDb} nouveau(x) médicament(s) ajouté(s) à la base)` : `Diagnostic enregistré : ${name}`);
-    }
 
-    function deleteAdminTpl(tplId) {
-      const all = getOrdonnancesTypes();
-      const found = all.find(t => t.id === tplId);
-      if (!found) return;
-      openConfirmModal(`Supprimer le diagnostic « ${found.name} » et toutes ses ordonnances types ?`, () => {
-        state.ordonnancesTypes = getOrdonnancesTypes().filter(t => t.id !== tplId);
-        addAudit('Admin', `Ordonnance type supprimée : ${found.name}`);
-        saveState();
-        renderAdminTemplates();
-        showToast(`Diagnostic supprimé : ${found.name}`);
-      });
-    }
+      setTimeout(executePurge, 600);
+      setTimeout(executePurge, 3000);
+      window._purgeOrdonnancesTypesV50 = executePurge;
+    })();
 
-    function confirmResetAdminTemplates() {
-      openConfirmModal('Restaurer les 69 diagnostics et ordonnances types par défaut ?', () => {
-        state.ordonnancesTypes = JSON.parse(JSON.stringify(ORDONNANCES_TYPES));
-        addAudit('Admin', 'Ordonnances types réinitialisées par défaut');
-        saveState();
-        renderAdminTemplates();
-        showToast('Modèles par défaut restaurés');
-      });
-    }
-
-  
     // === CHRONIC DISEASES PICKER (32 APPROVED + MANUAL) ===
     const CHRONIC_DISEASES_CATALOG = [
       {
@@ -10090,7 +9578,6 @@
       if (!skipRender) {
         if (activeAdminTab === 'fideles') renderAdminFideles();
         else if (activeAdminTab === 'naftal' && typeof renderNaftalSection === 'function') renderNaftalSection();
-        else if (activeAdminTab === 'templates' && typeof renderAdminTemplates === 'function') renderAdminTemplates();
       }
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
@@ -10716,7 +10203,6 @@
         { inputId: 'doc-add-name', boxId: 'doc-add-autocomplete', itemSel: ':scope > div:not(.sticky)', actionSel: 'button[onclick*="selectDocAutocompletePatient"]' },
         { inputId: 'hab-med-search', boxId: 'hab-med-autocomplete', itemSel: 'button', actionSel: null },
         { inputId: 'rx-med-search', boxId: 'rx-med-autocomplete', itemSel: 'button', actionSel: null },
-        { inputId: 'diag-tpl-search', boxId: 'diag-tpl-dropdown', itemSel: 'button', actionSel: null },
         { inputId: 'naftal-assure-input', boxId: 'naftal-assure-autocomplete', itemSel: 'button', actionSel: null }
       ];
 
