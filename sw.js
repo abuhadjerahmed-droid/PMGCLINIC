@@ -1,5 +1,5 @@
-// v2026-12-29-smart-duplicates
-const CACHE_NAME = 'pmg-clinic-2026-12-29-v56';
+// v2026-12-30-doc-search-new-patient
+const CACHE_NAME = 'pmg-clinic-2026-12-30-v57';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -4344,18 +4344,22 @@
       }
       const lastVisitMap = getPatientLastVisitMap();
       const matches = searchAndSortPatients(state.patients || [], q);
+      const rawQ = (query || '').trim();
+      const escQ = rawQ.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       if (!matches.length) {
-        const safeQ = (query || '').trim().replace(/'/g, "\'").replace(/"/g, '&quot;');
         box.innerHTML = `<div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
-          <span class="text-slate-500">Aucun patient trouvé pour "${safeQ}"</span>
-          <button type="button" onclick="clearDoctorSearch(); openDoctorAddPatient('${safeQ}')" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shrink-0">+ Nouveau Patient</button>
+          <span class="text-slate-500 truncate">Aucun patient trouvé pour "${escQ}"</span>
+          <button type="button" onclick="const _v=(document.getElementById('doc-patient-search')?.value||'').trim(); clearDoctorSearch(); openDoctorAddPatient(_v);" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shrink-0">+ Nouveau Patient</button>
         </div>`;
         box.classList.remove('hidden');
         return;
       }
-      box.innerHTML = `<div class="sticky top-0 bg-brand-50 px-3.5 py-2 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-800">
+      box.innerHTML = `<div class="sticky top-0 z-10 bg-brand-50 px-3.5 py-2 border-b border-brand-100 flex items-center justify-between gap-2 text-xs font-bold text-brand-800">
         <span>${matches.length} patient(s) trouvé(s)</span>
-        <button type="button" onclick="clearDoctorSearch()" class="text-slate-500 hover:text-slate-800">Fermer</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="const _v=(document.getElementById('doc-patient-search')?.value||'').trim(); clearDoctorSearch(); openDoctorAddPatient(_v);" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition">+ Nouveau Patient</button>
+          <button type="button" onclick="clearDoctorSearch()" class="text-slate-500 hover:text-slate-800 px-1">Fermer</button>
+        </div>
       </div>` + matches.slice(0, 60).map(p => `
         <div class="px-4 py-2.5 hover:bg-brand-50/60 flex items-center justify-between gap-2 text-xs">
           <button type="button" onclick="selectDoctorSearchPatient('${p.id}')" class="flex-1 text-left min-w-0">
