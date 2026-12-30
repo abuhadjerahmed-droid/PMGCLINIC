@@ -1,5 +1,5 @@
-// v2026-12-30-strict-phonetic-search
-const CACHE_NAME = 'pmg-clinic-2026-12-30-v58';
+// v2026-12-30-instant-merge-modal
+const CACHE_NAME = 'pmg-clinic-2026-12-30-v59';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

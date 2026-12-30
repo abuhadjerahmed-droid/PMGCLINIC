@@ -1905,7 +1905,11 @@
           </div>
           <div>
             <h3 class="font-bold text-base sm:text-lg text-slate-900">Fusionner des Dossiers Patients</h3>
-            <p class="text-xs text-slate-500">Détection avancée (phonétique DZ, fautes de frappe, noms inversés, même DDN ou téléphone)</p>
+            <p class="text-xs text-slate-500">
+              <span class="font-bold text-emerald-700">Vert = conservé</span> •
+              <span class="font-bold text-rose-700">Rouge = fusionné puis supprimé</span> •
+              Cliquez sur <strong>⇄</strong> pour inverser
+            </p>
           </div>
         </div>
         <button type="button" onclick="closeModal('modal-merge-patients')" class="w-9 h-9 inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -1931,44 +1935,11 @@
           <button type="button" data-filter="check" onclick="setMergeDupFilter('check')" class="merge-dup-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-amber-200 text-amber-900">À vérifier (DDN/Sexe)</button>
           <input id="merge-dup-search" type="text" autocomplete="off" placeholder="Filtrer la liste..." oninput="renderMergeSuggestions(false)" class="ml-auto w-full sm:w-48 px-2.5 py-1 text-[11px] bg-white border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
-        <div id="merge-suggestions-list" class="max-h-56 overflow-y-auto space-y-1.5 text-xs pr-1"></div>
+        <div id="merge-suggestions-list" class="max-h-[65vh] overflow-y-auto space-y-1.5 text-xs pr-1"></div>
       </div>
-
-      <!-- Manual selection -->
-      <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-start">
-        <!-- Primary -->
-        <div class="md:col-span-5 bg-emerald-50/50 border border-emerald-200 rounded-xl p-3 space-y-2 relative">
-          <label class="block text-xs font-extrabold text-emerald-900">1. Dossier Principal (à conserver)</label>
-          <input type="hidden" id="merge-primary-id" />
-          <input id="merge-primary-search" type="text" autocomplete="off" placeholder="Rechercher nom, prénom..." oninput="handleMergeSearchInput('primary')" class="w-full px-3 py-2 text-xs bg-white border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <div id="merge-primary-dropdown" class="hidden absolute left-3 right-3 top-[74px] bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          <div id="merge-primary-card" class="text-xs text-slate-500 bg-white rounded-xl border border-emerald-100 p-2.5 min-h-[82px]">Aucun patient sélectionné</div>
-        </div>
-
-        <!-- Swap button -->
-        <div class="md:col-span-1 flex items-center justify-center md:pt-12">
-          <button type="button" onclick="swapMergePatients()" title="Inverser Principal / Doublon" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <!-- Secondary -->
-        <div class="md:col-span-5 bg-rose-50/50 border border-rose-200 rounded-xl p-3 space-y-2 relative">
-          <label class="block text-xs font-extrabold text-rose-900">2. Dossier Doublon (sera fusionné puis supprimé)</label>
-          <input type="hidden" id="merge-secondary-id" />
-          <input id="merge-secondary-search" type="text" autocomplete="off" placeholder="Rechercher nom, prénom..." oninput="handleMergeSearchInput('secondary')" class="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
-          <div id="merge-secondary-dropdown" class="hidden absolute left-3 right-3 top-[74px] bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          <div id="merge-secondary-card" class="text-xs text-slate-500 bg-white rounded-xl border border-rose-100 p-2.5 min-h-[82px]">Aucun patient sélectionné</div>
-        </div>
-      </div>
-
-      <div id="merge-summary-banner" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-2"></div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeModal('modal-merge-patients')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Annuler</button>
-        <button type="button" id="btn-execute-merge" disabled onclick="executeMergePatients()" class="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-sm transition">
-          Fusionner définitivement
-        </button>
+        <button type="button" onclick="closeModal('modal-merge-patients')" class="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Fermer</button>
       </div>
     </div>
   </div>
@@ -6128,20 +6099,117 @@
     }
 
     function openMergePatientsModal(prePrimaryId = '') {
-      document.getElementById('merge-primary-id').value = '';
-      document.getElementById('merge-secondary-id').value = '';
-      document.getElementById('merge-primary-search').value = '';
-      document.getElementById('merge-secondary-search').value = '';
-      document.getElementById('merge-primary-dropdown').classList.add('hidden');
-      document.getElementById('merge-secondary-dropdown').classList.add('hidden');
       const sInp = document.getElementById('merge-dup-search');
       if (sInp) sInp.value = '';
       _activeMergeDupFilter = 'all';
       setMergeDupFilter('all');
-      if (prePrimaryId) selectMergePatient('primary', prePrimaryId);
-      else updateMergePreview();
       renderMergeSuggestions(true);
+      if (prePrimaryId) {
+        const p = state.patients.find(x => x.id === prePrimaryId);
+        if (p && sInp) {
+          sInp.value = getPatientFullName(p);
+          renderMergeSuggestions(false);
+        }
+      }
       openModal('modal-merge-patients');
+    }
+
+    function swapMergePairRow(pairKey) {
+      if (!Array.isArray(_cachedDupPairs)) return;
+      const pair = _cachedDupPairs.find(x => makeDupPairKey(x.primary.id, x.secondary.id) === pairKey);
+      if (!pair) return;
+      const tmpP = pair.primary; pair.primary = pair.secondary; pair.secondary = tmpP;
+      const tmpC = pair.c1; pair.c1 = pair.c2; pair.c2 = tmpC;
+      renderMergeSuggestions(false);
+    }
+
+    function mergePairNow(primaryId, secondaryId) {
+      if (!primaryId || !secondaryId || primaryId === secondaryId) return;
+      const primary = state.patients.find(x => x.id === primaryId);
+      const secondary = state.patients.find(x => x.id === secondaryId);
+      if (!primary || !secondary) return;
+
+      const ageP = getPatientAgeYears(primary.dob);
+      const ageS = getPatientAgeYears(secondary.dob);
+      const diffSex = formatSex(primary.sex) !== formatSex(secondary.sex);
+      const diffAge = ageP !== null && ageS !== null && Math.abs(ageP - ageS) > 1;
+      if (diffSex || diffAge) {
+        const parts = [];
+        if (diffSex) parts.push(`sexe différent (${formatSex(primary.sex)} vs ${formatSex(secondary.sex)})`);
+        if (diffAge) parts.push(`écart d'âge de ${Math.abs(ageP - ageS)} ans (${ageP} vs ${ageS} ans)`);
+        if (!confirm(`Attention : ${parts.join(' et ')}.\nConfirmer la fusion de ${getPatientFullName(secondary)} (supprimé) vers ${getPatientFullName(primary)} (conservé) ?`)) {
+          return;
+        }
+      }
+
+      performPatientMerge(primary, secondary);
+      if (Array.isArray(_cachedDupPairs)) {
+        const pk = makeDupPairKey(primaryId, secondaryId);
+        _cachedDupPairs = _cachedDupPairs.filter(x =>
+          makeDupPairKey(x.primary.id, x.secondary.id) !== pk &&
+          x.primary.id !== secondaryId && x.secondary.id !== secondaryId
+        );
+      }
+      renderMergeSuggestions(false);
+    }
+
+    function performPatientMerge(primary, secondary) {
+      let movedVisits = 0;
+      for (const v of (state.visits || [])) {
+        if (v && v.patientId === secondary.id) {
+          v.patientId = primary.id;
+          movedVisits++;
+        }
+      }
+      let movedInvoices = 0;
+      for (const inv of (state.invoices || [])) {
+        if (inv && inv.patientId === secondary.id) {
+          inv.patientId = primary.id;
+          movedInvoices++;
+        }
+      }
+
+      if (!primary.dob && secondary.dob) primary.dob = secondary.dob;
+      if ((!primary.phone || primary.phone === '-') && secondary.phone && secondary.phone !== '-') primary.phone = secondary.phone;
+      if ((!primary.insurance || primary.insurance === 'Aucune') && secondary.insurance && secondary.insurance !== 'Aucune') primary.insurance = secondary.insurance;
+      if (!primary.assureName && secondary.assureName) primary.assureName = secondary.assureName;
+
+      const joinUnique = (a, b) => {
+        const parts = [String(a || '').trim(), String(b || '').trim()].filter(x => x && x !== 'Aucun');
+        return Array.from(new Set(parts)).join(' | ');
+      };
+      primary.chronicDiseases = joinUnique(primary.chronicDiseases, secondary.chronicDiseases);
+      primary.allergies = joinUnique(primary.allergies, secondary.allergies);
+      primary.notes = joinUnique(primary.notes, secondary.notes);
+
+      const medsA = Array.isArray(primary.regularMedsList) ? primary.regularMedsList : [];
+      const medsB = Array.isArray(secondary.regularMedsList) ? secondary.regularMedsList : [];
+      if (medsB.length) {
+        const seenMed = new Set(medsA.map(m => String(m?.name || '').toLowerCase()));
+        for (const m of medsB) {
+          const k = String(m?.name || '').toLowerCase();
+          if (k && !seenMed.has(k)) {
+            seenMed.add(k);
+            medsA.push(m);
+          }
+        }
+        primary.regularMedsList = medsA;
+        primary.regularMeds = medsA.map(m => m.name).join(', ') || primary.regularMeds || 'Aucun';
+      }
+
+      const secName = getPatientFullName(secondary);
+      const priName = getPatientFullName(primary);
+      state.patients = state.patients.filter(x => x.id !== secondary.id);
+      if (typeof fbDeletedPatientIds !== 'undefined' && !fbDeletedPatientIds.includes(secondary.id)) {
+        fbDeletedPatientIds.push(secondary.id);
+      }
+
+      addAudit('Fusion Patients', `${secName} fusionné dans ${priName} (${movedVisits} visite(s), ${movedInvoices} facture(s))`);
+      if (typeof invalidatePatientCache === 'function') invalidatePatientCache();
+      if (typeof invalidatePatientVisitStatsCache === 'function') invalidatePatientVisitStatsCache();
+      saveState();
+      renderAll();
+      showToast(`Fusion terminée : ${secName} → ${priName} (${movedVisits} vis., ${movedInvoices} fact.)`);
     }
 
     function renderMergeSuggestions(recompute = true) {
@@ -6196,7 +6264,7 @@
       }
 
       if (!filtered.length) {
-        box.innerHTML = `<p class="text-amber-800/80 py-2 text-center">Aucun doublon dans cette catégorie. Utilisez la recherche manuelle ci-dessous si besoin.</p>`;
+        box.innerHTML = `<p class="text-amber-800/80 py-4 text-center">Aucun doublon détecté dans cette catégorie.</p>`;
         return;
       }
 
@@ -6207,6 +6275,7 @@
       };
 
       box.innerHTML = filtered.map(pair => {
+        const pk = makeDupPairKey(pair.primary.id, pair.secondary.id);
         const scoreCls = pair.level === 'high' ? 'bg-emerald-600 text-white' : (pair.level === 'medium' ? 'bg-amber-500 text-white' : 'bg-slate-400 text-white');
         const meta = (pat) => {
           const d = pat.dob ? formatDateDMY(pat.dob) : 'DDN ?';
@@ -6221,17 +6290,21 @@
               <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${scoreCls}">${pair.score}%</span>
               ${pair.reasons.map(reasonBadge).join('')}
             </div>
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-              <span class="font-extrabold text-emerald-900">${esc(getPatientFullName(pair.primary))}</span>
-              <span class="text-slate-500">${meta(pair.primary)} • <strong>${pair.c1} vis.</strong></span>
-              <span class="text-amber-600 font-black">⇄</span>
-              <span class="font-extrabold text-rose-700">${esc(getPatientFullName(pair.secondary))}</span>
-              <span class="text-slate-500">${meta(pair.secondary)} • <strong>${pair.c2} vis.</strong></span>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                <strong class="text-emerald-900">${esc(getPatientFullName(pair.primary))}</strong>
+                <span class="text-emerald-700/80 ml-1">${meta(pair.primary)} • <strong>${pair.c1} vis.</strong></span>
+              </span>
+              <button type="button" onclick="swapMergePairRow('${pk}')" title="Inverser conservé / supprimé" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-amber-100 border border-slate-300 hover:border-amber-400 text-amber-700 font-black text-xs transition cursor-pointer">⇄</button>
+              <span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200">
+                <strong class="text-rose-700">${esc(getPatientFullName(pair.secondary))}</strong>
+                <span class="text-rose-700/80 ml-1">${meta(pair.secondary)} • <strong>${pair.c2} vis.</strong></span>
+              </span>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="ignoreDuplicatePair('${pair.primary.id}', '${pair.secondary.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[10px]">Ignorer</button>
-            <button type="button" onclick="pickMergePair('${pair.primary.id}', '${pair.secondary.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px]">Sélectionner</button>
+            <button type="button" onclick="mergePairNow('${pair.primary.id}', '${pair.secondary.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px]">Sélectionner</button>
           </div>
         </div>
       `;
