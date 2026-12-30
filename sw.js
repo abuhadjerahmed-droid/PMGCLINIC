@@ -1,5 +1,5 @@
-// v2026-12-30-doc-search-new-patient
-const CACHE_NAME = 'pmg-clinic-2026-12-30-v57';
+// v2026-12-30-strict-phonetic-search
+const CACHE_NAME = 'pmg-clinic-2026-12-30-v58';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

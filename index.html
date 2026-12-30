@@ -3402,6 +3402,7 @@
     }
 
     function fuzzyTokenScore(word, qTok) {
+      // Strict + light Algerian phonetic matching only (fuzzy edit-distance disabled in v58)
       if (!word || !qTok) return 0;
       if (word === qTok) return 100;
       if (word.startsWith(qTok)) return 90;
@@ -3412,21 +3413,6 @@
       if (pw && pq) {
         if (pw === pq) return 85;
         if (pw.startsWith(pq)) return 78;
-      }
-
-      const maxDist = qTok.length <= 2 ? 0 : (qTok.length <= 5 ? 1 : 2);
-      if (maxDist > 0) {
-        const dRaw = levenshteinDist(word, qTok, maxDist);
-        if (dRaw <= maxDist) return 60 - dRaw * 10;
-        const dPhon = levenshteinDist(pw, pq, maxDist);
-        if (dPhon <= maxDist) return 58 - dPhon * 10;
-        if (word.length > qTok.length && qTok.length >= 4) {
-          const pref = word.slice(0, qTok.length);
-          const dPref = levenshteinDist(pref, qTok, 1);
-          if (dPref <= 1) return 52;
-          const pPref = pw.slice(0, pq.length);
-          if (pq.length >= 3 && levenshteinDist(pPref, pq, 1) <= 1) return 48;
-        }
       }
       return 0;
     }
@@ -3513,7 +3499,7 @@
         .map(p => ({ p, _s: getPatientSearchScore(p, q), _last: lastMap.get(p.id) || '' }))
         .filter(x => x._s > 0)
         .sort((a, b) => {
-          // Tier 1: exact / prefix / phonetic-exact (>= 78) always before fuzzy typo matches
+          // Tier 1: exact / prefix / phonetic-exact (>= 78) before substring matches (no fuzzy typo matches)
           const ta = a._s >= 78 ? 1 : 0;
           const tb = b._s >= 78 ? 1 : 0;
           if (ta !== tb) return tb - ta;
