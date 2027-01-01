@@ -1,5 +1,5 @@
-// v2026-12-30-instant-merge-modal
-const CACHE_NAME = 'pmg-clinic-2026-12-30-v59';
+// v2027-01-01-hab-meds-add-to-rx
+const CACHE_NAME = 'pmg-clinic-2027-01-01-v60';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

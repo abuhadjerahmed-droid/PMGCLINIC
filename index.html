@@ -974,8 +974,8 @@
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="block text-[11px] font-semibold text-slate-700">Traitements habituels</label>
-                <button type="button" onclick="printHabitualPrescription()" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 px-2 py-0.5 rounded-lg transition" title="Imprimer l'ordonnance des traitements habituels">
-                  <i data-lucide="printer" class="w-3 h-3"></i> Imprimer
+                <button type="button" onclick="addHabitualMedsToRx()" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-50 px-2 py-0.5 rounded-lg transition" title="Ajouter tous les traitements habituels à l'ordonnance en cours">
+                  <i data-lucide="plus-circle" class="w-3 h-3"></i> Ajouter à l'ordonnance
                 </button>
               </div>
               <div class="relative">
@@ -4644,27 +4644,47 @@
       renderHabitualMedsList();
     }
 
-    function printHabitualPrescription() {
+    function addHabitualMedsToRx() {
       if (!workingHabitualMeds.length) {
-        showToast('Aucun traitement habituel à imprimer');
+        showToast('Aucun traitement habituel à ajouter');
         return;
       }
-      const p = getPatient(activeConsultPatientId);
-      const vId = document.getElementById('consult-visit-id').value;
-      const v = state.visits.find(x => x.id === vId);
-      activeRxVisitId = null;
-      activeCustomRxList = JSON.parse(JSON.stringify(workingHabitualMeds));
-      activeCustomRxCode = `RX202600${(v && v.visitNumber) || '0000'}`;
-      document.getElementById('rx-print-name').value = getPatientFullName(p);
-      document.getElementById('rx-print-age').value = calcAge(p.dob);
-      document.getElementById('rx-print-sex').value = formatSex(p.sex);
-      const habNoDate = document.getElementById('rx-print-no-date');
-      if (habNoDate) habNoDate.checked = false;
-      const habDateEl = document.getElementById('rx-print-date');
-      habDateEl.disabled = false;
-      habDateEl.value = new Date().toISOString().split('T')[0];
-      updatePrescriptionHeaderPreview();
-      openModal('modal-prescription');
+      const rxContainer = document.getElementById('rx-rows');
+      if (!rxContainer) {
+        showToast("Aucune consultation ouverte");
+        return;
+      }
+      const existingKeys = new Set(
+        Array.from(document.querySelectorAll('#rx-rows .rx-name'))
+          .map(inp => normalizeMedKey(inp.value))
+          .filter(Boolean)
+      );
+      let added = 0;
+      let skipped = 0;
+      for (const m of workingHabitualMeds) {
+        const name = (m && m.name ? String(m.name) : '').trim();
+        if (!name) continue;
+        const k = normalizeMedKey(name);
+        if (existingKeys.has(k)) {
+          skipped++;
+          continue;
+        }
+        const ok = addRxRow(name, m.dose || '', m.duration || '');
+        if (ok !== false) {
+          existingKeys.add(k);
+          added++;
+        } else {
+          skipped++;
+        }
+      }
+      if (typeof checkConsultRxSafetyAlerts === 'function') checkConsultRxSafetyAlerts();
+      if (added > 0 && skipped > 0) {
+        showToast(`${added} médicament(s) ajouté(s) (${skipped} déjà présent(s))`);
+      } else if (added > 0) {
+        showToast(`${added} traitement(s) habituel(s) ajouté(s) à l'ordonnance`);
+      } else {
+        showToast("Tous les traitements habituels sont déjà dans l'ordonnance");
+      }
     }
 
     function handleMedAutocomplete(query) {
