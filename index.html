@@ -6733,6 +6733,12 @@
       return String(b && b.createdAt || '').localeCompare(String(a && a.createdAt || ''));
     }
 
+    function editPastConsultation(visitId) {
+      if (!visitId) return;
+      closeModal('modal-patient-record');
+      openConsultModal(visitId);
+    }
+
     function viewPatientRecord(patientId) {
       const p = getPatient(patientId);
       if (!p) return;
@@ -6797,16 +6803,24 @@
                     <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-xs">${paidAmt}</span>
                     ${getStageBadge(v.stage)}
                   </div>
-                  ${(() => {
-                    const _docCount = getVisitDocsCount(v);
-                    if (_docCount === 0) {
-                      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 text-xs font-semibold">0 document</span>`;
-                    }
-                    return `<button type="button" onclick="openVisitDocsModal('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition shadow-sm">
-                      <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
-                      <span>Tous les documents (${_docCount})</span>
-                    </button>`;
-                  })()}
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${canEditRx ? `
+                      <button type="button" onclick="editPastConsultation('${v.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shadow-sm" title="Modifier tous les détails de la consultation (diagnostic, ordres, frais, ordonnance)">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Modifier consultation</span>
+                      </button>
+                    ` : ''}
+                    ${(() => {
+                      const _docCount = getVisitDocsCount(v);
+                      if (_docCount === 0) {
+                        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 text-xs font-semibold">0 document</span>`;
+                      }
+                      return `<button type="button" onclick="openVisitDocsModal('${v.id}', '${patientId}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition shadow-sm">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                        <span>Tous les documents (${_docCount})</span>
+                      </button>`;
+                    })()}
+                  </div>
                 </div>
 
                 ${(v.reason || v.diagnosis) ? `

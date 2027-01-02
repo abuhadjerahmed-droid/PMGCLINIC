@@ -1,5 +1,5 @@
-// v2027-01-02-sort-visits-newest-first
-const CACHE_NAME = 'pmg-clinic-2027-01-02-v61';
+// v2027-01-02-edit-past-consult
+const CACHE_NAME = 'pmg-clinic-2027-01-02-v62';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
