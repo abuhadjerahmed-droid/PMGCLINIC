@@ -1,5 +1,5 @@
-// v2027-01-01-hab-meds-add-to-rx
-const CACHE_NAME = 'pmg-clinic-2027-01-01-v60';
+// v2027-01-02-sort-visits-newest-first
+const CACHE_NAME = 'pmg-clinic-2027-01-02-v61';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

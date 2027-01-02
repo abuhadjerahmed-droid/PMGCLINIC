@@ -4533,7 +4533,7 @@
       renderHabitualMedsList();
       document.getElementById('consult-p-allergies').value = p.allergies || '';
 
-      const prevVisits = state.visits.filter(x => x.patientId === p.id && x.id !== v.id);
+      const prevVisits = state.visits.filter(x => x.patientId === p.id && x.id !== v.id).sort(compareVisitsNewestFirst);
       document.getElementById('consult-prev-visits').innerHTML = prevVisits.length ? prevVisits.map(pv => `
         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <div class="flex justify-between items-center font-bold text-slate-800">
@@ -6701,16 +6701,44 @@
       showToast('Ordonnance mise à jour !');
     }
 
+    function getVisitSortKey(v) {
+      if (!v) return '';
+      let dateStr = String(v.date || (typeof getVisitWorkingDate === 'function' ? getVisitWorkingDate(v) : '') || '').trim();
+      const dmy = dateStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (dmy) dateStr = `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+      else if (dateStr.includes('T')) dateStr = dateStr.slice(0, 10);
+
+      let timeStr = '';
+      if (typeof getVisitTimeHHMM === 'function') {
+        timeStr = String(getVisitTimeHHMM(v) || '').trim();
+      }
+      if (!timeStr && v.timeline && v.timeline.registered && v.timeline.registered !== '--') {
+        timeStr = String(v.timeline.registered).trim();
+      }
+      if (!timeStr && v.createdAt && String(v.createdAt).includes('T')) {
+        timeStr = String(v.createdAt).split('T')[1].slice(0, 5);
+      }
+      if (!/^\d{1,2}:\d{2}$/.test(timeStr)) timeStr = '00:00';
+      else if (timeStr.length === 4) timeStr = '0' + timeStr;
+
+      const seqNum = parseInt(String(v.visitNumber || '').replace(/\D/g, ''), 10) || 0;
+      const seqStr = String(seqNum).padStart(8, '0');
+      return `${dateStr}T${timeStr}#${seqStr}`;
+    }
+
+    function compareVisitsNewestFirst(a, b) {
+      const ka = getVisitSortKey(a);
+      const kb = getVisitSortKey(b);
+      if (kb !== ka) return kb.localeCompare(ka);
+      return String(b && b.createdAt || '').localeCompare(String(a && a.createdAt || ''));
+    }
+
     function viewPatientRecord(patientId) {
       const p = getPatient(patientId);
       if (!p) return;
       const visits = state.visits
         .filter(v => v.patientId === patientId)
-        .sort((a, b) => {
-          const da = String(a.createdAt || a.date || getVisitWorkingDate(a) || '');
-          const db = String(b.createdAt || b.date || getVisitWorkingDate(b) || '');
-          return db.localeCompare(da);
-        });
+        .sort(compareVisitsNewestFirst);
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const canEditRx = (currentRole === 'doctor' || currentRole === 'admin');
       const medsDatalistHtml = `<datalist id="dossier-meds-datalist">${(state.medications || []).map(m => `<option value="${esc(m.name)}"></option>`).join('')}</datalist>`;
